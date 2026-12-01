@@ -1,0 +1,47 @@
+#!/bin/sh
+# Watch USB cable plug-in/unplug: always default to Charge Only until user chooses otherwise
+CHARGER="/sys/class/power_supply/max77865-charger/online"
+STAMP="/tmp/ztos-usb-switch.ts"
+RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+CTL="$RUNTIME/ztmetro.ctl"
+
+read_online() {
+    cat "$CHARGER" 2>/dev/null || echo 0
+}
+
+recently_switched() {
+    [ -f "$STAMP" ] || return 1
+    ts=$(cat "$STAMP" 2>/dev/null || echo 0)
+    now=$(date +%s)
+    [ $((now - ts)) -lt 8 ]
+}
+
+launch_prompt() {
+    if [ -p "$CTL" ]; then
+        printf "launch /usr/local/bin/ztos-usb-prompt\n" > "$CTL" &
+    else
+        WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}" QT_QPA_PLATFORM=wayland /usr/local/bin/ztos-usb-prompt &
+    fi
+}
+
+unplugged_ticks=0
+was_unplugged=0
+[ "$(read_online)" = "0" ] && was_unplugged=1
+
+while true; do
+    sleep 1.5
+    cur="$(read_online)"
+    if [ "$cur" = "0" ]; then
+        unplugged_ticks=$((unplugged_ticks + 1))
+        if [ "$unplugged_ticks" -eq 2 ]; then
+            was_unplugged=1
+            sudo -n /usr/local/bin/ztos-usb-mode charge >/dev/null 2>&1 || true
+        fi
+    else
+        if [ "$was_unplugged" = "1" ] && ! recently_switched; then
+            launch_prompt
+        fi
+        unplugged_ticks=0
+        was_unplugged=0
+    fi
+done

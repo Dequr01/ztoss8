@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=USB Mode
+Comment=Switch USB between SSH/Network, Mass Storage, and Charge Only
+Exec=/usr/local/bin/ztos-usb-prompt
+Icon=drive-harddisk-usb-symbolic
+Categories=Settings;System;

@@ -1,0 +1,11 @@
+[Unit]
+Description=ztOS USB Plug-In Mode Prompt Watcher
+After=default.target
+
+[Service]
+ExecStart=/usr/local/bin/ztos-usb-watch
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

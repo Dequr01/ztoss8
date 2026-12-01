@@ -1,0 +1,342 @@
+--- /usr/src/ztmetro/ztmetro.c.bak	2026-11-28 12:24:09.000000000 +0000
++++ /usr/src/ztmetro/ztmetro.c	2026-12-01 12:56:15.300584691 +0000
+@@ -161,7 +161,7 @@
+ /* The action centre comes down over everything but the nav bar. */
+ #define SHADE_HANDLE	16	/* the bar along the bottom */
+ #define SHADE_MAX_H	(shade_travel(server))	/* (how far it is pulled: shade_travel) */
+-#define SHADE_MS	260	/* settling after the finger lets go */
++#define SHADE_MS	220	/* Lumia-snappy settling after the finger lets go */
+ #define SCREEN_TIMEOUT_S 60	/* idle time before the screen sleeps, by default */
+ #define TOP_PAD		14	/* Start: above the first row */
+ #define MAX_UNITS	8	/* Start: the most small tiles a row can hold */
+@@ -872,6 +872,8 @@
+ 	float note_ty[MAX_NOTES], note_th[MAX_NOTES];	/* from the list's top, points */
+ 	double note_scroll, note_max;	/* how far it is scrolled; the furthest it goes */
+ 	float note_v;			/* and how fast it is coasting, points per ms */
++	int note_swipe_idx;		/* notification being swiped to dismiss (-1: none) */
++	float note_swipe_x;		/* horizontal swipe offset in points */
+ 	double note_top, note_view;	/* the window it shows through, in the panel */
+ 	bool notes_dirty;		/* the textures are out of date */
+ 	time_t notes_built;		/* the minute they were drawn in (the times on them) */
+@@ -12263,17 +12265,42 @@
+ 		break;
+ 	default:
+ 		if (index >= 20 && index - 20 < server->n_notes) {
+-			if (server->notes[index - 20].nid) {
+-				/* its sender opens it */
+-				note_invoke(server->notes[index - 20].nid);
+-				note_remove(server, index - 20);
++			int ni = index - 20;
++			char target_cmd[128] = "";
++			const char *nkey = note_key(server, server->notes[ni].app, server->notes[ni].who);
++			if (nkey && nkey[0]) {
++				for (int ti = 0; ti < server->n_tiles; ti++) {
++					if (strcasestr(server->tiles[ti].command, nkey) ||
++					    strcasestr(server->tiles[ti].label, nkey)) {
++						snprintf(target_cmd, sizeof(target_cmd), "%s", server->tiles[ti].command);
++						break;
++					}
++				}
++				if (!target_cmd[0]) {
++					for (int ii = 0; ii < server->n_items; ii++) {
++						if (strcasestr(server->items[ii].command, nkey) ||
++						    strcasestr(server->items[ii].name, nkey)) {
++							snprintf(target_cmd, sizeof(target_cmd), "%s", server->items[ii].command);
++							break;
++						}
++					}
++				}
++			}
++			if (server->notes[ni].nid) {
++				note_invoke(server->notes[ni].nid);
++			}
++			if (target_cmd[0] || server->notes[ni].nid) {
++				note_remove(server, ni);
+ 				draw_shade(server);
+ 				shade_set_open(server, false);
++				if (target_cmd[0]) {
++					launch_cmd(server, target_cmd);
++				}
+ 				damage(server);
+ 				break;
+ 			}
+-			/* a notification: opened to all of its text, or shut again */
+-			server->notes[index - 20].expanded = !server->notes[index - 20].expanded;
++			/* fallback if no app matched: expand/collapse text */
++			server->notes[ni].expanded = !server->notes[ni].expanded;
+ 			server->notes_dirty = true;
+ 			draw_shade(server);
+ 			damage(server);
+@@ -15797,29 +15824,32 @@
+ 	draw_pc(server);
+ }
+ 
+-/* the pad's geometry, in screen points */
++/* the pad's geometry, in screen points (exact Windows Phone 8.1 layout) */
+ struct pc_geo { double top, box_y, note_y, keys_y, kw, kh, gap, em_y; };
+ static struct pc_geo pc_geo(struct zt_server *server) {
+ 	struct pc_geo g;
+-	g.top = server->height * 0.26;
+-	g.box_y = g.top + 62;
+-	g.note_y = g.box_y + 46;
+-	g.keys_y = g.note_y + 28;
+-	g.gap = 6;
+-	g.kh = 62;
+-	g.kw = (server->width - 2 * 24 - 2 * g.gap) / 3;
+-	g.em_y = g.keys_y + 4 * (g.kh + g.gap) + 4;
++	g.gap = 3;
++	g.kh = 60;
++	g.kw = (server->width - 2 * g.gap) / 3.0;
++	double em_h = 44;
++	g.em_y = server->height - NAV_H - em_h - 10;
++	g.keys_y = g.em_y - 4 * g.kh - 3 * g.gap - 12;
++	g.box_y = g.keys_y - 54;
++	g.top = g.box_y - 10;
++	g.note_y = g.top + 2;
+ 	return g;
+ }
+ 
+ /* which key (0..11), PC_EMERGENCY, or -1 */
+ static int pc_hit(struct zt_server *server, double x, double y) {
+ 	struct pc_geo g = pc_geo(server);
+-	if (y >= g.em_y && y < g.em_y + 44) return PC_EMERGENCY;
+-	if (y < g.keys_y || x < 24 || x >= server->width - 24) return -1;
+-	int row = (int)((y - g.keys_y) / (g.kh + g.gap)), col = (int)((x - 24) / (g.kw + g.gap));
++	if (y >= g.em_y && y < g.em_y + 44 && x >= 10 && x < server->width * 0.55) return PC_EMERGENCY;
++	if (y < g.keys_y || y >= g.keys_y + 4 * (g.kh + g.gap) || x < 0 || x >= server->width) return -1;
++	int row = (int)((y - g.keys_y) / (g.kh + g.gap)), col = (int)(x / (g.kw + g.gap));
+ 	if (row > 3 || col > 2) return -1;
+-	return row * 3 + col;
++	int k = row * 3 + col;
++	if (k == 9) return -1; /* blank bottom-left tile */
++	return k;
+ }
+ 
+ static void draw_pc(struct zt_server *server) {
+@@ -15831,57 +15861,76 @@
+ 	bool waiting = pc_wait_left(server) > 0, off = waiting || server->pc_checking;
+ 	cairo_t *cr;
+ 	struct zt_buffer *buffer = zt_buffer_create(server, W, H, &cr);
++	/* Transparent upper half so the lockscreen wallpaper shows above the pad */
+ 	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
+ 	cairo_set_source_rgba(cr, 0, 0, 0, 0);
+ 	cairo_paint(cr);
+ 	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+-	cairo_set_source_rgba(cr, 0, 0, 0, 0.7);
++	/* Solid dark charcoal panel below wallpaper (exact WP 8.1 look) */
++	cairo_set_source_rgb(cr, 0.08, 0.08, 0.08);
+ 	cairo_rectangle(cr, 0, g.top, W, H - g.top);
+ 	cairo_fill(cr);
+-	cairo_set_source_rgb(cr, 1, 1, 1);
+-	draw_text(cr, "enter PIN", FONT_SEMILIGHT, 24, 24, g.top + 16, 0, 0, false);
+-	if (server->pc_note[0]) {
+-		if (server->pc_note_err) cairo_set_source_rgb(cr, ar, ag, ab);
+-		else cairo_set_source_rgb(cr, 0.65, 0.65, 0.65);
+-		draw_text(cr, server->pc_note, FONT_REGULAR, 14, 24, g.note_y, 0, 0, false);
+-	}
+-	static const char *labels[PC_KEYS] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "delete", "0", "ok" };
++	static const char *labels[PC_KEYS] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "" };
+ 	for (int i = 0; i < PC_KEYS; i++) {
+-		double x = 24 + (i % 3) * (g.kw + g.gap), y = g.keys_y + (i / 3) * (g.kh + g.gap);
+-		bool down = server->pc_pressed == i && !off;
++		double x = (i % 3) * (g.kw + g.gap), y = g.keys_y + (i / 3) * (g.kh + g.gap);
++		bool down = (i != 9) && server->pc_pressed == i && !off;
+ 		if (down) cairo_set_source_rgb(cr, ar, ag, ab);
+-		else cairo_set_source_rgba(cr, 1, 1, 1, off ? 0.14 * 0.4 : 0.14);
++		else cairo_set_source_rgba(cr, 0.22, 0.22, 0.22, off ? 0.5 : 1.0);
+ 		cairo_rectangle(cr, x, y, g.kw, g.kh);
+ 		cairo_fill(cr);
+-		cairo_set_source_rgba(cr, 1, 1, 1, off ? 0.4 : 1.0);
+-		bool word = strlen(labels[i]) > 1;
+-		draw_text(cr, labels[i], word ? FONT_REGULAR : FONT_SEMILIGHT, word ? 17 : 30, x, y, g.kw, g.kh, true);
++		if (i == 11) {
++			/* Crisp vector backspace icon (pentagon + X) like WP 8.1 */
++			double cx = x + g.kw / 2.0, cy = y + g.kh / 2.0;
++			cairo_set_source_rgba(cr, 1, 1, 1, off ? 0.4 : 1.0);
++			cairo_set_line_width(cr, 2.0);
++			cairo_move_to(cr, cx - 15, cy);
++			cairo_line_to(cr, cx - 7, cy - 9);
++			cairo_line_to(cr, cx + 14, cy - 9);
++			cairo_line_to(cr, cx + 14, cy + 9);
++			cairo_line_to(cr, cx - 7, cy + 9);
++			cairo_close_path(cr);
++			cairo_stroke(cr);
++			cairo_move_to(cr, cx - 1, cy - 4);
++			cairo_line_to(cr, cx + 7, cy + 4);
++			cairo_move_to(cr, cx + 7, cy - 4);
++			cairo_line_to(cr, cx - 1, cy + 4);
++			cairo_stroke(cr);
++		} else if (labels[i][0]) {
++			cairo_set_source_rgba(cr, 1, 1, 1, off ? 0.4 : 1.0);
++			draw_text(cr, labels[i], FONT_SEMILIGHT, 28, x, y, g.kw, g.kh, true);
++		}
+ 	}
++	/* Bottom-left white-bordered "emergency call" button */
++	double ew = text_width("emergency call", FONT_REGULAR, 16) + 26;
++	double ex = 12, ey = g.em_y + 3, eh = 36;
+ 	cairo_set_source_rgb(cr, 1, 1, 1);
+-	cairo_set_line_width(cr, 2);
+-	double ew = text_width("emergency call", FONT_SEMILIGHT, 17) + 28;
+-	cairo_rectangle(cr, (W - ew) / 2, g.em_y + 3, ew, 38);
++	cairo_set_line_width(cr, 2.0);
++	cairo_rectangle(cr, ex, ey, ew, eh);
+ 	if (server->pc_pressed == PC_EMERGENCY) cairo_fill(cr); else cairo_stroke(cr);
+ 	if (server->pc_pressed == PC_EMERGENCY) cairo_set_source_rgb(cr, 0, 0, 0);
+-	draw_text(cr, "emergency call", FONT_SEMILIGHT, 17, (W - ew) / 2, g.em_y + 3, ew, 38, true);
++	draw_text(cr, "emergency call", FONT_REGULAR, 16, ex, ey, ew, eh, true);
+ 	zt_buffer_show(server, &server->pc_layer, buffer, cr, W, H);
+-	/* the boxes, a layer of their own: they shake without a redraw */
+-	struct zt_buffer *bb = zt_buffer_create(server, W, 40, &cr);
+-	int n = server->pc_length > 0 ? server->pc_length : 4, typed = (int)strlen(server->pc_typed);
+-	double bw = 22, bgap = 10, bx = 24;
+-	for (int i = 0; i < n; i++) {
+-		if (i < typed) {
+-			cairo_set_source_rgb(cr, ar, ag, ab);
+-			cairo_rectangle(cr, bx + i * (bw + bgap), 4, bw, 30);
++	/* Centered header/dots layer (shakes on wrong PIN, stays filled while checking!) */
++	struct zt_buffer *bb = zt_buffer_create(server, W, 52, &cr);
++	int n = server->pc_length > 0 ? server->pc_length : 4;
++	int typed = server->pc_checking ? n : (int)strlen(server->pc_typed);
++	if (typed > 0) {
++		double spacing = 22.0, total_w = (typed - 1) * spacing;
++		double sx = (W - total_w) / 2.0;
++		cairo_set_source_rgb(cr, 1, 1, 1);
++		for (int i = 0; i < typed; i++) {
++			cairo_arc(cr, sx + i * spacing, 26, 5.5, 0, 2 * M_PI);
+ 			cairo_fill(cr);
+-		} else {
+-			cairo_set_source_rgb(cr, 1, 1, 1);
+-			cairo_set_line_width(cr, 2);
+-			cairo_rectangle(cr, bx + i * (bw + bgap) + 1, 5, bw - 2, 28);
+-			cairo_stroke(cr);
+ 		}
++	} else if (server->pc_note[0]) {
++		if (server->pc_note_err) cairo_set_source_rgb(cr, ar, ag, ab);
++		else cairo_set_source_rgb(cr, 0.75, 0.75, 0.75);
++		draw_text(cr, server->pc_note, FONT_REGULAR, 18, 0, 0, W, 52, true);
++	} else {
++		cairo_set_source_rgb(cr, 1, 1, 1);
++		draw_text(cr, "enter your password", FONT_REGULAR, 19, 0, 0, W, 52, true);
+ 	}
+-	zt_buffer_show(server, &server->pc_box_layer, bb, cr, W, 40);
++	zt_buffer_show(server, &server->pc_box_layer, bb, cr, W, 52);
+ 	damage(server);
+ }
+ 
+@@ -15935,10 +15984,8 @@
+ 	}
+ 	if (pc_wait_left(server) > 0 || server->pc_checking) return;
+ 	size_t len = strlen(server->pc_typed);
+-	if (k == 9) {
++	if (k == 11) {
+ 		if (len) server->pc_typed[len - 1] = 0;
+-	} else if (k == 11) {
+-		if (len >= 4) { pc_submit(server); return; }
+ 	} else if (len + 1 < sizeof(server->pc_typed) && (int)len < 16) {
+ 		server->pc_typed[len] = (char)(k == 10 ? '0' : '1' + k);
+ 		server->pc_typed[len + 1] = 0;
+@@ -16689,20 +16736,42 @@
+ 			}
+ 		}
+ 		if (p->moved && p->on_list && p->axis == 0) {
+-			/* Over the notifications a drag scrolls them. Only one that
+-			 * goes up when they are already at their end is the panel
+-			 * being pushed away (or when they all fit: nothing to scroll). */
+-			bool up = list_at < (server->orient != 0 ? p->y0 : p->py0);
+-			bool at_end = server->note_scroll >= server->note_max - 1.0;
+-			if (server->note_max > 1.0 && !(up && at_end)) {
+-				p->axis = 1;
+-				p->holding = true;
+-				p->gy = list_at;	/* (where the list's drag starts) */
+-				p->gx = server->note_scroll;
++			double h_dx = server->orient != 0 ? (x - p->x0) : (px - p->px0);
++			double h_dy = list_at - (server->orient != 0 ? p->y0 : p->py0);
++			if (p->index >= 20 && p->index - 20 < server->n_notes &&
++			    fabs(h_dx) > fabs(h_dy) * 1.15 && fabs(h_dx) > 10.0) {
++				p->axis = 3;
++				server->note_swipe_idx = p->index - 20;
++				anim_stop(server, &server->note_swipe_x);
++				server->note_swipe_x = (float)h_dx;
++				p->lx = server->orient != 0 ? x : px;
++				p->vx = 0;
+ 			} else {
+-				p->axis = 2;
++				bool up = list_at < (server->orient != 0 ? p->y0 : p->py0);
++				bool at_end = server->note_scroll >= server->note_max - 1.0;
++				if (server->note_max > 1.0 && !(up && at_end)) {
++					p->axis = 1;
++					p->holding = true;
++					p->gy = list_at;	/* (where the list's drag starts) */
++					p->gx = server->note_scroll;
++				} else {
++					p->axis = 2;
++				}
+ 			}
+ 		}
++		if (p->moved && p->axis == 3) {
++			double cur_x = server->orient != 0 ? x : px;
++			float dt = (float)(int32_t)(time - p->t_last);
++			if (dt > 0) {
++				float keep = dt > 50 ? 0.0f : 0.45f;
++				p->vx = p->vx * keep + (float)(cur_x - p->lx) / dt * (1 - keep);
++				p->lx = cur_x;
++				p->t_last = time;
++			}
++			server->note_swipe_x = (float)(cur_x - (server->orient != 0 ? p->x0 : p->px0));
++			damage(server);
++			break;
++		}
+ 		if (p->moved && p->axis == 1) {
+ 			p->index = -1;		/* it became a scroll */
+ 			server->shade_pressed = -1;
+@@ -17072,7 +17141,19 @@
+ 		if (p->index >= 0 && p->index < 8) {
+ 			shade_tile_release(server, p->index);
+ 		}
+-		if (p->axis == 1) {
++		if (p->axis == 3) {
++			int ni = server->note_swipe_idx;
++			if (!cancelled && ni >= 0 && ni < server->n_notes &&
++			    (fabsf(server->note_swipe_x) > 85.0f || fabsf(p->vx) > 0.45f)) {
++				hap(server, HAP_TICK, HG_SYSTEM);
++				note_remove(server, ni);
++				server->note_swipe_idx = -1;
++				server->note_swipe_x = 0.0f;
++				draw_shade(server);
++			} else {
++				animate_wplog(server, &server->note_swipe_x, 0.0f, 180, 0, 5.0f);
++			}
++		} else if (p->axis == 1) {
+ 			/* the list let go: it carries on at the speed it had, unless
+ 			 * the finger had stopped */
+ 			bool rested = (int32_t)(time - p->t_last) > 90;
+@@ -20559,7 +20640,9 @@
+ 				if (!layer->tex || y >= win_end || y + server->note_th[k] <= win_top) {
+ 					continue;
+ 				}
+-				layer_draw(server, layer, x0, (float)y, 1.0f);
++				float swx = (server->note_slot[k] == server->note_swipe_idx) ? server->note_swipe_x : 0.0f;
++				float swa = swx != 0.0f ? fmaxf(0.15f, 1.0f - fabsf(swx) / (float)(server->width * 0.85)) : 1.0f;
++				layer_draw(server, layer, x0 + swx, (float)y, swa);
+ 			}
+ 			scissor_view_box(server, c0, c1, 0.0f, h, NULL);
+ 		}
+@@ -22131,7 +22214,9 @@
+ 					/* on the dots' own lattice, so they do not shimmer as it moves */
+ 					y = round(y / dm_wrap_pitch) * dm_wrap_pitch;
+ 				}
+-				layer_draw(server, layer, 0, (float)y, 1.0f);
++				float swx = (server->note_slot[k] == server->note_swipe_idx) ? server->note_swipe_x : 0.0f;
++				float swa = swx != 0.0f ? fmaxf(0.15f, 1.0f - fabsf(swx) / (float)(server->width * 0.85)) : 1.0f;
++				layer_draw(server, layer, swx, (float)y, swa);
+ 			}
+ 			glScissor(0, 0, px_w, px_cover);
+ 		}
+@@ -23059,6 +23144,7 @@
+ 	frame_set(&server);
+ 	server.shade_wifi = wifi_up();
+ 	server.shade_pressed = -1;
++	server.note_swipe_idx = -1;
+ 	server.uevent_fd = -1;
+ 	for (int i = 0; i < 8; i++) {
+ 		server.shade_press[i] = 1.0f;

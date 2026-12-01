@@ -1,0 +1,114 @@
+#!/bin/bash
+# ztOS S8 USB Mode Switcher (MTP via FunctionFS, Network/SSH via NCM+ACM, Charge Only)
+set -euo pipefail
+
+MODE="${1:-status}"
+G="/sys/kernel/config/usb_gadget/zboot"
+UDC="$(ls /sys/class/udc 2>/dev/null | head -n1)"
+STAMP="/tmp/ztos-usb-switch.ts"
+
+mark_switch() {
+    date +%s > "$STAMP"
+    chmod 644 "$STAMP" 2>/dev/null || true
+}
+
+ensure_gadget_base() {
+    echo on > /sys/devices/platform/soc@0/soc@0:usb@10c00000/power/control 2>/dev/null || true
+    echo on > /sys/devices/platform/soc@0/soc@0:usb@10c00000/10c00000.usb/power/control 2>/dev/null || true
+    mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409"
+    echo 0x1d6b > "$G/idVendor"
+    echo "ztOS" > "$G/strings/0x409/manufacturer"
+    echo "Galaxy S8" > "$G/strings/0x409/product"
+    echo "dreamlte" > "$G/strings/0x409/serialnumber"
+}
+
+stop_mtp() {
+    pkill -x umtprd 2>/dev/null || true
+    sleep 0.2
+    if mountpoint -q /dev/ffs-mtp 2>/dev/null; then
+        umount /dev/ffs-mtp 2>/dev/null || umount -l /dev/ffs-mtp 2>/dev/null || true
+    fi
+}
+
+unbind_udc() {
+    sync
+    if [ -f "$G/UDC" ] && [ -n "$(cat "$G/UDC" 2>/dev/null)" ]; then
+        echo "" > "$G/UDC" 2>/dev/null || true
+        sleep 0.3
+    fi
+}
+
+clear_config_links() {
+    rm -f "$G/configs/c.1/ncm.usb0" \
+          "$G/configs/c.1/acm.GS0" \
+          "$G/configs/c.1/mass_storage.0" \
+          "$G/configs/c.1/ffs.mtp" 2>/dev/null || true
+}
+
+case "$MODE" in
+    status)
+        if [ ! -f "$G/UDC" ] || [ -z "$(cat "$G/UDC" 2>/dev/null)" ]; then
+            echo "charge"
+        elif [ -L "$G/configs/c.1/ffs.mtp" ]; then
+            echo "mtp"
+        elif [ -L "$G/configs/c.1/ncm.usb0" ]; then
+            echo "network"
+        else
+            echo "unknown"
+        fi
+        ;;
+    mtp|storage)
+        [ -n "$UDC" ] || { echo "no UDC" >&2; exit 1; }
+        mark_switch
+        echo "Switching to File Transfer (MTP)..."
+        ensure_gadget_base
+        unbind_udc
+        stop_mtp
+        clear_config_links
+        mkdir -p "$G/functions/ffs.mtp" /dev/ffs-mtp
+        ln -s "$G/functions/ffs.mtp" "$G/configs/c.1/ffs.mtp"
+        echo 0x0106 > "$G/idProduct"
+        echo "mtp" > "$G/configs/c.1/strings/0x409/configuration"
+        mount -t functionfs mtp /dev/ffs-mtp
+        nohup /usr/local/sbin/umtprd >/var/log/umtprd.log 2>&1 &
+        for _ in $(seq 1 30); do
+            [ -e /dev/ffs-mtp/ep1 ] && break
+            sleep 0.1
+        done
+        echo "$UDC" > "$G/UDC"
+        echo "Connected as File Transfer (MTP)."
+        ;;
+    network)
+        [ -n "$UDC" ] || { echo "no UDC" >&2; exit 1; }
+        mark_switch
+        echo "Switching to USB Ethernet & SSH (172.16.42.1)..."
+        ensure_gadget_base
+        unbind_udc
+        stop_mtp
+        clear_config_links
+        mkdir -p "$G/functions/ncm.usb0" "$G/functions/acm.GS0"
+        echo 02:5a:42:00:00:01 > "$G/functions/ncm.usb0/dev_addr" 2>/dev/null || true
+        echo 02:5a:42:00:00:02 > "$G/functions/ncm.usb0/host_addr" 2>/dev/null || true
+        ln -s "$G/functions/ncm.usb0" "$G/configs/c.1/ncm.usb0"
+        ln -s "$G/functions/acm.GS0" "$G/configs/c.1/acm.GS0"
+        echo 0x0104 > "$G/idProduct"
+        echo "ncm+acm" > "$G/configs/c.1/strings/0x409/configuration"
+        sleep 0.2
+        echo "$UDC" > "$G/UDC"
+        sleep 0.3
+        ip link set usb0 up 2>/dev/null || true
+        ip addr add 172.16.42.1/24 dev usb0 2>/dev/null || true
+        echo "Connected as Network & SSH."
+        ;;
+    charge)
+        mark_switch
+        echo "Switching to Charge Only..."
+        unbind_udc
+        stop_mtp
+        echo "UDC disconnected. Charge only."
+        ;;
+    *)
+        echo "Usage: ztos-usb-mode [status|mtp|network|charge]" >&2
+        exit 1
+        ;;
+esac

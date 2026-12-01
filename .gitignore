@@ -1,0 +1,9 @@
+# Proprietary firmware blobs & large build artifacts
+blobs/
+out/
+repos/
+*.img
+*.tar.zst
+*.bak
+__pycache__/
+*.pyc

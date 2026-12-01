@@ -1,0 +1,72 @@
+# ztOSIAL manifest: Samsung Galaxy S8 (SM-G950F, dreamlte), Exynos 8895.
+# Stubbed skeleton for Phase 4; backends marked TODO.
+
+[device]
+codename = "samsung-dreamlte"
+name = "Samsung Galaxy S8 (dequr01)"
+form_factor = "phone"
+scale = 2.5
+
+[gsi]
+min = "0.2.0"
+
+[ial.Power1]
+backend = "generic"
+battery = "/sys/class/power_supply/max170xx_battery"
+charger = "/sys/class/power_supply/max77865-charger"
+current_sign = 1
+current_node = "/sys/class/power_supply/max170xx_battery/current_now"
+
+[ial.Perf1]
+backend = "generic"
+# TODO: Verify Exynos 8895 GPU devfreq node and thermal paths
+gpu_devfreq = "/sys/class/devfreq/13900000.mali"
+thermal_unit = "celsius"
+thermal_marks = [70, 76, 82]
+
+[ial.Display1]
+backend = "generic"
+node = "/sys/class/backlight/panel"
+
+[ial.Sleep1]
+backend = "vendor"
+module = "/vendor/ztos/ial/dreamlte.py"
+
+[ial.Sensors1]
+backend = "vendor"
+module = "/vendor/ztos/ial/dreamlte.py"
+
+[ial.Haptics1]
+backend = "generic"
+# TODO: Verify haptics device on dreamlte
+
+[ial.Lights1]
+backend = "generic"
+# TODO: Verify LED sysfs nodes on dreamlte
+
+[ial.Modem1]
+backend = "vendor"
+module = "/vendor/ztos/ial/dreamlte.py"
+
+[ial.CallAudio1]
+backend = "vendor"
+module = "/vendor/ztos/ial/dreamlte.py"
+
+[ial.AudioDevice1]
+backend = "vendor"
+module = "/vendor/ztos/ial/dreamlte.py"
+
+[ial.Accel1]
+backend = "vendor"
+module = "/vendor/ztos/ial/dreamlte.py"
+
+[ial.Android1]
+backend = "generic"
+
+[android]
+binder = "binderfs"
+gralloc = "gbm"
+memory_budget_mb = 1600
+
+[boot]
+usb_gadget_udc = "10c00000.usb"
