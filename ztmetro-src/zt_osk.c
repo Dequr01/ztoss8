@@ -200,7 +200,7 @@ static void draw_keypop(struct zt_server *server) {
 				label[0] -= 32;
 			}
 			cairo_set_source_rgb(cr, 1, 1, 1);
-			draw_text(cr, label, FONT_REGULAR, 34, 0, 0, w, h, true);
+			draw_text(cr, label, FONT_REGULAR, ZT_FONT_KEYPOP, 0, 0, w, h, true);
 			zt_buffer_show(server, &server->keypop_layer, buffer, cr, w, h);
 			/* (view points: over the keyboard, inside the apps' area) */
 			double x = key->x + key->w / 2 - w / 2;
@@ -235,7 +235,7 @@ void draw_osk(struct zt_server *server) {
 		 * are the accent with white in both) */
 		bool light = shell_light(server);
 		if (light) {
-			cairo_set_source_rgb(bcr, 0.80, 0.80, 0.80);
+			cairo_set_source_rgb(bcr, ZT_RGB_OSK_BG_LIGHT);
 		} else {
 			cairo_set_source_rgb(bcr, 0, 0, 0);
 		}
@@ -250,11 +250,11 @@ void draw_osk(struct zt_server *server) {
 			if (latched) {
 				set_rgb(bcr, server->accent);
 			} else if (letter) {
-				if (light) cairo_set_source_rgb(bcr, 0.96, 0.96, 0.96);
-				else cairo_set_source_rgb(bcr, 0.2, 0.2, 0.2);
+				if (light) cairo_set_source_rgb(bcr, ZT_RGB_OSK_KEY_LIGHT);
+				else cairo_set_source_rgb(bcr, ZT_RGB_OSK_KEY_DARK);
 			} else {
-				if (light) cairo_set_source_rgb(bcr, 0.88, 0.88, 0.88);
-				else cairo_set_source_rgb(bcr, 0.12, 0.12, 0.12);
+				if (light) cairo_set_source_rgb(bcr, ZT_RGB_OSK_FN_LIGHT);
+				else cairo_set_source_rgb(bcr, ZT_RGB_OSK_FN_DARK);
 			}
 			cairo_rectangle(bcr, key->x, key->y, key->w, key->h);
 			cairo_fill(bcr);
@@ -273,7 +273,9 @@ void draw_osk(struct zt_server *server) {
 				if (letter && label[0] >= 'a' && label[0] <= 'z' && server->osk_shift) {
 					label[0] -= 32;
 				}
-				draw_text(bcr, label, FONT_REGULAR, server->osk_emoji && key->action == ACT_CHAR ? 24 : letter ? 20 : 13, key->x, key->y,
+				draw_text(bcr, label, FONT_REGULAR,
+					server->osk_emoji && key->action == ACT_CHAR ? ZT_FONT_OSK_EMOJI :
+					letter ? ZT_FONT_OSK_LETTER : ZT_FONT_OSK_FN, key->x, key->y,
 					key->w, key->h, true);
 			}
 		}
@@ -316,19 +318,21 @@ void draw_osk(struct zt_server *server) {
 			if (letter && label[0] >= 'a' && label[0] <= 'z' && server->osk_shift) {
 				label[0] -= 32;
 			}
-			draw_text(cr, label, FONT_REGULAR, server->osk_emoji && key->action == ACT_CHAR ? 24 : letter ? 20 : 13, key->x, key->y,
+			draw_text(cr, label, FONT_REGULAR,
+				server->osk_emoji && key->action == ACT_CHAR ? ZT_FONT_OSK_EMOJI :
+				letter ? ZT_FONT_OSK_LETTER : ZT_FONT_OSK_FN, key->x, key->y,
 				key->w, key->h, true);
 		}
 	}
 
     bool light = shell_light(server);
     if (server->osk_trackpad) {
-        if (light) cairo_set_source_rgb(cr, 0.92, 0.92, 0.92);
-        else cairo_set_source_rgb(cr, 0.08, 0.08, 0.08);
+        if (light) cairo_set_source_rgb(cr, ZT_RGB_OSK_TRACK_LIGHT);
+        else cairo_set_source_rgb(cr, ZT_RGB_OSK_TRACK_DARK);
         cairo_paint(cr);
-        if (light) cairo_set_source_rgb(cr, 0.40, 0.40, 0.40);
-        else cairo_set_source_rgb(cr, 0.55, 0.55, 0.55);
-        draw_text(cr, "move cursor", FONT_REGULAR, 16, 0, 0,
+        if (light) cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_LIGHT);
+        else cairo_set_source_rgb(cr, ZT_RGB_PLACEHOLDER);
+        draw_text(cr, "move cursor", FONT_REGULAR, ZT_FONT_OSK_TRACKPAD, 0, 0,
             area_w(server), server->osk_h, true);
     }
     /* The corner dot stays small; its invisible touch target is larger. */
