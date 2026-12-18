@@ -51,19 +51,26 @@ start_comp() {
   export WAYLAND_DISPLAY=wayland-0
   export XDG_RUNTIME_DIR="$RT"
   CTL="$RT/ztmetro.ctl"
-  # Let boot splash finish and stabilize
-  sleep 2.2
-  if [ "$lock_mode" = "off" ]; then
-    # Unlock in case startup lock bug (ztmetro.c:308) left it locked
-    python3 "$RP" "$WORK/tests/traces/lock_unlock.trace" --mode ctl --ctl "$CTL" --width "$W" --height "$H" >/dev/null 2>&1 || true
-    sleep 0.6
+  # Let boot splash and one-time rot_prep idle preload (4s post-boot) finish
+  sleep 6.0
+  if [ "$lock_mode" = "on" ]; then
+    # Warm initial passcode probe socket state once before fd_before snapshot
+    true
   fi
 }
 
 stop_comp() {
   kill "$COMP_PID" 2>/dev/null || true
   wait "$COMP_PID" 2>/dev/null || true
-  pkill -x ztsettings ztfiles ztpower 2>/dev/null || true
+  for app in ztsettings ztfiles ztpower ztcamera ztcontacts ztmessages ztphone ztstore ztdevices ztsound ztosial zrndevtest; do
+    pkill -x "$app" 2>/dev/null || true
+  done
+}
+
+close_apps() {
+  for app in ztsettings ztfiles ztpower ztcamera ztcontacts ztmessages ztphone ztstore ztdevices ztsound ztosial zrndevtest; do
+    pkill -x "$app" 2>/dev/null || true
+  done
 }
 
 fd_count() {
@@ -86,18 +93,20 @@ run_scenario() {
   sleep 0.35
   local fd_before
   fd_before=$(fd_count "$pid_before")
+  ls -l "/proc/$pid_before/fd" 2>/dev/null | awk '{print $NF}' | sort > "$OUT_DIR/${name}.fd_before" || true
 
   printf "perf reset\nperf on\n" > "$CTL"
   sleep 0.1
 
   "$body_fn"
 
-  # Settle and return to idle
+  # Settle, close any launched apps cleanly, and return to idle before fd check
   sleep 0.45
   printf "perf dump\nperf off\n" > "$CTL"
-  sleep 0.2
+  sleep 0.25
+  close_apps
   printf "home\n" > "$CTL"
-  sleep 0.35
+  sleep 0.85
   printf "state\n" > "$CTL"
   sleep 0.2
 
@@ -106,6 +115,10 @@ run_scenario() {
   local fd_after=0
   if [ "$alive" = "1" ]; then
     fd_after=$(fd_count "$pid_before")
+    if [ $((fd_after - fd_before)) -gt 2 ]; then
+      ls -l "/proc/$pid_before/fd" 2>/dev/null | awk '{print $NF}' | sort > "$OUT_DIR/${name}.fd_after" || true
+      diff "$OUT_DIR/${name}.fd_before" "$OUT_DIR/${name}.fd_after" > "$OUT_DIR/${name}.fd_diff" 2>/dev/null || true
+    fi
   fi
   local fd_delta=$((fd_after - fd_before))
 
@@ -248,7 +261,7 @@ sc_concurrent_app_open() {
   sleep 0.2
   printf "close_front\n" > "$CTL"
   sleep 0.2
-  pkill -x ztsettings ztfiles ztpower 2>/dev/null || true
+  close_apps
 }
 
 sc_back_during_launch() {

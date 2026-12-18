@@ -94,7 +94,7 @@ run_once() {
 
     if [ "$MODE" = "full" ]; then
       # 5. Cold launches (ztsettings, ztfiles, ztpower) + switch
-      pkill -x ztsettings ztfiles ztpower 2>/dev/null || true
+      for a in ztsettings ztfiles ztpower; do pkill -x "$a" 2>/dev/null || true; done
       sleep 0.25
       for app in ztsettings ztfiles ztpower; do
         printf "home\n" > "$ctl"; sleep 0.2
@@ -125,7 +125,7 @@ run_once() {
 
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
-  pkill -x ztsettings ztfiles ztpower 2>/dev/null || true
+  for a in ztsettings ztfiles ztpower; do pkill -x "$a" 2>/dev/null || true; done
 }
 
 for r in $(seq 1 "$RUNS"); do
