@@ -198,7 +198,7 @@ void draw_signal(cairo_t *cr, double x, double base, double w, double h, int lit
 	for (int i = 0; i < 5; i++) {
 		double bh = h * (0.2 + 0.2 * i);
 		bool on = sweep >= 0 ? i == sweep : i < lit;
-		cairo_set_source_rgba(cr, fr, fg, fb, on ? 1.0 : 0.3);
+		cairo_set_source_rgba(cr, fr, fg, fb, on ? 1.0 : ZT_ALPHA_SIGNAL_DIM);
 		cairo_rectangle(cr, x + i * pitch, base - bh, bar, bh);
 		cairo_fill(cr);
 	}
@@ -218,7 +218,7 @@ void draw_wifi(cairo_t *cr, double x, double base, double s, int bars,
 	cairo_set_line_width(cr, band);
 	for (int i = 0; i < 3; i++) {
 		/* the bands the signal does not reach stay, dimmed like the bars */
-		cairo_set_source_rgba(cr, fr, fg, fb, bars >= 3 - i ? 1.0 : 0.35);
+		cairo_set_source_rgba(cr, fr, fg, fb, bars >= 3 - i ? 1.0 : ZT_ALPHA_WIFI_DIM);
 		cairo_new_sub_path(cr);
 		cairo_arc(cr, cx, cy, s * outer[i] - band / 2, -M_PI, -M_PI / 2);
 		cairo_stroke(cr);
@@ -386,9 +386,9 @@ void status_row(struct zt_server *server, cairo_t *cr, bool details, bool live, 
 	 * about 6.8 % of the screen's width and 2.8 % of it high, and the clock's
 	 * digits are as tall as the battery. */
 	const double cell = round(server->width * 0.032 * 2) / 2;	/* battery cell height */
-	const double right = server->width - 14;			/* Start's own side margin */
+	const double right = server->width - ZT_MARGIN_STATUS;			/* Start's own side margin */
 	const double base = (STATUS_H + cell) / 2;	/* the baseline everything stands on */
-	double x = 14;
+	double x = ZT_MARGIN_STATUS;
 	const double arrow = cell * 0.4;
 	/* the mobile network first: an aeroplane with the radio off, else the
 	 * bars, and beside them what kind of data there is (4G, H+, H, 3G, E, G).
@@ -449,7 +449,7 @@ void status_row(struct zt_server *server, cairo_t *cr, bool details, bool live, 
 		if (server->bt_name[0]) {
 			cairo_set_source_rgb(cr, fgr, fgg, fgb);
 		} else {
-			cairo_set_source_rgb(cr, 0.6, 0.6, 0.6);
+			cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_DARK);
 		}
 		draw_icon(cr, "bluetooth", x + s * 0.35, base - s / 2, s);
 		st_cell_put(server, ST_BT, x + s * 0.35 - s / 2, base - s, x + s * 0.35 + s / 2, base);
@@ -512,7 +512,7 @@ void status_row(struct zt_server *server, cairo_t *cr, bool details, bool live, 
 		double max_fill_w = bw - 2 * inset;
 		double fill_w = max_fill_w * battery / 100.0;
 		if (battery <= 15)
-			cairo_set_source_rgb(cr, 0.898, 0.078, 0.0);
+			cairo_set_source_rgb(cr, ZT_RGB_BATTERY_LOW);
 		else
 			cairo_set_source_rgb(cr, fgr, fgg, fgb);
 		if (fill_w > 0) {
@@ -786,7 +786,7 @@ int status_idle(void *data) {
 	struct zt_server *server = data;
 	if (server->st_pending && (shell_in_motion(server) || server->moving || server->rot_phase != ROT_IDLE ||
 			shade_pulling(server))) {
-		wl_event_source_timer_update(server->st_idle, 150);	/* (still settling: later) */
+		wl_event_source_timer_update(server->st_idle, ZT_TIMER_STATUS_SETTLE_MS);	/* (still settling: later) */
 		return 0;
 	}
 	wl_event_source_remove(server->st_idle);
@@ -832,7 +832,7 @@ void draw_status(struct zt_server *server) {
 		if (shell_light(server)) {
 			set_rgb(cr, shell_bg_color(server));
 		} else {
-			cairo_set_source_rgb(cr, 0.10, 0.10, 0.10);
+			cairo_set_source_rgb(cr, ZT_RGB_CALL_STATUS_DARK);
 		}
 		cairo_paint(cr);
 	} else if (retro_on(server)) {
@@ -883,7 +883,7 @@ void draw_status(struct zt_server *server) {
 		if (!server->shade_later) {
 			server->shade_later = wl_event_loop_add_timer(server->loop, shade_later_fired, server);
 		}
-		if (server->shade_later) wl_event_source_timer_update(server->shade_later, 600);
+		if (server->shade_later) wl_event_source_timer_update(server->shade_later, ZT_TIMER_SHADE_ROW_MS);
 	}
 }
 
@@ -922,10 +922,10 @@ void peek_show(struct zt_server *server, bool show) {
 		server->peek = fmaxf(server->peek, 0.002f);
 		modem_read(server);
 		draw_status(server);
-		animate(server, &server->peek, 1.0f, 180, 0, false);
+		animate(server, &server->peek, 1.0f, ZT_ANIM_PEEK_SHOW_MS, 0, false);
 		wl_event_source_timer_update(server->peek_timer, 0);
 	} else {
-		animate(server, &server->peek, 0.0f, 220, 0, false);
+		animate(server, &server->peek, 0.0f, ZT_ANIM_PEEK_HIDE_MS, 0, false);
 	}
 }
 
@@ -1085,7 +1085,7 @@ int net_tick(void *data) {
 		draw_status(server);
 		damage(server);
 	}
-	wl_event_source_timer_update(server->net_timer, 1000);
+	wl_event_source_timer_update(server->net_timer, ZT_TIMER_NET_TICK_MS);
 	return 0;
 }
 
@@ -1169,7 +1169,7 @@ void draw_splash(struct zt_server *server) {
 	} else {
 		/* Plain ztOS logo: thin text in the theme's ink on its background */
 		set_rgb(cr, shell_fg_color(server));
-		draw_text(cr, "ztOS", FONT_LIGHT, 56.0, 0, 0, server->width, server->height, true);
+		draw_text(cr, "ztOS", FONT_LIGHT, ZT_FONT_SPLASH_LOGO, 0, 0, server->width, server->height, true);
 	}
 
 	zt_buffer_show(server, &server->splash_layer, buffer, cr, server->width, server->height);
