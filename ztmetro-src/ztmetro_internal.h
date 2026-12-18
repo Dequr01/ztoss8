@@ -1414,4 +1414,13 @@ void shade_set_open(struct zt_server *server, bool open);
 void tile_unpin(struct zt_server *server, int index);
 #include "zt_notifications.h"
 
+
+/* cross-module prototypes needed by zt_status */
+void anim_stop(struct zt_server *server, float *value);
+float anim_target(struct zt_server *server, float *value);
+bool call_backdrop_on(struct zt_server *server);
+struct zt_toplevel *call_front(struct zt_server *server);
+uint32_t menu_ms(struct zt_server *server, uint32_t ms);
+#include "zt_status.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
