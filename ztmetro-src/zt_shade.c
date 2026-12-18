@@ -87,7 +87,7 @@ static void shade_tile_draw(struct zt_server *server, cairo_t *cr, int i, double
 		if (light) {
 			set_rgb(cr, shell_bg_color(server));	/* an empty place: the panel itself */
 		} else {
-			cairo_set_source_rgb(cr, 0.07, 0.07, 0.07);
+			cairo_set_source_rgb(cr, ZT_RGB_SHADE_EMPTY_DARK);
 		}
 		cairo_rectangle(cr, 0, 0, w, h);
 		cairo_fill(cr);
@@ -108,15 +108,15 @@ static void shade_tile_draw(struct zt_server *server, cairo_t *cr, int i, double
 	if (on) {
 		set_rgb(cr, server->accent);
 	} else if (light) {
-		cairo_set_source_rgb(cr, 0.90, 0.90, 0.90);
+		cairo_set_source_rgb(cr, ZT_RGB_LIGHT_CELL);
 	} else {
-		cairo_set_source_rgb(cr, 0.122, 0.122, 0.122);
+		cairo_set_source_rgb(cr, ZT_RGB_SHADE_TILE_DARK);
 	}
 	cairo_rectangle(cr, 0, 0, w, h);
 	cairo_fill(cr);
 	/* glyph in the top left corner, label along the bottom left */
 	double ink = light && !on ? 0 : 1;
-	cairo_set_source_rgba(cr, ink, ink, ink, missing ? 0.3 : 1.0);
+	cairo_set_source_rgba(cr, ink, ink, ink, missing ? ZT_ALPHA_TILE_MISSING : 1.0);
 	if (q == Q_WIFI) {
 		draw_wifi(cr, 8, 8 + 17, 17, 3, ink, ink, ink);	/* white glyph on the tile's accent/grey */
 	} else if (q == Q_DATA) {
@@ -145,7 +145,7 @@ static void shade_tile_draw(struct zt_server *server, cairo_t *cr, int i, double
 	} else {
 		snprintf(label, sizeof(label), "%s", QUICK[q].label);
 	}
-	draw_text(cr, label, FONT_SEMIBOLD, 7.6, 7, h - 15, w - 10, 0, false);
+	draw_text(cr, label, FONT_SEMIBOLD, ZT_FONT_SHADE_TILE, 7, h - 15, w - 10, 0, false);
 }
 
 /* One place of the action centre's list, drawn with its top left at the
@@ -174,14 +174,14 @@ static void note_draw(struct zt_server *server, cairo_t *cr, int slot) {
 		} else if (!dots() && note_glyph(app)) {
 			draw_icon(cr, note_glyph(app), 28, 14, 20);
 		} else {
-			draw_text(cr, initial, FONT_SEMIBOLD, 17, 14, 0, 28, 28, true);
+			draw_text(cr, initial, FONT_SEMIBOLD, ZT_FONT_SHADE_INITIAL, ZT_MARGIN_SHADE, 0, 28, 28, true);
 		}
 		if (shell_light(server)) {
 			/* the name is on the panel, not the square: the theme's ink (dark
 			 * keeps the glyph's white, as it was) */
 			set_rgb(cr, shell_fg_color(server));
 		}
-		draw_text(cr, app, FONT_SEMILIGHT, 22, 52, -2, server->width - 66, 0, false);
+		draw_text(cr, app, FONT_SEMILIGHT, ZT_FONT_SHADE_APP, 52, -2, server->width - 66, 0, false);
 		y = NOTE_HEAD_H;
 	}
 	time_t today = time(NULL);
@@ -191,22 +191,23 @@ static void note_draw(struct zt_server *server, cairo_t *cr, int slot) {
 	localtime_r(&server->notes[i].at, &tm_at);
 	strftime(when, sizeof(when), tm_at.tm_yday == tm_now.tm_yday &&
 		tm_at.tm_year == tm_now.tm_year ? "%H:%M" : "%a", &tm_at);
-	double when_w = text_width(when, FONT_REGULAR, 13.5);
+	double when_w = text_width(when, FONT_REGULAR, ZT_FONT_SHADE_NOTE_TIME);
 	set_rgb(cr, shell_fg_color(server));
-	draw_text(cr, server->notes[i].title, FONT_SEMIBOLD, 14.5, 14, y,
+	draw_text(cr, server->notes[i].title, FONT_SEMIBOLD, ZT_FONT_SHADE_NOTE_TITLE, ZT_MARGIN_SHADE, y,
 		server->width - 28 - when_w - 12, 0, false);
-	draw_text(cr, when, FONT_REGULAR, 13.5, server->width - 14 - when_w, y + 1, 0, 0, false);
+	draw_text(cr, when, FONT_REGULAR, ZT_FONT_SHADE_NOTE_TIME,
+		server->width - ZT_MARGIN_SHADE - when_w, y + 1, 0, 0, false);
 	y += 21;
 	if (shell_light(server)) {
-		cairo_set_source_rgb(cr, 0.40, 0.40, 0.40);	/* the secondary grey on white */
+		cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_LIGHT);	/* the secondary grey on white */
 	} else {
-		cairo_set_source_rgb(cr, 0.62, 0.62, 0.62);
+		cairo_set_source_rgb(cr, ZT_RGB_NOTE_TEXT_DARK);
 	}
 	if (server->notes[i].expanded) {
 		/* all of it, on as many lines as it takes */
-		wrap_text(cr, server->notes[i].text, FONT_REGULAR, 13.5, 14, y, server->width - 28, false);
+		wrap_text(cr, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, ZT_MARGIN_SHADE, y, server->width - 28, false);
 	} else {
-		draw_text(cr, server->notes[i].text, FONT_REGULAR, 13.5, 14, y,
+		draw_text(cr, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, ZT_MARGIN_SHADE, y,
 			server->width - 28 - when_w - 12, 0, false);
 	}
 }
@@ -233,7 +234,7 @@ static void notes_layout(struct zt_server *server) {
 			listed[i] = true;
 			double text_h = 19;
 			if (server->notes[i].expanded) {
-				text_h = wrap_text(NULL, server->notes[i].text, FONT_REGULAR, 13.5, 0, 0,
+				text_h = wrap_text(NULL, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, 0, 0,
 					server->width - 28, false);
 			}
 			server->note_slot[at] = i;
@@ -382,7 +383,7 @@ int shade_later_fired(void *data) {
 		 * sight: at rest open, the finger pushing it back came in the
 		 * middle of the 23-44 ms, 2026-11-22; and never with a finger down,
 		 * which may be the next pull's) */
-		wl_event_source_timer_update(server->shade_later, 500);
+		wl_event_source_timer_update(server->shade_later, ZT_TIMER_SHADE_REFRESH_MS);
 		return 0;
 	}
 	if (server->shade_sig_rest == shade_panel_sig_gen(server, 0) && server->shade_layer.tex && !retro_on(server)) {
@@ -412,7 +413,7 @@ void shade_refresh(struct zt_server *server) {
 		if (!server->shade_later) {
 			server->shade_later = wl_event_loop_add_timer(server->loop, shade_later_fired, server);
 		}
-		if (server->shade_later) wl_event_source_timer_update(server->shade_later, 1200);
+		if (server->shade_later) wl_event_source_timer_update(server->shade_later, ZT_TIMER_SHADE_LATE_MS);
 		return;
 	}
 	draw_shade(server);
@@ -436,7 +437,7 @@ void draw_shade(struct zt_server *server) {
 			if (!server->shade_later) {
 				server->shade_later = wl_event_loop_add_timer(server->loop, shade_later_fired, server);
 			}
-			if (server->shade_later) wl_event_source_timer_update(server->shade_later, 1200);
+			if (server->shade_later) wl_event_source_timer_update(server->shade_later, ZT_TIMER_SHADE_LATE_MS);
 		}
 		return;
 	}
@@ -463,11 +464,12 @@ void draw_shade(struct zt_server *server) {
 
 	double links = shade_links_y(server);
 	set_rgb(cr, shell_fg_color(server));
-	draw_icon(cr, "close", 14 + 5, links + 7, 10);
-	draw_text(cr, "CLEAR ALL", FONT_SEMIBOLD, 10, 14 + 18, links, 0, 0, false);
-	double settings_w = text_width("ALL SETTINGS", FONT_SEMIBOLD, 10);
-	draw_text(cr, "ALL SETTINGS", FONT_SEMIBOLD, 10, server->width - 14 - settings_w, links, 0, 0, false);
-	draw_icon(cr, "gear", server->width - 14 - settings_w - 12, links + 7, 12);
+	draw_icon(cr, "close", ZT_MARGIN_SHADE + 5, links + 7, 10);
+	draw_text(cr, "CLEAR ALL", FONT_SEMIBOLD, ZT_FONT_SHADE_LINK, ZT_MARGIN_SHADE + 18, links, 0, 0, false);
+	double settings_w = text_width("ALL SETTINGS", FONT_SEMIBOLD, ZT_FONT_SHADE_LINK);
+	draw_text(cr, "ALL SETTINGS", FONT_SEMIBOLD, ZT_FONT_SHADE_LINK,
+		server->width - ZT_MARGIN_SHADE - settings_w, links, 0, 0, false);
+	draw_icon(cr, "gear", server->width - ZT_MARGIN_SHADE - settings_w - 12, links + 7, 12);
 
 	if (server->media) {
 		draw_media_card(server, cr, 10.0, SHADE_MEDIA_Y(server), server->width - 20.0, SHADE_MEDIA_H, false);
@@ -481,7 +483,8 @@ void draw_shade(struct zt_server *server) {
 	 * GPU. Only a render to files draws them here. */
 	if (server->n_notes == 0) {
 		set_rgb(cr, shell_fg_color(server));
-		draw_text(cr, "No notifications", FONT_LIGHT, 21, 14, server->note_top + 14.0, 0, 0, false);
+		draw_text(cr, "No notifications", FONT_LIGHT, ZT_FONT_SHADE_EMPTY,
+			ZT_MARGIN_SHADE, server->note_top + 14.0, 0, 0, false);
 	}
 	notes_build(server);
 	if (g_dump_dir) {
