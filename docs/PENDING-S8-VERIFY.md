@@ -9,3 +9,8 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - **What changed**: Extracted `load_logo` and `draw_nav` from `zt_status.c` into `zt_navbar.c/.h`.
 - **Render command**: `ZTMETRO_SCALE=2 /tmp/ztmetro-src/ztmetro --render /tmp/s8-after`
 - **Screens affected**: `nav.png` (and on-device landscape rotated nav cells, DotMatrix nav bar, boot rising nav icons).
+
+### 2. `zt_lockscreen` (Phase 2)
+- **What changed**: Extracted Metro/DotMatrix lockscreen, `draw_media_card`, `note_*`, and `lock()` from `zt_status.c` into `zt_lockscreen.c/.h`. Exported `status_row`, `draw_media_card`, `draw_ztos_logo`, `note_glyph`, `note_is_ztos`.
+- **Render command**: `ZTMETRO_SCALE=2 /tmp/ztmetro-src/ztmetro --render /tmp/s8-after`
+- **Screens affected**: `lock.png`, `shade.png` (and on-device lock wallpaper luminance ink, lock clock lift on notification arrival, lock media card, DotMatrix lockscreen).

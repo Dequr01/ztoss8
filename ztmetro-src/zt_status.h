@@ -3,14 +3,12 @@
 
 enum { ST_SIGNAL, ST_TECH, ST_WIFI, ST_BT, ST_BATTERY, ST_CLOCK, ST_CELLS };
 
-#define LOCK_LIFT (NAV_H + 16 - 43)
-#define LOCK_CLOCK_Y(server) ((double)(server)->height - 280)	/* the clock layer's top */
-#define LOCK_NOTE_Y(server) ((double)(server)->height - 100)	/* the row layer's top */
-#define LOCK_MEDIA_Y 38.0
-#define LOCK_MEDIA_H 66.0
 #define BOOT_LOGO_SCALE	1.6f
 
 extern bool test_charging;
+
+void status_row(struct zt_server *server, cairo_t *cr, bool details, bool live, bool themed,
+		int lock_ink);
 
 bool wifi_up(void);
 bool cell_searching(struct zt_server *server);
@@ -26,13 +24,7 @@ int bars_step_fired(void *data);
 void peek_show(struct zt_server *server, bool show);
 int peek_timed_out(void *data);
 void plug_over(struct zt_server *server, float oy, bool lock);
-const char *note_key(struct zt_server *server, const char *app, const char *who);
-void draw_lock_media(struct zt_server *server);
-void lock_notes_changed(struct zt_server *server);
-void lock_status_redraw(struct zt_server *server);
-void draw_lock(struct zt_server *server);
 void ui_sound(struct zt_server *server, enum ui_sound sound);
-void lock(struct zt_server *server);
 int net_tick(void *data);
 int clock_tick(void *data);
 void shade_tile_rect(struct zt_server *server, int index, double *x, double *y, double *w, double *h);

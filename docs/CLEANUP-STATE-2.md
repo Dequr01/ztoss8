@@ -1,8 +1,8 @@
 # ztmetro Second-Pass Split & Token Consolidation State
 
 - **Branch**: `cleanup/split-2`
-- **Current Phase**: PHASE 1 COMPLETE (`zt_navbar` extracted)
-- **Last Good Commit**: `380c970` (Phase 0 baseline; `zt_navbar` commit pending)
+- **Current Phase**: PHASE 2 COMPLETE (`zt_lockscreen` extracted)
+- **Last Good Commit**: `e02b7c9` (`zt_navbar`; `zt_lockscreen` commit pending)
 
 ## Host Baseline (`ztbuild` Arch Linux x86_64)
 - **Build Command**: `make ztmetro` (in `/tmp/ztmetro-build` copy)
@@ -15,9 +15,10 @@
 ## Completed Steps
 - [x] Phase 0: Workspace check, `cleanup/split-2` branch, deterministic 22-PNG baseline, contact sheet
 - [x] Phase 1: Extract `zt_navbar` (`105` lines; `0` new warnings, `0` symbol diffs, `22/22` PNGs `AE=0`)
+- [x] Phase 2: Extract `zt_lockscreen` (`420` lines; `0` new warnings, `+5` intended exports, `22/22` PNGs `AE=0`)
 
 ## Remaining Steps
-- [ ] Phase 2: Extract `zt_lockscreen`
+- [ ] Phase 3: Extract `zt_shade`
 - [ ] Phase 3: Extract `zt_shade`
 - [ ] Phase 4: Extract `zt_coverflow`
 - [ ] Phase 5: Header prune (59 single-module items, 6 dead macros, unified `FONT_*`/`TILT_*`)
