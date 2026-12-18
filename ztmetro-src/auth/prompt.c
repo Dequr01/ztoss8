@@ -1,5 +1,5 @@
 /* Included by the compositor after its dialog helpers. Passwords stay in RAM. */
-static void auth_finish(struct zt_server *server) {
+void auth_finish(struct zt_server *server) {
     if (server->auth_source) wl_event_source_remove(server->auth_source);
     server->auth_source = NULL;
     if (server->auth_fd >= 0) close(server->auth_fd);
@@ -14,7 +14,7 @@ static void auth_finish(struct zt_server *server) {
     }
 }
 
-static void auth_submit(struct zt_server *server) {
+void auth_submit(struct zt_server *server) {
     if (!server->auth_active || server->auth_busy) return;
     char reply[sizeof(server->auth_password)+16];
     int n = snprintf(reply, sizeof(reply), "PASSWORD\t%s\n", server->auth_password);
@@ -31,7 +31,7 @@ static void auth_submit(struct zt_server *server) {
     damage(server);
 }
 
-static void auth_input(struct zt_server *server, uint32_t keycode, const char *text) {
+void auth_input(struct zt_server *server, uint32_t keycode, const char *text) {
     if (keycode == KEY_ESC) {
         send(server->auth_fd, "CANCEL\n", 7, MSG_NOSIGNAL);
         auth_finish(server); return;
@@ -132,7 +132,7 @@ static int auth_accept(int fd, uint32_t mask, void *data) {
     return 0;
 }
 
-static void auth_init(struct zt_server *server) {
+void auth_init(struct zt_server *server) {
     const char *runtime = getenv("XDG_RUNTIME_DIR");
     if (!runtime) return;
     struct sockaddr_un addr = { .sun_family = AF_UNIX };

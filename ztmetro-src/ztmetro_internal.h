@@ -1356,4 +1356,18 @@ struct scissor_state {
 	GLint box[4];
 };
 
+
+/* cross-module prototypes needed by zt_hyperscan */
+void draw_glyph(struct zt_server *server, cairo_t *cr, const char *icon, const char *label, double cx, double cy, double s);
+void draw_search(struct zt_server *server);
+void launch_item(struct zt_server *server, int index);
+void list_relayout(struct zt_server *server);
+void osk_show(struct zt_server *server, bool visible);
+#include "zt_hyperscan.h"
+
+void auth_init(struct zt_server *server);
+void auth_input(struct zt_server *server, uint32_t keycode, const char *text);
+void auth_submit(struct zt_server *server);
+void auth_finish(struct zt_server *server);
+
 #endif /* ZTMETRO_INTERNAL_H */

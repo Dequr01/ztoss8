@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 3 (Extracting M09 `zt_hyperscan`)
-- **Last Good Commit**: pending M08 commit (`3078404` was M07)
+- **Current Phase**: Phase 3 (Extracting M10 `zt_config`)
+- **Last Good Commit**: pending M09 commit (`c729f75` was M08)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -23,9 +23,9 @@
 - M06 `zt_osk.c/.h` (412L extracted + `struct zt_buffer` in `ztmetro_internal.h`, `ztmetro.c` -> 20,612L, 0 new warnings, 22/22 PNGs)
 - M07 `zt_passcode.c/.h` (417L extracted + `enum ui_sound` in `ztmetro_internal.h`, `ztmetro.c` -> 20,195L, 0 new warnings, 22/22 PNGs)
 - M08 `zt_retrofit.c/.h` (501L extracted + shared `quick`/`quad_rec`/`app_draw`/`frost_scan`/`scissor_state` in `ztmetro_internal.h`, `ztmetro.c` -> 19,651L, 0 new warnings, 22/22 PNGs)
+- M09 `zt_hyperscan.c/.h` (604L extracted + `auth/*` linkage, `ztmetro.c` -> 19,057L, 0 new warnings, 22/22 PNGs)
 
 ## Modules Remaining
-- M09 `zt_hyperscan` (604L)
 - M10 `zt_config` (1,156L)
 - M11 `zt_tiles` (1,101L)
 - M12 `zt_applist` (1,012L)
