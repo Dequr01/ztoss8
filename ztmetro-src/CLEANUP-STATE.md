@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 3 (Extracting M11 `zt_tiles`)
-- **Last Good Commit**: pending M10 commit (`558ef05` was M09)
+- **Current Phase**: Phase 3 (Extracting M12 `zt_applist`)
+- **Last Good Commit**: pending M11 commit (`aa7401b` was M10)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -25,9 +25,9 @@
 - M08 `zt_retrofit.c/.h` (501L extracted + shared `quick`/`quad_rec`/`app_draw`/`frost_scan`/`scissor_state` in `ztmetro_internal.h`, `ztmetro.c` -> 19,651L, 0 new warnings, 22/22 PNGs)
 - M09 `zt_hyperscan.c/.h` (604L extracted + `auth/*` linkage, `ztmetro.c` -> 19,057L, 0 new warnings, 22/22 PNGs)
 - M10 `zt_config.c/.h` (1,128L extracted, `ztmetro.c` -> 17,931L, 0 new warnings, 22/22 PNGs)
+- M11 `zt_tiles.c/.h` (1,101L extracted + `ROT_*`/`LF_*` in `ztmetro_internal.h`, `ztmetro.c` -> 16,830L, 0 new warnings, 22/22 PNGs)
 
 ## Modules Remaining
-- M11 `zt_tiles` (1,101L)
 - M12 `zt_applist` (1,012L)
 - M13 `zt_notifications` (738L)
 - M14 `zt_status` (2,230L)

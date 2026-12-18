@@ -1372,4 +1372,22 @@ void auth_finish(struct zt_server *server);
 
 #include "zt_config.h"
 
+
+/* cross-module prototypes needed by zt_tiles */
+void animate_spring(struct zt_server *server, float *value, float to, uint32_t duration, float overshoot);
+bool draw_icon_symbol(cairo_t *cr, const char *name, double cx, double cy, double s);
+void draw_icon_vector(cairo_t *cr, const char *name, double cx, double cy, double s);
+void mat_scale(float m[16], float x, float y);
+void mat_translate(float m[16], float x, float y);
+bool shell_in_motion(struct zt_server *server);
+int tile_of(struct zt_server *server, const char *command);
+#include "zt_tiles.h"
+
+
+enum { ROT_IDLE, ROT_SNAP, ROT_FREEZE, ROT_TURN };
+enum { LF_TILE, LF_ITEM, LF_CARD, LF_ICON, LF_NONE };
+#define LAUNCH_SRC_PT		96.0f	/* with nothing tapped: the flip starts this big in the middle */
+#define ROT_FREEZE_MS	400
+#define ROT_INSTANT_MS	700
+
 #endif /* ZTMETRO_INTERNAL_H */
