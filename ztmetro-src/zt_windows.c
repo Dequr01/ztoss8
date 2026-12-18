@@ -1,4 +1,5 @@
 #include "ztmetro_internal.h"
+#include "zt_perf.h"
 #include "background-apps.h"
 #include "zt_windows.h"
 
@@ -356,6 +357,8 @@ void show_toplevel(struct zt_server *server, struct zt_toplevel *toplevel) {
 	waydroid_rewaking = false;
 	const char *runtime_app_id = toplevel && toplevel->xdg_toplevel ?
 		toplevel->xdg_toplevel->app_id : NULL;
+	if (server->perf_enabled && toplevel && runtime_app_id)
+		zt_perf_launch_first_frame(server, runtime_app_id);
 	bool demoloop = demoloop_active();
 	if (waydroid_window(runtime_app_id)) {
 		/* in front only where it is seen: not under the lock screen or with
@@ -688,6 +691,7 @@ void launch(struct zt_server *server, const char *command) {
 		damage(server);
 		return;	/* (Waydroid not ready: said on the banner, see "Waydroid in the background") */
 	}
+	if (server->perf_enabled) zt_perf_launch_start(server, command);
 	launch_core(server, command);
 	if (!launch_flips(server, command) || !(server->shown || server->pending_command[0])) {
 		return;

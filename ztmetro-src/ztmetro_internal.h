@@ -962,6 +962,7 @@ struct zt_server {
 	uint32_t record_until;		/* "record MS": frames saved to /tmp/ztrec until then */
 	uint32_t ftrace_until;		/* "frametrace MS": frame times to /tmp/zt-frametrace.log */
 	FILE *ftrace;
+	bool perf_enabled;		/* opt-in frame/input/launch telemetry (zt_perf.c) */
 	bool record_top;
 
 	struct tile tiles[MAX_TILES];

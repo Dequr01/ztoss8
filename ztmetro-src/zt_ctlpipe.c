@@ -1,4 +1,5 @@
 #include "ztmetro_internal.h"
+#include "zt_perf.h"
 #include "zt_ctlpipe.h"
 
 /* ---- control pipe: drive the shell without a finger ---------------------- */
@@ -16,8 +17,10 @@ static void ctl_command(struct zt_server *server, char *line) {
 	double x, y;
 	uint32_t t = now_ms();
 	if (sscanf(line, "down %d %lf %lf", &id, &x, &y) == 3) {
+		if (server->perf_enabled) zt_perf_input(server, true);
 		touch_begin(server, 1000 + id, x, y, t);
 	} else if (sscanf(line, "move %d %lf %lf", &id, &x, &y) == 3) {
+		if (server->perf_enabled) zt_perf_input(server, false);
 		touch_update(server, 1000 + id, x, y, t);
 	} else if (sscanf(line, "up %d", &id) == 1) {
 		touch_end(server, 1000 + id, t, false);
@@ -230,9 +233,18 @@ static void ctl_command(struct zt_server *server, char *line) {
 		wl_list_for_each(t, &server->toplevels, link) {
 			const char *id = t->xdg_toplevel->app_id;
 			if (id && strcmp(id, line + 6) == 0) {
+				if (server->perf_enabled) zt_perf_launch_ready(server, id);
 				app_ready(server, t);
 			}
 		}
+	} else if (strcmp(line, "perf on") == 0) {
+		zt_perf_set(server, true);
+	} else if (strcmp(line, "perf off") == 0) {
+		zt_perf_set(server, false);
+	} else if (strcmp(line, "perf reset") == 0) {
+		zt_perf_reset();
+	} else if (strcmp(line, "perf dump") == 0) {
+		zt_perf_dump(server);
 	} else if (strcmp(line, "clock") == 0) {
         clock_tick(server);
         damage(server);
