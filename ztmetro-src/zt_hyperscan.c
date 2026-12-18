@@ -247,10 +247,7 @@ void hyper_search(struct zt_server *server) {
 
 static void hyper_row(struct zt_server *server, cairo_t *cr, struct hyper_hit *h, double y, bool best) {
 	double row = best ? HYPER_BEST_H : HYPER_ROW_H, sq = best ? 56 : 42, x = 12;
-	set_rgb(cr, server->accent);
-	cairo_rectangle(cr, x, y + (row - sq) / 2, sq, sq);
-	cairo_fill(cr);
-	cairo_set_source_rgb(cr, 1, 1, 1);
+	zmc_app_badge_draw(cr, x, y + (row - sq) / 2, sq, server->accent, true);
 	draw_glyph(server, cr, h->icon, h->title, x + sq / 2, y + row / 2, sq * 0.55);
 	double tx = x + sq + 14, tw = area_w(server) - tx - 12;	/* (Hyperscan spans the apps' area) */
 	bool light = shell_light(server);

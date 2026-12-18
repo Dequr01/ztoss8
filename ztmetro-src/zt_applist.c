@@ -56,9 +56,7 @@ void draw_item(struct zt_server *server, int i) {
 		cairo_stroke(cr);
 		draw_text(cr, it->name, FONT_SEMILIGHT, ZT_FONT_LIST_LETTER, 4, LIST_ICON - 38, 0, 0, false);
 	} else {
-		cairo_rectangle(cr, 0, 0, LIST_ICON, LIST_ICON);
-		cairo_fill(cr);
-		cairo_set_source_rgb(cr, 1, 1, 1);
+		zmc_app_badge_draw(cr, 0, 0, LIST_ICON, 0, false);
 		char icon[80];
 		snprintf(icon, sizeof(icon), "@%s", it->key);
 		draw_glyph(server, cr, icon, it->name, LIST_ICON / 2.0, LIST_ICON / 2.0, 25);
