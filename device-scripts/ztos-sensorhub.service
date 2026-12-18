@@ -1,0 +1,12 @@
+[Unit]
+Description=BCM4773 Sensor Hub daemon (lhd chroot)
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/opt/shub/shub-up.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

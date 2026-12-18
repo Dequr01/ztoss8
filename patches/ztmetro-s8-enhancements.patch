@@ -1,5 +1,5 @@
---- /usr/src/ztmetro/ztmetro.c.bak	2026-11-28 12:24:09.000000000 +0000
-+++ /usr/src/ztmetro/ztmetro.c	2026-12-01 12:56:15.300584691 +0000
+--- /usr/src/ztmetro/ztmetro.c.bak	2026-11-28 17:24:09.000000000 +0500
++++ /usr/src/ztmetro/ztmetro.c	2026-12-18 15:10:14.443816309 +0500
 @@ -161,7 +161,7 @@
  /* The action centre comes down over everything but the nav bar. */
  #define SHADE_HANDLE	16	/* the bar along the bottom */
@@ -9,7 +9,96 @@
  #define SCREEN_TIMEOUT_S 60	/* idle time before the screen sleeps, by default */
  #define TOP_PAD		14	/* Start: above the first row */
  #define MAX_UNITS	8	/* Start: the most small tiles a row can hold */
-@@ -872,6 +872,8 @@
+@@ -228,8 +228,77 @@
+ #define FOV_DEG		34	/* vertical field of view of the one projection */
+ /* the press, as everywhere (ZMC_TILT_* in core/zrnmetrocore.h) */
+ #define TILT_DEG	14	/* how far a pressed tile leans toward the finger */
+-#define TORCH_PATH	"/sys/class/leds/white:torch/brightness"	/* leds/zrn-flash.ko */
+-#define TORCH_LEVEL	9	/* of 15: the top of Samsung's torch table */
++/* Torch LED path & level resolved at runtime from /vendor/ztos/manifest.toml
++ * ([ial.Lights1] torch) or /sys/class/leds/ (*:torch, *:flash). */
++static char torch_path_buf[160];
++static int torch_level_val = -1;
++
++static void torch_resolve(void) {
++	if (torch_level_val >= 0) return;
++	char name[96] = "";
++	FILE *mf = fopen("/vendor/ztos/manifest.toml", "r");
++	if (mf) {
++		char line[256];
++		bool in_lights = false;
++		while (fgets(line, sizeof(line), mf)) {
++			char *p = line;
++			while (*p == ' ' || *p == '\t') p++;
++			if (*p == '#' || !*p) continue;
++			if (*p == '[') {
++				in_lights = strncmp(p, "[ial.Lights1]", 13) == 0;
++				continue;
++			}
++			if (in_lights && strncmp(p, "torch", 5) == 0) {
++				char *eq = strchr(p, '=');
++				char *q1 = eq ? strchr(eq, '"') : NULL;
++				char *q2 = q1 ? strchr(q1 + 1, '"') : NULL;
++				if (q1 && q2 && q2 > q1 + 1 && (size_t)(q2 - q1 - 1) < sizeof(name)) {
++					memcpy(name, q1 + 1, (size_t)(q2 - q1 - 1));
++					name[q2 - q1 - 1] = 0;
++					break;
++				}
++			}
++		}
++		fclose(mf);
++	}
++	if (!name[0]) {
++		static const char *const suffixes[] = { ":torch", ":flash" };
++		DIR *d = opendir("/sys/class/leds");
++		if (d) {
++			for (int pass = 0; pass < 2 && !name[0]; pass++) {
++				rewinddir(d);
++				size_t slen = strlen(suffixes[pass]);
++				for (struct dirent *e; (e = readdir(d)) != NULL; ) {
++					size_t nlen = strlen(e->d_name);
++					if (nlen > slen && strcmp(e->d_name + nlen - slen, suffixes[pass]) == 0) {
++						snprintf(name, sizeof(name), "%s", e->d_name);
++						break;
++					}
++				}
++			}
++			closedir(d);
++		}
++	}
++	if (name[0]) {
++		snprintf(torch_path_buf, sizeof(torch_path_buf), "/sys/class/leds/%s/brightness", name);
++		char mp[192];
++		snprintf(mp, sizeof(mp), "/sys/class/leds/%s/max_brightness", name);
++		int mx = 15;
++		FILE *f = fopen(mp, "r");
++		if (f) {
++			if (fscanf(f, "%d", &mx) != 1 || mx < 1) mx = 15;
++			fclose(f);
++		}
++		torch_level_val = mx > 1 ? mx / 2 : 1;
++	} else {
++		torch_path_buf[0] = 0;
++		torch_level_val = 0;
++	}
++}
++static const char *torch_sysfs_path(void) { torch_resolve(); return torch_path_buf; }
++static int torch_sysfs_level(void) { torch_resolve(); return torch_level_val; }
++#define TORCH_PATH	torch_sysfs_path()
++#define TORCH_LEVEL	torch_sysfs_level()
+ #define TILT_IN_MS	70
+ #define TILT_OUT_MS	200	/* back up on Log(10) (Windows Phone's TiltUp) */
+ #define MAGNET_RANGE	188.0	/* points: WP's 250 px threshold on its 480-px-wide screen */
+@@ -762,7 +831,7 @@
+ 
+ 	struct zt_layer osk_layer, nav_layer, status_layer, shade_layer;
+ 	struct zt_layer lock_layer, keypop_layer;
+-	struct zt_layer lock_clock_layer, lock_note_layer;	/* the Metro lock's clock block and notification row */
++	struct zt_layer lock_clock_layer, lock_note_layer, lock_media_layer;	/* Metro lock clock, notifications, and media card */
+ 	struct zt_layer lock_status_layer;	/* the Metro lock's status row, a layer over its photo */
+ 	/* wallpapers (config start_wallpaper, lock_wallpaper): Start's photo
+ 	 * as a texture taller than the screen for its parallax, the lock
+@@ -872,6 +941,8 @@
  	float note_ty[MAX_NOTES], note_th[MAX_NOTES];	/* from the list's top, points */
  	double note_scroll, note_max;	/* how far it is scrolled; the furthest it goes */
  	float note_v;			/* and how fast it is coasting, points per ms */
@@ -18,8 +107,228 @@
  	double note_top, note_view;	/* the window it shows through, in the panel */
  	bool notes_dirty;		/* the textures are out of date */
  	time_t notes_built;		/* the minute they were drawn in (the times on them) */
-@@ -12263,17 +12265,42 @@
+@@ -910,6 +981,7 @@
+ 	char pc_note[96];		/* "wrong PIN", "try again in 0:30" */
+ 	float pc_shake;			/* the boxes' shake on a wrong PIN, 1 to 0 */
+ 	struct zt_layer pc_layer, pc_box_layer;
++	float pc_slide;			/* 0..1 smooth slide-up entrance of passcode pad */
+ 	int demo_saved_timeout;
+ 	/* the volume keys' banner */
+ 	int volume;			/* 0..30, as the phone counts it */
+@@ -8341,6 +8413,63 @@
+ #define LOCK_CLOCK_H 220.0
+ #define LOCK_NOTE_Y(server) ((double)(server)->height - 100)	/* the row layer's top */
+ #define LOCK_NOTE_H 80.0
++#define LOCK_MEDIA_Y 38.0
++#define LOCK_MEDIA_H 66.0
++
++/* Shared Metro Now Playing card (Prev / Play-Pause / Next) used by both
++ * Action Center and Lock Screen. */
++static void draw_media_card(struct zt_server *server, cairo_t *cr, double x, double y,
++		double w, double h, bool glass) {
++	bool light = !glass && shell_light(server);
++	double bg = glass ? 0.08 : (light ? 0.94 : 0.14);
++	double ink = light ? 0.0 : 1.0;
++	double grey = light ? 0.38 : 0.68;
++	if (glass) {
++		cairo_set_source_rgba(cr, bg, bg, bg, 0.72);
++	} else {
++		cairo_set_source_rgb(cr, bg, bg, bg);
++	}
++	cairo_rectangle(cr, x, y, w, h);
++	cairo_fill(cr);
++	set_rgb(cr, server->accent);
++	cairo_rectangle(cr, x, y, 4.0, h);
++	cairo_fill(cr);
++
++	double bw = 44.0, bx = x + w - 8.0 - 3.0 * bw, cy = y + h / 2.0;
++	double tw = bx - (x + 14.0) - 8.0;
++	if (tw < 40.0) tw = 40.0;
++	cairo_set_source_rgb(cr, ink, ink, ink);
++	draw_text(cr, server->media_title[0] ? server->media_title : "Now Playing",
++		FONT_SEMIBOLD, 14.5, x + 14.0, y + 11.0, tw, 0, false);
++	cairo_set_source_rgb(cr, grey, grey, grey);
++	draw_text(cr, server->media_artist[0] ? server->media_artist : "Media",
++		FONT_REGULAR, 12.5, x + 14.0, y + 34.0, tw, 0, false);
++
++	cairo_set_source_rgb(cr, ink, ink, ink);
++	for (int k = 0; k < 3; k++) {
++		double cx = bx + bw * k + bw / 2.0;
++		if (k == 1 && server->media_playing) {
++			cairo_rectangle(cr, cx - 7, cy - 9, 5, 18);
++			cairo_rectangle(cr, cx + 2, cy - 9, 5, 18);
++		} else if (k == 1) {
++			cairo_move_to(cr, cx - 6, cy - 10);
++			cairo_line_to(cr, cx + 9, cy);
++			cairo_line_to(cr, cx - 6, cy + 10);
++			cairo_close_path(cr);
++		} else {
++			double d = k == 0 ? -1.0 : 1.0;
++			for (int j = 0; j < 2; j++) {
++				double x0 = cx - d * 9 + d * j * 8;
++				cairo_move_to(cr, x0, cy - 7);
++				cairo_line_to(cr, x0 + d * 8, cy);
++				cairo_line_to(cr, x0, cy + 7);
++				cairo_close_path(cr);
++			}
++			cairo_rectangle(cr, cx + d * 8 - 1, cy - 7, 2, 14);
++		}
++		cairo_fill(cr);
++	}
++}
+ 
+ static void draw_lock_clock(struct zt_server *server) {
+ 	double y0 = LOCK_CLOCK_Y(server);
+@@ -8403,6 +8532,24 @@
+ 	zt_buffer_show(server, &server->lock_note_layer, buffer, cr, server->width, LOCK_NOTE_H);
+ }
+ 
++static void draw_volume(struct zt_server *server);
++
++static void draw_lock_media(struct zt_server *server) {
++	if (server->width == 0 || g_dump_dir) {
++		return;
++	}
++	cairo_t *cr;
++	struct zt_buffer *buffer = zt_buffer_create(server, server->width, LOCK_MEDIA_H, &cr);
++	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
++	cairo_set_source_rgba(cr, 0, 0, 0, 0);
++	cairo_paint(cr);
++	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
++	if (server->media) {
++		draw_media_card(server, cr, 12.0, 0.0, server->width - 24.0, LOCK_MEDIA_H, true);
++	}
++	zt_buffer_show(server, &server->lock_media_layer, buffer, cr, server->width, LOCK_MEDIA_H);
++}
++
+ /* Raise the clock block (and show the row) while any notification waits, and
+  * lower it again with the last gone: eased out over 300 ms when the lock
+  * screen is in view and `animated`, else at once. */
+@@ -8496,6 +8643,7 @@
+ 	 * that a notification arriving moves them without redrawing the photo */
+ 	draw_lock_clock(server);
+ 	draw_lock_notes(server);
++	draw_lock_media(server);
+ 	lock_lift_sync(server, false);
+ }
+ 
+@@ -8702,8 +8850,12 @@
+ 	return y + h + 12;
+ }
+ 
++#define SHADE_MEDIA_H 68.0
++#define SHADE_MEDIA_Y(server) (shade_links_y(server) + 28.0)
++
+ /* What is at (x, y) of the panel: 0..7 a quick action, 8 CLEAR ALL,
+- * 9 ALL SETTINGS, 10 the bar along the bottom, 20.. a notification, -1 nothing. */
++ * 9 ALL SETTINGS, 10 the bar along the bottom, 11..13 media buttons,
++ * 20.. a notification, -1 nothing. */
+ static int shade_hit(struct zt_server *server, double x, double y) {
+ 	for (int i = 0; i < 8; i++) {
+ 		double tx, ty, tw, th;
+@@ -8716,6 +8868,17 @@
+ 	if (y >= links - 8 && y < links + 26) {
+ 		return x < server->width / 2.0 ? 8 : 9;
+ 	}
++	if (server->media) {
++		double my = SHADE_MEDIA_Y(server);
++		if (y >= my && y < my + SHADE_MEDIA_H) {
++			double bw = 44.0, bx = (server->width - 10.0) - 8.0 - 3.0 * bw;
++			if (x >= bx && x < bx + 3.0 * bw) {
++				int k = (int)((x - bx) / bw);
++				if (k >= 0 && k <= 2) return 11 + k;
++			}
++			return -1;
++		}
++	}
+ 	if (server->orient == 0 && y >= SHADE_MAX_H - SHADE_HANDLE - 14) {
+ 		return 10;	/* (turned, its bar is along its side: see touch_begin) */
+ 	}
+@@ -8752,7 +8915,7 @@
+ 	 * Bluetooth or the flashlight while their drivers are not there: shown,
+ 	 * faint, and not pretending to switch */
+ 	bool missing = q == Q_LOCATION ||
+-		(q == Q_FLASHLIGHT && access(TORCH_PATH, W_OK) != 0) ||
++		(q == Q_FLASHLIGHT && (!TORCH_PATH[0] || access(TORCH_PATH, W_OK) != 0)) ||
+ 		(q == Q_BLUETOOTH && access("/sys/class/bluetooth/hci0", F_OK) != 0);
+ 	bool on = q == Q_WIFI ? server->shade_wifi : q == Q_AIRPLANE ? server->shade_airplane :
+ 		q == Q_DATA ? server->cell_data_on : q == Q_VIBRATE ? server->haptics_enabled :
+@@ -8869,7 +9032,7 @@
+ /* Where each notification goes in the list, and how tall the list is. */
+ static void notes_layout(struct zt_server *server) {
+ 	double links = shade_links_y(server), height = shade_panel_h(server);
+-	server->note_top = links + 30;
++	server->note_top = links + 30 + (server->media ? SHADE_MEDIA_H + 10.0 : 0.0);
+ 	/* (turned, the sheet's bar is along its side, not under the list) */
+ 	server->note_view = height - (server->orient ? 0 : SHADE_HANDLE) - 4 - server->note_top;
+ 	bool listed[MAX_NOTES] = { false };
+@@ -8953,7 +9116,7 @@
+ static uint64_t shade_tile_sig(struct zt_server *server, int i, double w, double h) {
+ 	int q = server->quick[i];
+ 	bool missing = q == Q_LOCATION ||
+-		(q == Q_FLASHLIGHT && access(TORCH_PATH, W_OK) != 0) ||
++		(q == Q_FLASHLIGHT && (!TORCH_PATH[0] || access(TORCH_PATH, W_OK) != 0)) ||
+ 		(q == Q_BLUETOOTH && access("/sys/class/bluetooth/hci0", F_OK) != 0);
+ 	bool on = q == Q_WIFI ? server->shade_wifi : q == Q_AIRPLANE ? server->shade_airplane :
+ 		q == Q_DATA ? server->cell_data_on : q == Q_VIBRATE ? server->haptics_enabled :
+@@ -8999,6 +9162,9 @@
+ 	s = s * 31 + (uint64_t)shell_light(server);
+ 	s = s * 31 + (uint64_t)server->orient;
+ 	s = s * 31 + (uint64_t)server->width * 7 + (uint64_t)server->height;
++	s = s * 31 + (uint64_t)(server->media ? 1 : 0) * 3 + (uint64_t)(server->media_playing ? 1 : 0);
++	for (const char *p = server->media_title; *p; p++) s = s * 31 + (uint8_t)*p;
++	for (const char *p = server->media_artist; *p; p++) s = s * 31 + (uint8_t)*p;
+ 	return s | 1;
+ }
+ static uint64_t shade_panel_sig(struct zt_server *server) {
+@@ -9121,6 +9287,10 @@
+ 	draw_text(cr, "ALL SETTINGS", FONT_SEMIBOLD, 10, server->width - 14 - settings_w, links, 0, 0, false);
+ 	draw_icon(cr, "gear", server->width - 14 - settings_w - 12, links + 7, 12);
+ 
++	if (server->media) {
++		draw_media_card(server, cr, 10.0, SHADE_MEDIA_Y(server), server->width - 20.0, SHADE_MEDIA_H, false);
++	}
++
+ 	/* What has been reported (`notify` on the control pipe), as the phone's
+ 	 * action centre lists it: under each app's name the notifications from
+ 	 * it, newest first, a title with the time beside it and a line of the
+@@ -9129,7 +9299,7 @@
+ 	 * GPU. Only a render to files draws them here. */
+ 	if (server->n_notes == 0) {
+ 		set_rgb(cr, shell_fg_color(server));
+-		draw_text(cr, "No notifications", FONT_LIGHT, 21, 14, links + 44, 0, 0, false);
++		draw_text(cr, "No notifications", FONT_LIGHT, 21, 14, server->note_top + 14.0, 0, 0, false);
+ 	}
+ 	notes_build(server);
+ 	if (g_dump_dir) {
+@@ -12163,8 +12333,8 @@
+ 		damage(server);
  		break;
+ 	case 100 + Q_FLASHLIGHT: {
+-		/* the rear flash LED at a torch's current (leds/zrn-flash.ko) */
+-		FILE *f = fopen(TORCH_PATH, "w");
++		const char *tpath = TORCH_PATH;
++		FILE *f = tpath[0] ? fopen(tpath, "w") : NULL;
+ 		if (!f) {
+ 			break;	/* not loaded: the tile is drawn faint */
+ 		}
+@@ -12261,19 +12431,57 @@
+ 	case 10: /* the bar along the bottom */
+ 		shade_set_open(server, false);
+ 		break;
++	case 11: case 12: case 13: {
++		static const char *const what[] = { "previous", "play-pause", "next" };
++		hap(server, HAP_TAP, HG_SYSTEM);
++		run_detached("playerctl", what[index - 11], NULL, NULL);
++		if (index == 12) {
++			server->media_playing = !server->media_playing;
++			draw_shade(server);
++			draw_volume(server);
++			draw_lock_media(server);
++			damage(server);
++		}
++		break;
++	}
  	default:
  		if (index >= 20 && index - 20 < server->n_notes) {
 -			if (server->notes[index - 20].nid) {
@@ -67,7 +376,17 @@
  			server->notes_dirty = true;
  			draw_shade(server);
  			damage(server);
-@@ -15797,29 +15824,32 @@
+@@ -15697,7 +15905,9 @@
+ 	/* the lock settles back (the finger lifted it): only the photo shows
+ 	 * round the pad, never what is under the lock; the clock and the
+ 	 * notification row go while the pad is up */
++	server->pc_slide = 0.0f;
+ 	animate(server, &server->lock_y, 0.0f, 220, 0, false);
++	animate_wplog(server, &server->pc_slide, 1.0f, 240, 0, 5.0f);
+ 	draw_pc(server);
+ 	pc_status_refresh(server);	/* (a wait set meanwhile shows) */
+ 	wlr_log(WLR_INFO, "passcode: pad up");
+@@ -15797,29 +16007,32 @@
  	draw_pc(server);
  }
  
@@ -113,7 +432,7 @@
  }
  
  static void draw_pc(struct zt_server *server) {
-@@ -15831,57 +15861,76 @@
+@@ -15831,68 +16044,89 @@
  	bool waiting = pc_wait_left(server) > 0, off = waiting || server->pc_checking;
  	cairo_t *cr;
  	struct zt_buffer *buffer = zt_buffer_create(server, W, H, &cr);
@@ -223,7 +542,22 @@
  	damage(server);
  }
  
-@@ -15935,10 +15984,8 @@
+ /* the pad drawn over the lock (render): the boxes shaken by pc_shake */
+ static void pc_render(struct zt_server *server) {
+ 	if (!server->pc_pad || !server->locked || !server->pc_layer.tex) return;
+-	layer_draw(server, &server->pc_layer, 0, 0, 1.0f);
++	float s_slide = server->pc_slide < 0.0f ? 0.0f : (server->pc_slide > 1.0f ? 1.0f : server->pc_slide);
++	float pad_off = (1.0f - s_slide) * (float)(server->height - pc_geo(server).top);
++	layer_draw(server, &server->pc_layer, 0, pad_off, 1.0f);
+ 	if (server->pc_box_layer.tex) {
+ 		float s = server->pc_shake;
+ 		float dx = s > 0 ? 14.0f * s * sinf(s * 6.0f * (float)M_PI) : 0;
+-		layer_draw(server, &server->pc_box_layer, dx, (float)pc_geo(server).box_y, 1.0f);
++		layer_draw(server, &server->pc_box_layer, dx, (float)pc_geo(server).box_y + pad_off, 1.0f);
+ 	}
+ }
+ 
+@@ -15935,10 +16169,8 @@
  	}
  	if (pc_wait_left(server) > 0 || server->pc_checking) return;
  	size_t len = strlen(server->pc_typed);
@@ -235,7 +569,28 @@
  	} else if (len + 1 < sizeof(server->pc_typed) && (int)len < 16) {
  		server->pc_typed[len] = (char)(k == 10 ? '0' : '1' + k);
  		server->pc_typed[len + 1] = 0;
-@@ -16689,20 +16736,42 @@
+@@ -16163,7 +16395,19 @@
+ 			pc_touch_down(server, p, px, py);
+ 			return;
+ 		}
+-		if (!retro_on(server)) pc_status_refresh(server);	/* fresh by the time the swipe ends */
++		if (!retro_on(server)) {
++			pc_status_refresh(server);	/* fresh by the time the swipe ends */
++			if (server->media && py >= LOCK_MEDIA_Y && py < LOCK_MEDIA_Y + LOCK_MEDIA_H) {
++				double bw = 44.0, bx = (server->width - 12.0) - 8.0 - 3.0 * bw;
++				if (px >= bx && px < bx + 3.0 * bw) {
++					int k = (int)((px - bx) / bw);
++					if (k >= 0 && k <= 2) {
++						p->index = 200 + k;
++						return;
++					}
++				}
++			}
++		}
+ 		if (retro_on(server)) {
+ 			/* the DotMatrix lock: only its box unlocks, swiped across */
+ 			float x0, y0, x1, y1;
+@@ -16689,19 +16933,41 @@
  			}
  		}
  		if (p->moved && p->on_list && p->axis == 0) {
@@ -271,8 +626,8 @@
 +				} else {
 +					p->axis = 2;
 +				}
- 			}
- 		}
++			}
++		}
 +		if (p->moved && p->axis == 3) {
 +			double cur_x = server->orient != 0 ? x : px;
 +			float dt = (float)(int32_t)(time - p->t_last);
@@ -281,15 +636,33 @@
 +				p->vx = p->vx * keep + (float)(cur_x - p->lx) / dt * (1 - keep);
 +				p->lx = cur_x;
 +				p->t_last = time;
-+			}
+ 			}
 +			server->note_swipe_x = (float)(cur_x - (server->orient != 0 ? p->x0 : p->px0));
 +			damage(server);
 +			break;
-+		}
+ 		}
  		if (p->moved && p->axis == 1) {
  			p->index = -1;		/* it became a scroll */
- 			server->shade_pressed = -1;
-@@ -17072,7 +17141,19 @@
+@@ -17047,6 +17313,18 @@
+ 				break;
+ 			}
+ 		}
++		if (!p->moved && !cancelled && !retro_on(server) && p->index >= 200 && p->index <= 202) {
++			static const char *const what[] = { "previous", "play-pause", "next" };
++			hap(server, HAP_TAP, HG_SYSTEM);
++			run_detached("playerctl", what[p->index - 200], NULL, NULL);
++			if (p->index == 201) {
++				server->media_playing = !server->media_playing;
++				draw_lock_media(server);
++				if (server->shade_open || server->shade_h > 0.1f) draw_shade(server);
++				damage(server);
++			}
++			break;
++		}
+ 		if (dm_swiped || (!retro_on(server) && !cancelled && p->py - p->py0 < -server->height / 5.0)) {
+ 			if (pc_needed(server) && !retro_on(server)) {
+ 				pc_pad_open(server);	/* the lock rises and the pad comes up */
+@@ -17072,7 +17350,19 @@
  		if (p->index >= 0 && p->index < 8) {
  			shade_tile_release(server, p->index);
  		}
@@ -310,7 +683,24 @@
  			/* the list let go: it carries on at the speed it had, unless
  			 * the finger had stopped */
  			bool rested = (int32_t)(time - p->t_last) > 90;
-@@ -20559,7 +20640,9 @@
+@@ -17648,6 +17938,16 @@
+ 		server->media_playing = strcmp(f[0], "Playing") == 0;
+ 		snprintf(server->media_title, sizeof(server->media_title), "%s", server->media ? f[1] : "");
+ 		snprintf(server->media_artist, sizeof(server->media_artist), "%s", server->media ? f[2] : "");
++		if (server->width > 0) {
++			if (server->locked) {
++				draw_lock_media(server);
++				damage(server);
++			}
++			if (server->shade_open || server->shade_h > 0.1f) {
++				draw_shade(server);
++				damage(server);
++			}
++		}
+ 		if (server->width > 0 && server->screen_on) {
+ 			if (server->media && server->media_playing && (!was || !played || new_track)) {
+ 				/* something started: the banner comes down to say what */
+@@ -20559,7 +20859,9 @@
  				if (!layer->tex || y >= win_end || y + server->note_th[k] <= win_top) {
  					continue;
  				}
@@ -321,7 +711,7 @@
  			}
  			scissor_view_box(server, c0, c1, 0.0f, h, NULL);
  		}
-@@ -22131,7 +22214,9 @@
+@@ -22131,7 +22433,9 @@
  					/* on the dots' own lattice, so they do not shimmer as it moves */
  					y = round(y / dm_wrap_pitch) * dm_wrap_pitch;
  				}
@@ -332,7 +722,34 @@
  			}
  			glScissor(0, 0, px_w, px_cover);
  		}
-@@ -23059,6 +23144,7 @@
+@@ -22197,15 +22501,23 @@
+ 		if (server->lock_status_layer.tex) {
+ 			layer_draw(server, &server->lock_status_layer, 0, server->lock_y, 1.0f);
+ 		}
+-		/* the clock block rises by LOCK_LIFT as the notification row comes in */
++		/* the clock block rises by LOCK_LIFT as the notification row comes in;
++		 * depth parallax lifts clock/notes/media faster than wallpaper when sliding */
+ 		float lift = server->lock_lift < 0.0f ? 0.0f : server->lock_lift > 1.0f ? 1.0f : server->lock_lift;
++		float lp = fminf(1.0f, fmaxf(0.0f, -server->lock_y / (float)server->height));
++		float lalpha = fmaxf(0.0f, 1.0f - lp * 1.6f);
+ 		if (server->lock_clock_layer.tex && !server->pc_pad) {
+ 			layer_draw(server, &server->lock_clock_layer, 0,
+-				server->lock_y + (float)LOCK_CLOCK_Y(server) - LOCK_LIFT * lift, 1.0f);
++				server->lock_y * 1.32f + (float)LOCK_CLOCK_Y(server) - LOCK_LIFT * lift, lalpha);
+ 		}
+ 		if (server->lock_note_layer.tex && lift > 0.0f && !server->pc_pad) {
+ 			layer_draw(server, &server->lock_note_layer, 0,
+-				server->lock_y + (float)LOCK_NOTE_Y(server) + LOCK_LIFT * (1.0f - lift), lift);
++				server->lock_y * 1.24f + (float)LOCK_NOTE_Y(server) + LOCK_LIFT * (1.0f - lift), lift * lalpha);
++		}
++		if (server->lock_media_layer.tex && server->media && !server->pc_pad) {
++			float malpha = fmaxf(0.0f, 1.0f - lp * 1.5f);
++			layer_draw(server, &server->lock_media_layer, 0,
++				(float)LOCK_MEDIA_Y + server->lock_y * 1.18f, malpha);
+ 		}
+ 		plug_over(server, server->lock_y, true);
+ 		pc_render(server);
+@@ -23059,6 +23371,7 @@
  	frame_set(&server);
  	server.shade_wifi = wifi_up();
  	server.shade_pressed = -1;

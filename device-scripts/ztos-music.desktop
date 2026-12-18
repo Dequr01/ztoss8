@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ztMusic
+Comment=Free Streaming Music Player for ztOS
+Exec=/usr/local/bin/ztos-zygote-run /usr/local/bin/ztos-music
+Icon=/usr/local/share/icons/hicolor/scalable/apps/ztos-music.svg
+Terminal=false
+Categories=AudioVideo;Audio;Music;

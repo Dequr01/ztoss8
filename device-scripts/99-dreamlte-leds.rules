@@ -1,0 +1,2 @@
+ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="white:flash", RUN+="/bin/sh -c \"chgrp zerone /sys%p/brightness && chmod 0664 /sys%p/brightness\""
+ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="*:status", RUN+="/bin/sh -c \"chgrp zerone /sys%p/brightness && chmod 0664 /sys%p/brightness\""

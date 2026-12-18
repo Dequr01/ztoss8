@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Hardware Test
+Comment=Manual test suite for flashlight, LEDs, haptics, audio, sensors, cameras, and radios
+Exec=/usr/local/bin/ztos-zygote-run /usr/local/bin/ztos-hw-test
+Icon=utilities-system-monitor-symbolic
+Categories=System;Utility;

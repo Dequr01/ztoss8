@@ -1,0 +1,12 @@
+[Unit]
+Description=ztOS Python/Qt App Zygote (fast fork launcher for SDK apps)
+After=graphical-session-pre.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/ztos-sdk/runtime/zygote.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

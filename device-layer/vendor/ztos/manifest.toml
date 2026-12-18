@@ -1,5 +1,4 @@
 # ztOSIAL manifest: Samsung Galaxy S8 (SM-G950F, dreamlte), Exynos 8895.
-# Stubbed skeleton for Phase 4; backends marked TODO.
 
 [device]
 codename = "samsung-dreamlte"
@@ -19,9 +18,8 @@ current_node = "/sys/class/power_supply/max170xx_battery/current_now"
 
 [ial.Perf1]
 backend = "generic"
-# TODO: Verify Exynos 8895 GPU devfreq node and thermal paths
-gpu_devfreq = "/sys/class/devfreq/13900000.mali"
-thermal_unit = "celsius"
+gpu_devfreq = "/sys/class/devfreq/13900000.gpu"
+thermal_unit = "millicelsius"
 thermal_marks = [70, 76, 82]
 
 [ial.Display1]
@@ -38,11 +36,12 @@ module = "/vendor/ztos/ial/dreamlte.py"
 
 [ial.Haptics1]
 backend = "generic"
-# TODO: Verify haptics device on dreamlte
+device = "max77865-haptic"
 
 [ial.Lights1]
 backend = "generic"
-# TODO: Verify LED sysfs nodes on dreamlte
+rgb = ["red:status", "green:status", "blue:status"]
+torch = "white:flash"
 
 [ial.Modem1]
 backend = "vendor"
@@ -70,3 +69,51 @@ memory_budget_mb = 1600
 
 [boot]
 usb_gadget_udc = "10c00000.usb"
+
+[touch]
+driver_match = "*sec_ts*|*s6sy761*|*stmfts*"
+output = "DSI-1"
+calibration_matrix = "1 0 0 0 1 0"
+
+[camera.rear]
+black_level = 0
+
+[camera.front]
+black_level = 64
+
+[audio]
+rate = 48000
+quantum = 8192
+format = "S16LE"
+resample_quality = 10
+dither_method = "shaped5"
+period_size = 8192
+period_num = 2
+headroom = 4096
+alsa_node = "alsa_output.platform-sound.pro-output-0"
+card_name = "alsa_card.platform-sound"
+card_profile = "output:stereo-fallback+input:stereo-fallback"
+suspend_timeout = 0
+alsa_card = 0
+
+[audio.mixer]
+"DAC High Performance Mode" = "on"
+"HPOUT2L Input 1" = "AIF1RX1"
+"HPOUT2R Input 1" = "AIF1RX2"
+"HPOUT2 Digital Volume" = "128,128"
+"HPOUT2 Digital Switch" = "on,on"
+"OUT3 Demux" = "HPOUT4"
+"HPOUT3L Input 1" = "AIF1RX1"
+"HPOUT3R Input 1" = "AIF1RX2"
+"HPOUT3 Digital Volume" = "128,128"
+"HPOUT3 Digital Switch" = "on,on"
+"Speaker Volume" = "13"
+"ALC" = "on"
+
+[memory]
+swap_size_mb = 2048
+zswap_compressor = "zstd"
+zswap_max_pool_percent = 25
+swappiness = 80
+vfs_cache_pressure = 150
+min_free_kbytes = 32768

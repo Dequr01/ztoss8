@@ -1,0 +1,1417 @@
+#!/usr/bin/env python3
+"""ztMusic - Free streaming & offline music player for ztOS Metro."""
+import atexit
+import concurrent.futures
+import json
+import os
+import pathlib
+import queue
+import random
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+os.environ.setdefault("QT_QPA_PLATFORM", "wayland")
+os.environ.setdefault("WAYLAND_DISPLAY", "wayland-0")
+
+sys.path.insert(0, "/usr/local/lib/ztos-sdk/runtime")
+import ztos  # noqa: E402
+import requests  # noqa: E402
+import yt_dlp  # noqa: E402
+from PySide6.QtCore import Qt, QTimer  # noqa: E402
+from PySide6.QtGui import QPixmap  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSlider,
+    QVBoxLayout,
+    QWidget,
+)
+
+try:
+    import gi  # noqa: E402
+    gi.require_version("Gio", "2.0")
+    gi.require_version("GLib", "2.0")
+    from gi.repository import Gio, GLib  # noqa: E402
+except Exception:
+    Gio = None
+    GLib = None
+
+MPRIS_XML = """
+<node>
+  <interface name='org.mpris.MediaPlayer2'>
+    <method name='Raise'/>
+    <method name='Quit'/>
+    <property name='CanQuit' type='b' access='read'/>
+    <property name='CanRaise' type='b' access='read'/>
+    <property name='HasTrackList' type='b' access='read'/>
+    <property name='Identity' type='s' access='read'/>
+    <property name='DesktopEntry' type='s' access='read'/>
+    <property name='SupportedUriSchemes' type='as' access='read'/>
+    <property name='SupportedMimeTypes' type='as' access='read'/>
+  </interface>
+  <interface name='org.mpris.MediaPlayer2.Player'>
+    <method name='Next'/>
+    <method name='Previous'/>
+    <method name='Pause'/>
+    <method name='PlayPause'/>
+    <method name='Stop'/>
+    <method name='Play'/>
+    <property name='PlaybackStatus' type='s' access='read'/>
+    <property name='Metadata' type='a{sv}' access='read'/>
+    <property name='Volume' type='d' access='readwrite'/>
+    <property name='CanGoNext' type='b' access='read'/>
+    <property name='CanGoPrevious' type='b' access='read'/>
+    <property name='CanPlay' type='b' access='read'/>
+    <property name='CanPause' type='b' access='read'/>
+    <property name='CanSeek' type='b' access='read'/>
+    <property name='CanControl' type='b' access='read'/>
+  </interface>
+</node>
+"""
+
+
+class MprisService:
+    """Exports org.mpris.MediaPlayer2.ztmusic so ztnotifyd/ztmetro/lockscreen see it."""
+
+    def __init__(self, on_action):
+        self._on_action = on_action
+        self._lock = threading.Lock()
+        self._conn = None
+        self._loop = None
+        self._status = "Stopped"
+        self._track = None
+        self._volume = 0.8
+        self._node_info = Gio.DBusNodeInfo.new_for_xml(MPRIS_XML) if Gio else None
+        self._reg_ids = []
+        self._owner_id = 0
+
+    def start(self):
+        if Gio is None or GLib is None:
+            return
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        try:
+            ctx = GLib.MainContext.new()
+            ctx.push_thread_default()
+            self._loop = GLib.MainLoop.new(ctx, False)
+            self._owner_id = Gio.bus_own_name(
+                Gio.BusType.SESSION,
+                "org.mpris.MediaPlayer2.ztmusic",
+                Gio.BusNameOwnerFlags.NONE,
+                self._on_bus,
+                None,
+                None,
+            )
+            self._loop.run()
+        except Exception:
+            pass
+
+    def _on_bus(self, conn, _name):
+        self._conn = conn
+        for iface in self._node_info.interfaces:
+            rid = conn.register_object(
+                "/org/mpris/MediaPlayer2",
+                iface,
+                self._on_method,
+                self._on_get_prop,
+                self._on_set_prop,
+            )
+            self._reg_ids.append(rid)
+
+    def _on_method(self, _conn, _sender, _path, iface, method, _params, inv):
+        if iface == "org.mpris.MediaPlayer2":
+            if method in ("Raise", "Quit"):
+                self._on_action(method)
+        elif iface == "org.mpris.MediaPlayer2.Player":
+            if method in ("Next", "Previous", "Pause", "PlayPause", "Stop", "Play"):
+                self._on_action(method)
+        inv.return_value(None)
+
+    def _meta_dict(self):
+        with self._lock:
+            tr = dict(self._track) if self._track else None
+        if not tr:
+            return {}
+        sid = _safe_id(tr.get("id", "0")) or "0"
+        m = {
+            "mpris:trackid": GLib.Variant("o", f"/org/mpris/MediaPlayer2/Track/{sid}"),
+            "xesam:title": GLib.Variant("s", str(tr.get("title") or "Unknown")),
+            "xesam:artist": GLib.Variant("as", [str(tr.get("artist") or "Unknown")]),
+        }
+        dur = tr.get("duration")
+        try:
+            if dur and float(dur) > 0:
+                m["mpris:length"] = GLib.Variant("x", int(float(dur) * 1_000_000))
+        except (TypeError, ValueError):
+            pass
+        if tr.get("thumb"):
+            m["mpris:artUrl"] = GLib.Variant("s", str(tr["thumb"]))
+        return m
+
+    def _on_get_prop(self, _conn, _sender, _path, iface, prop):
+        if iface == "org.mpris.MediaPlayer2":
+            if prop == "Identity":
+                return GLib.Variant("s", "ztMusic")
+            if prop == "DesktopEntry":
+                return GLib.Variant("s", "ztos-music")
+            if prop in ("CanQuit", "CanRaise"):
+                return GLib.Variant("b", True)
+            if prop == "HasTrackList":
+                return GLib.Variant("b", False)
+            if prop in ("SupportedUriSchemes", "SupportedMimeTypes"):
+                return GLib.Variant("as", [])
+            return None
+        if prop == "PlaybackStatus":
+            with self._lock:
+                return GLib.Variant("s", self._status)
+        if prop == "Metadata":
+            return GLib.Variant("a{sv}", self._meta_dict())
+        if prop == "Volume":
+            with self._lock:
+                return GLib.Variant("d", self._volume)
+        if prop in ("CanGoNext", "CanGoPrevious", "CanPlay", "CanPause", "CanControl"):
+            return GLib.Variant("b", True)
+        if prop == "CanSeek":
+            return GLib.Variant("b", False)
+        return None
+
+    def _on_set_prop(self, _conn, _sender, _path, _iface, prop, val):
+        if prop == "Volume":
+            try:
+                v = max(0.0, min(1.0, float(val.unpack())))
+                with self._lock:
+                    self._volume = v
+                self._on_action(f"Volume:{int(round(v * 100))}")
+                return True
+            except Exception:
+                return False
+        return False
+
+    def update(self, status: str, track: dict = None, volume: int = None):
+        if GLib is None:
+            return
+        with self._lock:
+            changed = (status != self._status) or (
+                (track or {}).get("id") != (self._track or {}).get("id")
+            ) or ((track or {}).get("title") != (self._track or {}).get("title"))
+            self._status = status
+            self._track = dict(track) if track else None
+            if volume is not None:
+                self._volume = max(0.0, min(1.0, float(volume) / 100.0))
+            conn = self._conn
+        if changed and conn is not None:
+            try:
+                props = {
+                    "PlaybackStatus": GLib.Variant("s", status),
+                    "Metadata": GLib.Variant("a{sv}", self._meta_dict()),
+                }
+                conn.emit_signal(
+                    None,
+                    "/org/mpris/MediaPlayer2",
+                    "org.freedesktop.DBus.Properties",
+                    "PropertiesChanged",
+                    GLib.Variant("(sa{sv}as)", ("org.mpris.MediaPlayer2.Player", props, [])),
+                )
+            except Exception:
+                pass
+
+    def stop(self):
+        try:
+            self.update("Stopped", None)
+        except Exception:
+            pass
+        if self._owner_id and Gio is not None:
+            try:
+                Gio.bus_unown_name(self._owner_id)
+            except Exception:
+                pass
+            self._owner_id = 0
+        if self._loop is not None:
+            try:
+                self._loop.quit()
+            except Exception:
+                pass
+
+CONFIG_DIR = pathlib.Path.home() / ".config" / "ztmusic"
+LIBRARY_FILE = CONFIG_DIR / "library.json"
+CACHE_DIR = pathlib.Path.home() / ".cache" / "ztmusic"
+THUMBS_DIR = CACHE_DIR / "thumbs"
+OFFLINE_DIR = pathlib.Path.home() / "Music" / "ztMusic"
+
+
+def format_duration(seconds) -> str:
+    if seconds is None:
+        return "--:--"
+    try:
+        total = max(0, int(round(float(seconds))))
+    except (TypeError, ValueError):
+        return "--:--"
+    mins, secs = divmod(total, 60)
+    hours, mins = divmod(mins, 60)
+    if hours:
+        return f"{hours}:{mins:02d}:{secs:02d}"
+    return f"{mins:02d}:{secs:02d}"
+
+
+_AUDIUS_HOST = ""
+_AUDIUS_LOCK = threading.Lock()
+
+
+def _safe_id(track_id: str) -> str:
+    return "".join(ch if (ch.isalnum() or ch in ("-", "_")) else "_" for ch in str(track_id or ""))
+
+
+def get_audius_host() -> str:
+    global _AUDIUS_HOST
+    with _AUDIUS_LOCK:
+        if _AUDIUS_HOST:
+            return _AUDIUS_HOST
+    try:
+        r = requests.get("https://api.audius.co", timeout=5)
+        hosts = (r.json() or {}).get("data") or []
+        for h in hosts:
+            if isinstance(h, str) and h.startswith("http"):
+                with _AUDIUS_LOCK:
+                    _AUDIUS_HOST = h.rstrip("/")
+                return _AUDIUS_HOST
+    except Exception:
+        pass
+    return ""
+
+
+def offline_file_for(track_id: str) -> str:
+    sid = _safe_id(track_id)
+    if not sid or not OFFLINE_DIR.exists():
+        return ""
+    for p in sorted(OFFLINE_DIR.glob(f"{sid}.*")):
+        if p.is_file() and p.suffix not in (".part", ".ytdl", ".tmp"):
+            return str(p)
+    return ""
+
+
+def _audius_tracks_from_items(items: list, host: str) -> list:
+    out = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        raw_id = str(item.get("id") or "")
+        title = (item.get("title") or "").strip()
+        if not raw_id or not title:
+            continue
+        user = item.get("user") or {}
+        artist = (user.get("name") or user.get("handle") or "Audius Artist").strip()
+        art = item.get("artwork") or {}
+        thumb = art.get("480x480") or art.get("150x150") or art.get("1000x1000") or ""
+        out.append(
+            {
+                "id": f"au_{raw_id}",
+                "raw_id": raw_id,
+                "source": "audius",
+                "title": title,
+                "artist": artist,
+                "duration": item.get("duration"),
+                "url": f"{host}/v1/tracks/{raw_id}/stream?app_name=ztMusic",
+                "thumb": thumb,
+            }
+        )
+    return out
+
+
+def _search_audius(query: str, limit: int = 12, trending: bool = False) -> list:
+    host = get_audius_host()
+    if not host:
+        return []
+    try:
+        if trending:
+            r = requests.get(
+                f"{host}/v1/tracks/trending",
+                params={"app_name": "ztMusic", "limit": limit},
+                timeout=7,
+            )
+        else:
+            r = requests.get(
+                f"{host}/v1/tracks/search",
+                params={"query": query, "app_name": "ztMusic"},
+                timeout=7,
+            )
+        if not r.ok:
+            return []
+        items = ((r.json() or {}).get("data") or [])[:limit]
+        return _audius_tracks_from_items(items, host)
+    except Exception:
+        return []
+
+
+def _search_soundcloud(query: str, limit: int = 10) -> list:
+    opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "extract_flat": True,
+        "skip_download": True,
+        "source_address": "0.0.0.0",
+    }
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            res = ydl.extract_info(f"scsearch{limit}:{query}", download=False)
+    except Exception:
+        return []
+    out = []
+    for entry in (res or {}).get("entries") or []:
+        if not isinstance(entry, dict):
+            continue
+        raw_id = str(entry.get("id") or "")
+        url = entry.get("url") or entry.get("webpage_url") or ""
+        title = (entry.get("title") or "").strip()
+        if not url or not title:
+            continue
+        if not raw_id:
+            raw_id = str(abs(hash(url)))
+        artist = (entry.get("uploader") or entry.get("channel") or "SoundCloud").strip()
+        thumbs = entry.get("thumbnails") or []
+        thumb = entry.get("thumbnail") or (thumbs[-1].get("url") if thumbs and isinstance(thumbs[-1], dict) else "")
+        out.append(
+            {
+                "id": f"sc_{_safe_id(raw_id)}",
+                "raw_id": raw_id,
+                "source": "soundcloud",
+                "title": title,
+                "artist": artist,
+                "duration": entry.get("duration"),
+                "url": url,
+                "thumb": thumb,
+            }
+        )
+    return out
+
+
+def search_tracks(query: str, limit: int = 15) -> list:
+    q = (query or "").strip()
+    if not q:
+        return []
+    if q.lower() == "trending":
+        tracks = _search_audius("", limit=limit, trending=True)
+        if tracks:
+            return tracks
+        return _search_soundcloud("top hits music", limit=limit)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        f_au = pool.submit(_search_audius, q, max(8, limit // 2), False)
+        f_sc = pool.submit(_search_soundcloud, q, max(8, limit // 2))
+        au = f_au.result()
+        sc = f_sc.result()
+
+    tracks = []
+    i = 0
+    while len(tracks) < limit and (i < len(au) or i < len(sc)):
+        if i < len(au):
+            tracks.append(au[i])
+        if len(tracks) < limit and i < len(sc):
+            tracks.append(sc[i])
+        i += 1
+    return tracks
+
+
+def resolve_audio_url(track: dict) -> dict:
+    vid = track.get("id", "")
+    local_path = offline_file_for(vid)
+    if local_path:
+        return {"play_url": local_path, "offline": True, "duration": track.get("duration")}
+
+    src = track.get("source") or ("audius" if str(vid).startswith("au_") else "soundcloud")
+    if src == "audius":
+        host = get_audius_host()
+        raw_id = track.get("raw_id") or str(vid).removeprefix("au_")
+        play_url = f"{host}/v1/tracks/{raw_id}/stream?app_name=ztMusic" if host else track.get("url", "")
+        return {
+            "play_url": play_url,
+            "offline": False,
+            "duration": track.get("duration"),
+            "title": track.get("title"),
+            "artist": track.get("artist"),
+        }
+
+    opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "format": "bestaudio/best",
+        "skip_download": True,
+        "noplaylist": True,
+        "source_address": "0.0.0.0",
+    }
+    url = track.get("url") or ""
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+    play_url = (info or {}).get("url") or url
+    return {
+        "play_url": play_url,
+        "offline": False,
+        "duration": (info or {}).get("duration") or track.get("duration"),
+        "title": (info or {}).get("title") or track.get("title"),
+        "artist": (info or {}).get("uploader") or (info or {}).get("channel") or track.get("artist"),
+    }
+
+
+def fetch_thumb_file(track: dict) -> str:
+    sid = _safe_id(track.get("id", ""))
+    thumb_url = track.get("thumb") or ""
+    if not sid or not thumb_url:
+        return ""
+    THUMBS_DIR.mkdir(parents=True, exist_ok=True)
+    out = THUMBS_DIR / f"{sid}.jpg"
+    if out.exists() and out.stat().st_size > 200:
+        return str(out)
+    r = requests.get(thumb_url, timeout=6)
+    if r.ok and len(r.content) > 200:
+        out.write_bytes(r.content)
+        return str(out)
+    return ""
+
+
+def download_offline_track(track: dict) -> str:
+    OFFLINE_DIR.mkdir(parents=True, exist_ok=True)
+    vid = track["id"]
+    sid = _safe_id(vid)
+    existing = offline_file_for(vid)
+    if existing:
+        return existing
+
+    src = track.get("source") or ("audius" if str(vid).startswith("au_") else "soundcloud")
+    if src == "audius":
+        res = resolve_audio_url(track)
+        url = res.get("play_url") or track.get("url") or ""
+        out = OFFLINE_DIR / f"{sid}.mp3"
+        tmp = OFFLINE_DIR / f"{sid}.part"
+        with requests.get(url, stream=True, timeout=20) as r:
+            r.raise_for_status()
+            with open(tmp, "wb") as f:
+                for chunk in r.iter_content(chunk_size=65536):
+                    if chunk:
+                        f.write(chunk)
+        tmp.replace(out)
+        return str(out)
+
+    opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "format": "bestaudio/best",
+        "noplaylist": True,
+        "source_address": "0.0.0.0",
+        "outtmpl": str(OFFLINE_DIR / f"{sid}.%(ext)s"),
+    }
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        ydl.download([track["url"]])
+    path = offline_file_for(vid)
+    if not path:
+        raise RuntimeError("Downloaded file not found")
+    return path
+
+
+class MpvController:
+    """Manages a persistent idle mpv audio process over JSON IPC."""
+
+    def __init__(self):
+        self.sock_path = f"/tmp/ztmusic-mpv-{os.getuid()}.sock"
+        self._proc = None
+        self._sock = None
+        self._rx_buf = b""
+        self._req_id = 0
+        self._lock = threading.Lock()
+        self._volume = 80
+
+    def _close_sock(self):
+        if self._sock is not None:
+            try:
+                self._sock.close()
+            except OSError:
+                pass
+            self._sock = None
+        self._rx_buf = b""
+
+    def _ensure_started(self):
+        if self._proc is not None and self._proc.poll() is None:
+            if os.path.exists(self.sock_path):
+                return
+        self._close_sock()
+        try:
+            os.unlink(self.sock_path)
+        except OSError:
+            pass
+        cmd = [
+            "mpv",
+            "--no-video",
+            "--idle=yes",
+            "--keep-open=no",
+            "--audio-display=no",
+            "--ao=pipewire,pulse,alsa",
+            "--cache=yes",
+            "--demuxer-max-bytes=16MiB",
+            "--force-seekable=yes",
+            "--ytdl=no",
+            "--network-timeout=15",
+            f"--volume={self._volume}",
+            f"--input-ipc-server={self.sock_path}",
+        ]
+        self._proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+        )
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            if os.path.exists(self.sock_path):
+                try:
+                    self._connect_sock()
+                    return
+                except OSError:
+                    pass
+            time.sleep(0.05)
+        raise RuntimeError("mpv IPC socket failed to start")
+
+    def _connect_sock(self):
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(0.35)
+        s.connect(self.sock_path)
+        self._sock = s
+        self._rx_buf = b""
+
+    def _command(self, args: list, wait_reply: bool = True):
+        with self._lock:
+            self._ensure_started()
+            if self._sock is None:
+                self._connect_sock()
+            self._req_id += 1
+            rid = self._req_id
+            payload = json.dumps({"command": args, "request_id": rid}).encode("utf-8") + b"\n"
+            try:
+                self._sock.sendall(payload)
+            except OSError:
+                self._close_sock()
+                self._connect_sock()
+                self._sock.sendall(payload)
+            if not wait_reply:
+                return None
+            deadline = time.monotonic() + 0.45
+            while time.monotonic() < deadline:
+                while b"\n" in self._rx_buf:
+                    line, self._rx_buf = self._rx_buf.split(b"\n", 1)
+                    if not line.strip():
+                        continue
+                    try:
+                        msg = json.loads(line.decode("utf-8", errors="replace"))
+                    except ValueError:
+                        continue
+                    if msg.get("request_id") == rid:
+                        return msg
+                try:
+                    chunk = self._sock.recv(4096)
+                    if not chunk:
+                        break
+                    self._rx_buf += chunk
+                except socket.timeout:
+                    break
+                except OSError:
+                    self._close_sock()
+                    break
+            return None
+
+    def play(self, target: str):
+        self._command(["loadfile", target, "replace"])
+        self._command(["set_property", "pause", False], wait_reply=False)
+
+    def set_pause(self, paused: bool):
+        if self._proc is None or self._proc.poll() is not None:
+            return
+        self._command(["set_property", "pause", bool(paused)], wait_reply=False)
+
+    def seek_abs(self, seconds: float):
+        if self._proc is None or self._proc.poll() is not None:
+            return
+        self._command(["seek", max(0.0, float(seconds)), "absolute"], wait_reply=False)
+
+    def set_volume(self, vol: int):
+        self._volume = max(0, min(100, int(vol)))
+        if self._proc is not None and self._proc.poll() is None:
+            self._command(["set_property", "volume", self._volume], wait_reply=False)
+
+    def stop(self):
+        if self._proc is not None and self._proc.poll() is None:
+            try:
+                self._command(["stop"], wait_reply=False)
+            except OSError:
+                pass
+
+    def poll_state(self):
+        if self._proc is None or self._proc.poll() is not None:
+            return None
+        tp = self._command(["get_property", "time-pos"])
+        du = self._command(["get_property", "duration"])
+        pa = self._command(["get_property", "pause"])
+        idle = self._command(["get_property", "idle-active"])
+        return {
+            "time_pos": tp.get("data") if isinstance(tp, dict) and tp.get("error") == "success" else None,
+            "duration": du.get("data") if isinstance(du, dict) and du.get("error") == "success" else None,
+            "paused": bool(pa.get("data")) if isinstance(pa, dict) and pa.get("error") == "success" else False,
+            "idle": bool(idle.get("data")) if isinstance(idle, dict) and idle.get("error") == "success" else True,
+        }
+
+    def shutdown(self):
+        with self._lock:
+            if self._proc is not None and self._proc.poll() is None:
+                try:
+                    if self._sock is not None:
+                        self._sock.sendall(b'{"command":["quit"]}\n')
+                except OSError:
+                    pass
+                try:
+                    self._proc.wait(timeout=0.8)
+                except subprocess.TimeoutExpired:
+                    self._proc.terminate()
+            self._close_sock()
+            try:
+                os.unlink(self.sock_path)
+            except OSError:
+                pass
+
+
+class LibraryStore:
+    def __init__(self):
+        self.favorites = []
+        self.recent = []
+        self.volume = 80
+        self.load()
+
+    def load(self):
+        try:
+            data = json.loads(LIBRARY_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                self.favorites = list(data.get("favorites") or [])
+                self.recent = list(data.get("recent") or [])
+                self.volume = max(0, min(100, int(data.get("volume", 80))))
+        except Exception:
+            pass
+
+    def save(self):
+        try:
+            CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+            LIBRARY_FILE.write_text(
+                json.dumps(
+                    {
+                        "favorites": self.favorites[:100],
+                        "recent": self.recent[:30],
+                        "volume": self.volume,
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
+
+    def is_favorite(self, track_id: str) -> bool:
+        return any(t.get("id") == track_id for t in self.favorites)
+
+    def toggle_favorite(self, track: dict) -> bool:
+        tid = track.get("id")
+        if self.is_favorite(tid):
+            self.favorites = [t for t in self.favorites if t.get("id") != tid]
+            self.save()
+            return False
+        self.favorites.insert(0, dict(track))
+        self.save()
+        return True
+
+    def add_recent(self, track: dict):
+        tid = track.get("id")
+        self.recent = [t for t in self.recent if t.get("id") != tid]
+        self.recent.insert(0, dict(track))
+        self.recent = self.recent[:30]
+        self.save()
+
+
+def clear_layout(layout):
+    while layout.count():
+        item = layout.takeAt(0)
+        w = item.widget()
+        if w is not None:
+            w.deleteLater()
+
+
+def make_button(label: str, cb, accent_hex: str = "", min_h: int = 40, stretch: bool = False) -> QPushButton:
+    btn = QPushButton(label)
+    btn.setMinimumHeight(min_h)
+    if accent_hex:
+        btn.setStyleSheet(
+            f"QPushButton {{ background: {accent_hex}; color: #ffffff; border: none; "
+            f"padding: 6px 12px; font-weight: 600; }}"
+        )
+    else:
+        btn.setStyleSheet(
+            "QPushButton { background: #1f1f1f; color: #ffffff; border: 1px solid #3a3a3a; "
+            "padding: 6px 10px; }"
+        )
+    btn.clicked.connect(lambda _=False: (ztos.haptic("tap"), cb()))
+    return btn
+
+
+def main():
+    app = ztos.App()
+    accent_hex = ztos.accent().name()
+    mpv = MpvController()
+    lib = LibraryStore()
+    mpv.set_volume(lib.volume)
+    atexit.register(mpv.shutdown)
+    qapp = ztos.QApplication.instance()
+    if qapp is not None:
+        qapp.aboutToQuit.connect(mpv.shutdown)
+
+    bg_queue = queue.Queue()
+    mpris = MprisService(lambda act: bg_queue.put(("mpris", 0, True, act, None)))
+    mpris.update("Stopped", None, volume=lib.volume)
+    mpris.start()
+    atexit.register(mpris.stop)
+    if qapp is not None:
+        qapp.aboutToQuit.connect(mpris.stop)
+    state = {
+        "queue": [],
+        "index": -1,
+        "current": None,
+        "loading": False,
+        "paused": False,
+        "duration": 0.0,
+        "time_pos": 0.0,
+        "seeking": False,
+        "shuffle": False,
+        "repeat": "off",  # off -> all -> one
+        "play_seq": 0,
+        "search_seq": 0,
+        "results": [],
+        "has_started": False,
+        "track_playing": False,
+        "load_time": 0.0,
+        "is_offline": False,
+    }
+
+    def run_bg(tag: str, seq: int, fn, extra=None):
+        def worker():
+            try:
+                res = fn()
+                bg_queue.put((tag, seq, True, res, extra))
+            except Exception as exc:
+                bg_queue.put((tag, seq, False, str(exc), extra))
+        threading.Thread(target=worker, daemon=True).start()
+
+    # ---- Page 1: Now Playing -----------------------------------------------
+    p_now = ztos.Page("now playing")
+
+    art_label = QLabel("♪")
+    art_label.setFixedSize(220, 220)
+    art_label.setAlignment(Qt.AlignCenter)
+    art_label.setStyleSheet(
+        f"background: #141414; color: {accent_hex}; font-size: 56px; border: 1px solid #2a2a2a;"
+    )
+    art_wrap = QWidget()
+    art_hl = QHBoxLayout(art_wrap)
+    art_hl.setContentsMargins(0, 6, 0, 6)
+    art_hl.addStretch()
+    art_hl.addWidget(art_label)
+    art_hl.addStretch()
+    p_now.add(art_wrap, gap=8)
+
+    np_title = QLabel("Nothing playing")
+    np_title.setWordWrap(True)
+    np_title.setStyleSheet("color: #ffffff; font-size: 18px; font-weight: 600;")
+    p_now.add(np_title, gap=2)
+
+    np_artist = QLabel("Search or pick a genre to stream free music")
+    np_artist.setWordWrap(True)
+    np_artist.setStyleSheet("color: #aaaaaa; font-size: 13px;")
+    p_now.add(np_artist, gap=2)
+
+    np_status = p_now.text("Idle")
+
+    time_row = QWidget()
+    tl = QHBoxLayout(time_row)
+    tl.setContentsMargins(0, 4, 0, 0)
+    lbl_pos = QLabel("00:00")
+    lbl_pos.setStyleSheet("color: #cccccc; font-size: 12px;")
+    lbl_dur = QLabel("00:00")
+    lbl_dur.setStyleSheet("color: #cccccc; font-size: 12px;")
+    seek_slider = QSlider(Qt.Horizontal)
+    seek_slider.setRange(0, 1000)
+    seek_slider.setValue(0)
+    tl.addWidget(lbl_pos)
+    tl.addWidget(seek_slider, 1)
+    tl.addWidget(lbl_dur)
+    p_now.add(time_row, gap=8)
+
+    # Secondary button refs initialized before handlers
+    btn_play = None
+    btn_like = None
+    btn_save = None
+    btn_shuffle = None
+    btn_repeat = None
+
+    def update_now_playing_buttons():
+        cur = state["current"]
+        if btn_play is not None:
+            if state["loading"]:
+                btn_play.setText("Loading...")
+            elif cur is not None and not state["paused"]:
+                btn_play.setText("Pause")
+            else:
+                btn_play.setText("Play")
+        if btn_like is not None:
+            liked = cur is not None and lib.is_favorite(cur.get("id", ""))
+            btn_like.setText("Liked ♥" if liked else "Like ♡")
+        if btn_save is not None:
+            saved = cur is not None and bool(offline_file_for(cur.get("id", "")))
+            btn_save.setText("Saved" if saved else "Save")
+        if btn_shuffle is not None:
+            btn_shuffle.setText("Shuffle: On" if state["shuffle"] else "Shuffle: Off")
+        if btn_repeat is not None:
+            btn_repeat.setText(f"Repeat: {state['repeat'].title()}")
+        if cur is None or not state["has_started"]:
+            mpris.update("Stopped", None, volume=lib.volume)
+        elif state["paused"]:
+            mpris.update("Paused", cur, volume=lib.volume)
+        else:
+            mpris.update("Playing", cur, volume=lib.volume)
+
+    def start_track_at(idx: int):
+        q = state["queue"]
+        if not q or idx < 0 or idx >= len(q):
+            return
+        state["index"] = idx
+        track = dict(q[idx])
+        state["current"] = track
+        state["loading"] = True
+        state["has_started"] = True
+        state["track_playing"] = False
+        state["load_time"] = time.monotonic()
+        state["is_offline"] = False
+        state["paused"] = False
+        state["duration"] = float(track.get("duration") or 0.0)
+        state["time_pos"] = 0.0
+        state["play_seq"] += 1
+        seq = state["play_seq"]
+
+        np_title.setText(track["title"])
+        np_artist.setText(track["artist"])
+        np_status.setText("Resolving audio stream...")
+        lbl_pos.setText("00:00")
+        lbl_dur.setText(format_duration(track.get("duration")))
+        seek_slider.setValue(0)
+        art_label.setPixmap(QPixmap())
+        art_label.setText("♪")
+        update_now_playing_buttons()
+        refresh_queue_ui()
+
+        lib.add_recent(track)
+        refresh_library_ui()
+
+        run_bg("play", seq, lambda: resolve_audio_url(track), extra=track)
+        run_bg("thumb", seq, lambda: fetch_thumb_file(track), extra=track["id"])
+
+    def on_play_pause():
+        if state["current"] is None:
+            if state["queue"]:
+                start_track_at(0)
+            elif state["results"]:
+                state["queue"] = [dict(t) for t in state["results"]]
+                start_track_at(0)
+            elif lib.favorites:
+                state["queue"] = [dict(t) for t in lib.favorites]
+                start_track_at(0)
+            return
+        if state["loading"]:
+            return
+        if not state["has_started"] and state["index"] >= 0:
+            start_track_at(state["index"])
+            return
+        state["paused"] = not state["paused"]
+        mpv.set_pause(state["paused"])
+        np_status.setText("Paused" if state["paused"] else "Playing")
+        update_now_playing_buttons()
+
+    def on_prev():
+        if not state["queue"]:
+            return
+        if state["time_pos"] > 4.0:
+            mpv.seek_abs(0.0)
+            return
+        idx = (state["index"] - 1) % len(state["queue"])
+        start_track_at(idx)
+
+    def on_next(auto_advance: bool = False):
+        q = state["queue"]
+        if not q:
+            return
+        if auto_advance and state["repeat"] == "one" and state["index"] >= 0:
+            start_track_at(state["index"])
+            return
+        if state["shuffle"] and len(q) > 1:
+            choices = [i for i in range(len(q)) if i != state["index"]]
+            start_track_at(random.choice(choices))
+            return
+        nxt = state["index"] + 1
+        if nxt >= len(q):
+            if state["repeat"] == "all" or not auto_advance:
+                nxt = 0
+            else:
+                state["has_started"] = False
+                state["paused"] = True
+                np_status.setText("Finished queue")
+                update_now_playing_buttons()
+                return
+        start_track_at(nxt)
+
+    def on_like():
+        cur = state["current"]
+        if not cur:
+            return
+        liked = lib.toggle_favorite(cur)
+        np_status.setText("Added to Favorites" if liked else "Removed from Favorites")
+        update_now_playing_buttons()
+        refresh_library_ui()
+        render_search_results()
+
+    def on_save_offline():
+        cur = state["current"]
+        if not cur:
+            return
+        if offline_file_for(cur["id"]):
+            np_status.setText("Already saved offline in ~/Music/ztMusic")
+            return
+        np_status.setText(f"Downloading {cur['title'][:28]}...")
+        run_bg("offline", 0, lambda: download_offline_track(cur), extra=cur)
+
+    def on_shuffle():
+        state["shuffle"] = not state["shuffle"]
+        update_now_playing_buttons()
+
+    def on_repeat():
+        order = ("off", "all", "one")
+        state["repeat"] = order[(order.index(state["repeat"]) + 1) % len(order)]
+        update_now_playing_buttons()
+
+    def on_seek_pressed():
+        state["seeking"] = True
+
+    def on_seek_released():
+        state["seeking"] = False
+        if state["duration"] > 0:
+            target = (seek_slider.value() / 1000.0) * state["duration"]
+            mpv.seek_abs(target)
+
+    seek_slider.sliderPressed.connect(on_seek_pressed)
+    seek_slider.sliderReleased.connect(on_seek_released)
+
+    trans_row = QWidget()
+    trl = QHBoxLayout(trans_row)
+    trl.setContentsMargins(0, 4, 0, 4)
+    trl.setSpacing(8)
+    btn_prev = make_button("Prev", on_prev, min_h=46)
+    btn_play = make_button("Play", on_play_pause, accent_hex=accent_hex, min_h=46)
+    btn_next = make_button("Next", lambda: on_next(False), min_h=46)
+    trl.addWidget(btn_prev, 1)
+    trl.addWidget(btn_play, 2)
+    trl.addWidget(btn_next, 1)
+    p_now.add(trans_row, gap=6)
+
+    sec_row = QWidget()
+    sl = QHBoxLayout(sec_row)
+    sl.setContentsMargins(0, 0, 0, 4)
+    sl.setSpacing(6)
+    btn_like = make_button("Like ♡", on_like, min_h=38)
+    btn_save = make_button("Save", on_save_offline, min_h=38)
+    btn_shuffle = make_button("Shuffle: Off", on_shuffle, min_h=38)
+    btn_repeat = make_button("Repeat: Off", on_repeat, min_h=38)
+    for b in (btn_like, btn_save, btn_shuffle, btn_repeat):
+        sl.addWidget(b, 1)
+    p_now.add(sec_row, gap=6)
+
+    vol_row = QWidget()
+    vl = QHBoxLayout(vol_row)
+    vl.setContentsMargins(0, 4, 0, 4)
+    lbl_vol = QLabel(f"Vol {lib.volume}%")
+    lbl_vol.setStyleSheet("color: #cccccc; font-size: 12px;")
+    vol_slider = QSlider(Qt.Horizontal)
+    vol_slider.setRange(0, 100)
+    vol_slider.setValue(lib.volume)
+
+    def on_vol_change(v: int):
+        lbl_vol.setText(f"Vol {v}%")
+        lib.volume = v
+        mpv.set_volume(v)
+
+    vol_slider.valueChanged.connect(on_vol_change)
+    vol_slider.sliderReleased.connect(lib.save)
+    vl.addWidget(lbl_vol)
+    vl.addWidget(vol_slider, 1)
+    p_now.add(vol_row, gap=8)
+
+    # ---- Page 2: Search & Discover -----------------------------------------
+    p_search = ztos.Page("search")
+
+    search_bar = QWidget()
+    sbl = QHBoxLayout(search_bar)
+    sbl.setContentsMargins(0, 0, 0, 0)
+    sbl.setSpacing(8)
+    search_input = QLineEdit()
+    search_input.setMinimumHeight(42)
+    search_input.setPlaceholderText("Search songs, artists, albums...")
+    search_input.setStyleSheet(
+        "QLineEdit { background: #141414; color: #ffffff; border: 1px solid #444444; "
+        "padding: 6px 10px; font-size: 14px; }"
+    )
+
+    search_status = None
+
+    def trigger_search(q: str = ""):
+        query = (q or search_input.text()).strip()
+        if not query:
+            return
+        if q:
+            search_input.setText(q)
+        state["search_seq"] += 1
+        seq = state["search_seq"]
+        if search_status is not None:
+            search_status.setText(f"Searching '{query}'...")
+        run_bg("search", seq, lambda: search_tracks(query, limit=15), extra=query)
+
+    search_input.returnPressed.connect(lambda: trigger_search())
+    btn_go = make_button("Go", lambda: trigger_search(), accent_hex=accent_hex, min_h=42)
+    sbl.addWidget(search_input, 1)
+    sbl.addWidget(btn_go)
+    p_search.add(search_bar, gap=8)
+
+    for chip_group in (("Trending", "Lo-Fi", "Pop", "Hip-Hop"), ("Chill", "Electronic", "Rock", "Acoustic")):
+        crow = QWidget()
+        chl = QHBoxLayout(crow)
+        chl.setContentsMargins(0, 0, 0, 0)
+        chl.setSpacing(6)
+        for genre in chip_group:
+            qstr = "trending" if genre == "Trending" else genre.lower()
+            chl.addWidget(make_button(genre, lambda qq=qstr: trigger_search(qq), min_h=34), 1)
+        p_search.add(crow, gap=4)
+
+    search_status = p_search.text("Tap a mood or search above")
+
+    results_box = QWidget()
+    results_layout = QVBoxLayout(results_box)
+    results_layout.setContentsMargins(0, 0, 0, 0)
+    results_layout.setSpacing(6)
+    p_search.add(results_box, gap=8)
+
+    # ---- Page 3: Queue -----------------------------------------------------
+    p_queue = ztos.Page("queue")
+    q_top = QWidget()
+    qtl = QHBoxLayout(q_top)
+    qtl.setContentsMargins(0, 0, 0, 0)
+    qtl.setSpacing(8)
+    q_info = QLabel("Queue is empty")
+    q_info.setStyleSheet("color: #cccccc; font-size: 13px;")
+
+    def clear_queue():
+        mpv.stop()
+        state["queue"] = []
+        state["index"] = -1
+        state["current"] = None
+        state["loading"] = False
+        state["has_started"] = False
+        np_title.setText("Nothing playing")
+        np_artist.setText("Search or pick a genre to stream free music")
+        np_status.setText("Queue cleared")
+        update_now_playing_buttons()
+        refresh_queue_ui()
+
+    qtl.addWidget(q_info, 1)
+    qtl.addWidget(make_button("Clear", clear_queue, min_h=36))
+    p_queue.add(q_top, gap=6)
+
+    queue_box = QWidget()
+    queue_layout = QVBoxLayout(queue_box)
+    queue_layout.setContentsMargins(0, 0, 0, 0)
+    queue_layout.setSpacing(6)
+    p_queue.add(queue_box, gap=8)
+
+    # ---- Page 4: Library ---------------------------------------------------
+    p_lib = ztos.Page("library")
+
+    def play_all_favorites():
+        if not lib.favorites:
+            return
+        state["queue"] = [dict(t) for t in lib.favorites]
+        start_track_at(0)
+        goto_tab(0)
+
+    lib_top = QWidget()
+    ltl = QHBoxLayout(lib_top)
+    ltl.setContentsMargins(0, 0, 0, 0)
+    ltl.setSpacing(8)
+    ltl.addWidget(make_button("Play All Favorites", play_all_favorites, accent_hex=accent_hex, min_h=40), 1)
+    p_lib.add(lib_top, gap=8)
+
+    lib_box = QWidget()
+    lib_layout = QVBoxLayout(lib_box)
+    lib_layout.setContentsMargins(0, 0, 0, 0)
+    lib_layout.setSpacing(6)
+    p_lib.add(lib_box, gap=8)
+
+    pivot = ztos.Pivot([p_now, p_search, p_queue, p_lib])
+
+    def goto_tab(idx: int):
+        for attr in ("turn", "set_index", "select", "setCurrentIndex"):
+            fn = getattr(pivot, attr, None)
+            if callable(fn):
+                try:
+                    fn(idx)
+                    return
+                except Exception:
+                    pass
+
+    def play_from_search(idx: int):
+        if idx < 0 or idx >= len(state["results"]):
+            return
+        state["queue"] = [dict(t) for t in state["results"]]
+        start_track_at(idx)
+        goto_tab(0)
+
+    def enqueue_track(track: dict):
+        state["queue"].append(dict(track))
+        search_status.setText(f"Queued: {track['title'][:36]}")
+        refresh_queue_ui()
+        if state["current"] is None:
+            start_track_at(len(state["queue"]) - 1)
+
+    def render_search_results():
+        clear_layout(results_layout)
+        for i, t in enumerate(state["results"]):
+            row = QWidget()
+            rl = QHBoxLayout(row)
+            rl.setContentsMargins(0, 0, 0, 0)
+            rl.setSpacing(6)
+            dur = format_duration(t.get("duration"))
+            off_tag = " [OFFLINE]" if offline_file_for(t["id"]) else ""
+            label = f"{t['title'][:34]}\n{t['artist'][:28]} · {dur}{off_tag}"
+            play_btn = QPushButton(label)
+            play_btn.setMinimumHeight(52)
+            play_btn.setStyleSheet(
+                "QPushButton { text-align: left; background: #161616; color: #ffffff; "
+                "border: 1px solid #2e2e2e; padding: 6px 10px; font-size: 12px; }"
+            )
+            play_btn.clicked.connect(lambda _=False, idx=i: (ztos.haptic("tap"), play_from_search(idx)))
+            add_btn = make_button("+", lambda tr=t: enqueue_track(tr), min_h=52)
+            fav_mark = "♥" if lib.is_favorite(t["id"]) else "♡"
+            fav_btn = make_button(
+                fav_mark,
+                lambda tr=t: (lib.toggle_favorite(tr), render_search_results(), refresh_library_ui(), update_now_playing_buttons()),
+                min_h=52,
+            )
+            rl.addWidget(play_btn, 1)
+            rl.addWidget(add_btn)
+            rl.addWidget(fav_btn)
+            results_layout.addWidget(row)
+
+    def refresh_queue_ui():
+        clear_layout(queue_layout)
+        q = state["queue"]
+        q_info.setText(f"{len(q)} track(s) in queue" if q else "Queue is empty")
+        for i, t in enumerate(q):
+            active = i == state["index"]
+            prefix = "▶ " if active else f"{i + 1}. "
+            dur = format_duration(t.get("duration"))
+            btn = QPushButton(f"{prefix}{t['title'][:36]}\n   {t['artist'][:28]} · {dur}")
+            btn.setMinimumHeight(50)
+            border = accent_hex if active else "#2e2e2e"
+            btn.setStyleSheet(
+                f"QPushButton {{ text-align: left; background: #161616; color: #ffffff; "
+                f"border: 1px solid {border}; padding: 6px 10px; font-size: 12px; }}"
+            )
+            btn.clicked.connect(lambda _=False, idx=i: (ztos.haptic("tap"), start_track_at(idx), goto_tab(0)))
+            queue_layout.addWidget(btn)
+
+    def refresh_library_ui():
+        clear_layout(lib_layout)
+
+        def add_heading(text: str):
+            h = QLabel(text)
+            h.setStyleSheet(f"color: {accent_hex}; font-size: 14px; font-weight: 600; padding-top: 6px;")
+            lib_layout.addWidget(h)
+
+        def play_single_list(items: list, idx: int):
+            state["queue"] = [dict(t) for t in items]
+            start_track_at(idx)
+            goto_tab(0)
+
+        add_heading(f"favorites ({len(lib.favorites)})")
+        if not lib.favorites:
+            empty = QLabel("Tap Like ♡ on any song to save it here.")
+            empty.setStyleSheet("color: #888888; font-size: 12px;")
+            lib_layout.addWidget(empty)
+        for i, t in enumerate(lib.favorites):
+            off_tag = " [OFFLINE]" if offline_file_for(t.get("id", "")) else ""
+            btn = QPushButton(f"{t['title'][:36]}\n{t['artist'][:28]} · {format_duration(t.get('duration'))}{off_tag}")
+            btn.setMinimumHeight(48)
+            btn.setStyleSheet(
+                "QPushButton { text-align: left; background: #161616; color: #ffffff; "
+                "border: 1px solid #2e2e2e; padding: 6px 10px; font-size: 12px; }"
+            )
+            btn.clicked.connect(lambda _=False, items=lib.favorites, idx=i: (ztos.haptic("tap"), play_single_list(items, idx)))
+            lib_layout.addWidget(btn)
+
+        add_heading(f"recently played ({len(lib.recent)})")
+        if not lib.recent:
+            empty = QLabel("No recent tracks yet.")
+            empty.setStyleSheet("color: #888888; font-size: 12px;")
+            lib_layout.addWidget(empty)
+        for i, t in enumerate(lib.recent[:12]):
+            off_tag = " [OFFLINE]" if offline_file_for(t.get("id", "")) else ""
+            btn = QPushButton(f"{t['title'][:36]}\n{t['artist'][:28]} · {format_duration(t.get('duration'))}{off_tag}")
+            btn.setMinimumHeight(48)
+            btn.setStyleSheet(
+                "QPushButton { text-align: left; background: #161616; color: #ffffff; "
+                "border: 1px solid #2e2e2e; padding: 6px 10px; font-size: 12px; }"
+            )
+            btn.clicked.connect(lambda _=False, items=lib.recent[:12], idx=i: (ztos.haptic("tap"), play_single_list(items, idx)))
+            lib_layout.addWidget(btn)
+
+    def drain_bg():
+        while not bg_queue.empty():
+            tag, seq, ok, res, extra = bg_queue.get_nowait()
+            if tag == "search":
+                if seq != state["search_seq"]:
+                    continue
+                if ok:
+                    state["results"] = res
+                    search_status.setText(f"{len(res)} results for '{extra}'")
+                    render_search_results()
+                else:
+                    search_status.setText(f"Search error: {res}")
+            elif tag == "play":
+                if seq != state["play_seq"]:
+                    continue
+                state["loading"] = False
+                if ok:
+                    if res.get("duration"):
+                        state["duration"] = float(res["duration"])
+                        lbl_dur.setText(format_duration(state["duration"]))
+                    if res.get("title"):
+                        np_title.setText(res["title"])
+                    if res.get("artist"):
+                        np_artist.setText(res["artist"])
+                    try:
+                        state["is_offline"] = bool(res.get("offline"))
+                        state["load_time"] = time.monotonic()
+                        state["track_playing"] = False
+                        mpv.play(res["play_url"])
+                        np_status.setText("Playing (Offline)" if state["is_offline"] else "Buffering...")
+                    except Exception as exc:
+                        state["has_started"] = False
+                        np_status.setText(f"Playback error: {exc}")
+                else:
+                    np_status.setText(f"Stream error: {res}")
+                update_now_playing_buttons()
+            elif tag == "thumb":
+                if seq != state["play_seq"]:
+                    continue
+                if ok and res:
+                    pm = QPixmap(res)
+                    if not pm.isNull():
+                        art_label.setText("")
+                        art_label.setPixmap(
+                            pm.scaled(220, 220, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+                        )
+            elif tag == "offline":
+                if ok:
+                    np_status.setText(f"Saved offline: {pathlib.Path(res).name}")
+                    update_now_playing_buttons()
+                    refresh_library_ui()
+                    render_search_results()
+                else:
+                    np_status.setText(f"Download failed: {res}")
+            elif tag == "mpris":
+                act = str(res)
+                if act == "PlayPause":
+                    on_play_pause()
+                elif act == "Play":
+                    if state["current"] is None or state["paused"] or not state["has_started"]:
+                        on_play_pause()
+                elif act == "Pause":
+                    if state["current"] is not None and not state["paused"]:
+                        on_play_pause()
+                elif act == "Next":
+                    on_next(False)
+                elif act == "Previous":
+                    on_prev()
+                elif act == "Stop":
+                    clear_queue()
+                elif act == "Quit":
+                    mpv.shutdown()
+                    mpris.stop()
+                    sys.exit(0)
+                elif act.startswith("Volume:"):
+                    try:
+                        v = max(0, min(100, int(act.split(":", 1)[1])))
+                        vol_slider.setValue(v)
+                    except ValueError:
+                        pass
+
+    def poll_mpv():
+        if not state["has_started"] or state["loading"]:
+            return
+        st = mpv.poll_state()
+        if not st:
+            return
+        if st["idle"] and not state["paused"]:
+            if state["track_playing"]:
+                if state["index"] >= 0 and state["queue"]:
+                    on_next(auto_advance=True)
+            elif time.monotonic() - state["load_time"] < 12.0:
+                np_status.setText("Buffering...")
+            else:
+                state["has_started"] = False
+                state["paused"] = True
+                np_status.setText("Stream failed — tap Play to retry")
+                update_now_playing_buttons()
+            return
+        if st["duration"] is not None and st["duration"] > 0:
+            state["duration"] = float(st["duration"])
+            lbl_dur.setText(format_duration(state["duration"]))
+        if st["time_pos"] is not None:
+            state["time_pos"] = float(st["time_pos"])
+            lbl_pos.setText(format_duration(state["time_pos"]))
+            if state["time_pos"] > 0.2:
+                state["track_playing"] = True
+                np_status.setText("Paused" if st["paused"] else ("Playing (Offline)" if state["is_offline"] else "Playing"))
+            if not state["seeking"] and state["duration"] > 0:
+                frac = max(0.0, min(1.0, state["time_pos"] / state["duration"]))
+                seek_slider.setValue(int(frac * 1000))
+        state["paused"] = st["paused"]
+        update_now_playing_buttons()
+
+    bg_timer = QTimer()
+    bg_timer.setInterval(120)
+    bg_timer.timeout.connect(drain_bg)
+    bg_timer.start()
+
+    mpv_timer = QTimer()
+    mpv_timer.setInterval(500)
+    mpv_timer.timeout.connect(poll_mpv)
+    mpv_timer.start()
+
+    refresh_library_ui()
+    QTimer.singleShot(150, lambda: trigger_search("trending"))
+
+    sys.exit(app.run(pivot))
+
+
+if __name__ == "__main__":
+    main()
