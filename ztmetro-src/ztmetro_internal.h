@@ -169,8 +169,6 @@ extern int nav_h;
 #define TOAST_H		58	/* a notification's banner, where the volume's goes */
 #define TOAST_MS	4500
 #define MAX_NOTES	12
-#define STATUS_IN_MS	150	/* a status icon growing from its middle */
-#define STATUS_OUT_MS	70	/* and going: a frame or two, as on the phone */
 #define VOLUME_MAX	30
 #define CARD_SCALE	0.6f	/* a card against the app at full size */
 #define CARD_GAP	18
@@ -201,12 +199,7 @@ extern float g_tile_out_ms;
 #define TILE_TAPPED_WAIT_MS	80.0f	/* the tapped tile on its own before it goes */
 #define TILE_TAPPED_LIFE_MS	(g_tile_out_ms * (55.0f / 85.0f))	/* and its own, quicker, exit (scaled with the others) */
 #define TILE_ROW_MS	50.0f	/* each row after the one below */
-#define TILE_LAST_LATE_MS 70.0f	/* the top left tile, the last one: this much after its turn */
 #define TILE_LEFT_MS	51.0f	/* the left of two neighbours after the right */
-/* imperfection, per tile and per return: when it sets off, its speed, and
- * how far it swings past its place */
-#define TILE_JITTER_MS	6.0f
-#define TILE_JITTER_SPEED	0.05f
 /* Off a 30 fps recording of the phone: Start is gone eight or nine frames
  * after it starts to leave, each tile taking three or four of them, and the
  * screen is black for a few frames before what comes next. */
@@ -218,7 +211,6 @@ extern float g_tile_out_ms;
  * whole launch ~1.4x: the gap 110 -> 170, the app's swing 350 -> 520; `tilems gap N`, `tilems app N` */
 extern float g_turn_gap_ms, g_app_in_ms;
 #define TURN_GAP_MS	((uint32_t)g_turn_gap_ms)	/* black between Start leaving and an app arriving */
-#define APP_OUT_MS	250	/* and out, backward: away from the viewer */
 
 #define FONT_LIGHT	"Segoe UI Light, Selawik Light, Open Sans Light, sans-serif"
 #define FONT_SEMILIGHT	"Segoe UI Semilight, Selawik Semilight, Open Sans, sans-serif"
