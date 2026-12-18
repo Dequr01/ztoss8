@@ -1278,4 +1278,18 @@ void draw_icon(cairo_t *cr, const char *name, double cx, double cy, double s);
 
 #include "zt_osk.h"
 
+
+enum ui_sound { UIS_KEY, UIS_SPACE, UIS_FUNCTION, UIS_LOCK, UIS_UNLOCK, UIS_NOTIFY,
+	UIS_COPY, UIS_MENU, UIS_BATTERY_LOW, UIS_PIP };
+
+
+/* cross-module prototypes needed by zt_passcode */
+void animate_wplog(struct zt_server *server, float *value, float to, uint32_t duration, uint32_t delay, float weight);
+void lock_open(struct zt_server *server);
+void motion_lease(uint32_t until);
+void run_detached(const char *program, const char *a1, const char *a2, const char *a3);
+double text_width(const char *text, const char *font, double size);
+void ui_sound(struct zt_server *server, enum ui_sound sound);
+#include "zt_passcode.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
