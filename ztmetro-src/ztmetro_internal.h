@@ -1448,4 +1448,9 @@ void tile_press(struct zt_server *server, int index, double x, double y);
 void tile_release(struct zt_server *server, int index);
 #include "zt_rearrange.h"
 
+
+/* cross-module prototypes needed by zt_input */
+int rot_target(struct zt_server *server);
+#include "zt_input.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
