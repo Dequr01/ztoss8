@@ -21,3 +21,10 @@
   - OFF: `dropped=5`, `p50=2.88 ms`, `p95=7.55 ms`, `p99=21.09 ms`, `max=109.58 ms`, `in_p95=22.87 ms`, `td_p95=19.23 ms`, `tm_p95=22.80 ms`.
   - ON: `dropped=5`, `p50=2.87 ms`, `p95=7.94 ms` (+0.39 ms), `p99=19.57 ms`, `max=105.90 ms`, `in_p95=23.14 ms` (+0.27 ms), `td_p95=21.67 ms`, `tm_p95=23.42 ms`.
 - **Decision**: Reverted. `p95` and `in_p95` slightly regressed; single-process `ztmetro` already delivers 60 Hz events inline without multi-process handoff lag. (Consecutive fails: 1/3.)
+
+## Phase 4 — Candidate 2: `instant_feedback` (**REVERTED**)
+- **Hypothesis**: Calling `start_press_show()` immediately on `touch_begin` (skipping `PRESS_DELAY_MS` 80 ms timer) lowers touch-down latency without hurting frame pacing.
+- **Result (5× OFF vs 5× ON, S8 Mali-GLES2 `gesture`)**:
+  - OFF: `dropped=6`, `p50=2.90 ms`, `p95=7.55 ms`, `p99=19.24 ms`, `max=122.01 ms`, `in_p95=22.31 ms`, `td_p95=20.92 ms`, `tm_p95=22.93 ms`.
+  - ON: `dropped=7`, `p50=2.90 ms`, `p95=7.75 ms` (+0.20 ms), `p99=23.60 ms` (+4.36 ms), `max=121.42 ms`, `in_p95=22.89 ms`, `td_p95=18.58 ms` (-2.34 ms), `tm_p95=22.89 ms`.
+- **Decision**: Reverted. Touch-down latency improved `-2.34 ms`, but starting tilt animation on scroll-start touches regressed frame `p95`/`p99` and dropped frames (`6 -> 7`). (Consecutive fails: 2/3.)
