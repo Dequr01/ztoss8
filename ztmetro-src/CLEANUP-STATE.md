@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 3 (Extracting M03 `zt_splash`)
-- **Last Good Commit**: pending M02 commit (`2f19df3` was M01)
+- **Current Phase**: Phase 3 (Extracting M04 `zt_wallpaper`)
+- **Last Good Commit**: pending M03 commit (`61ebe86` was M02)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -17,9 +17,9 @@
 - M00 `ztmetro_internal.h` + `ztmetro_state.c` + incremental `Makefile` (1,357L extracted from L1–1354; `ztmetro.c` 23,689L -> 22,366L)
 - M01 `zt_viewframe.c/.h` (275L extracted, `ztmetro.c` -> 22,091L, 0 new warnings, 22/22 PNGs)
 - M02 `zt_haptics.c/.h` (119L extracted, `ztmetro.c` -> 21,972L, 0 new warnings, 22/22 PNGs)
+- M03 `zt_splash.c/.h` (560L extracted, `ztmetro.c` -> 21,412L, 0 new warnings, 22/22 PNGs)
 
 ## Modules Remaining
-- M03 `zt_splash` (560L)
 - M04 `zt_wallpaper` (212L)
 - M05 `zt_proximity` (151L)
 - M06 `zt_osk` (412L)

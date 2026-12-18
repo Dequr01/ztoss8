@@ -1200,4 +1200,23 @@ uint32_t now_ms(void);
 
 #include "zt_haptics.h"
 
+
+/* cross-module prototypes needed by zt_splash */
+void animate(struct zt_server *server, float *value, float to, uint32_t duration, uint32_t delay, bool linear);
+void damage(struct zt_server *server);
+void draw_text(cairo_t *cr, const char *text, const char *font, double size, double x, double y, double box_w, double box_h, bool centre);
+void frame_tint(struct zt_server *server);
+bool gl_begin(struct zt_server *server);
+void gl_end(struct zt_server *server);
+void layer_draw(struct zt_server *server, struct zt_layer *layer, float x, float y, float alpha);
+bool retro_on(struct zt_server *server);
+void set_rgb(cairo_t *cr, uint32_t color);
+uint32_t shell_bg_color(struct zt_server *server);
+uint32_t shell_fg_color(struct zt_server *server);
+bool shell_light(struct zt_server *server);
+double wrap_text(cairo_t *cr, const char *text, const char *font, double size, double x, double y, double width, bool centre);
+struct zt_buffer *zt_buffer_create(struct zt_server *server, double w, double h, cairo_t **cr);
+void zt_buffer_show(struct zt_server *server, struct zt_layer *layer, struct zt_buffer *buffer, cairo_t *cr, double w, double h);
+#include "zt_splash.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
