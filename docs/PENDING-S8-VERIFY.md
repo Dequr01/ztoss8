@@ -44,3 +44,4 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - `zt_tiles.c`: replaced tile label/count fonts (`13`, `16`, `22`), back scrim alpha `0.58` (`ZT_ALPHA_TILE_DIM`), and flip anims (`500`, `520`) (`tile-*`, `22/22` host PNGs `AE=0`).
 - `zt_switcher.c`: added `ZT_LUM_DIVIDER_GRIP_DARK` (`0.85`); replaced `1` snap (`ZT_ANIM_SNAP_MS`), card title `15` (`ZT_FONT_SWITCHER_TITLE`), switcher snap `180` (`ZT_ANIM_SWITCH_SNAP_MS`), Waydroid timer/toast (`5100`, `300`), and divider colors (`22/22` host PNGs `AE=0`).
 - `zt_applist.c`: replaced list/search/menu fonts (`22`, `27`, `19`, `24`), menu anims (`200`, `140`), and board/search colors (`22/22` host PNGs `AE=0`).
+- `zt_hyperscan.c`: replaced search/hit/group/more fonts, `ZT_MARGIN_HYPER` (`12`), open/close anims (`250`, `180`), and subtext/placeholder colors (`hyperscan`, `hyperscan-query`, `22/22` host PNGs `AE=0`).
