@@ -8,3 +8,9 @@
 - Live `ctlpipe` checks (`state`, `clock`, `wallpaper_ink`, `applist`, `home`, `osk show`, `osk hide`): `5–10 ms` FIFO write, PID `411264` unchanged.
 - Read-only memory audit: `zram0` = `1.5G` `zstd`, `page-cluster = 0`, `ztmetro` cgroup = `/user.slice/user-1001.slice/session-135.scope/zrn-shell`, `MemTotal = 3516 MiB`, `MemAvailable = 1993 MiB`, `/var/swapfile` = `2G` (prio 10).
 - Created `docs/HUMAN-TODO.md` for interactive items.
+
+## Phase 2 — Baseline Telemetry (`docs/perf/baseline.md`)
+- Live DRM lockscreen (`181` frames, `task-1172`): `p50=7.18 ms`, `p95=16.30 ms`, `p99=17.00 ms`, `6/181` dropped, `in_p50/p95=14.80/156.37 ms`, `td_p95=330.36 ms`.
+- Isolated Mali-GLES2 3-run median (`scripts/s8-bench.sh`): `703` frames, `5` dropped, `p50=2.61 ms`, `p95=6.72 ms`, `p99=11.92 ms`, `max=95.11 ms` (run-1 max `137.44 ms` at `seq=176`), `in_p50/p95=14.64/23.08 ms`.
+- Launch TTID/TTFD medians (3 runs): `ztfiles=544.35 ms`, `ztpower=604.18 ms`, `ztsettings=648.88 ms`.
+- Bug noted during baseline inspection: `ztmetro.c:308` sets `server->locked = true` unconditionally at startup even when `config` has `lock = off` (will log in `docs/EDGE-CASES.md`).
