@@ -169,7 +169,7 @@ void prepare_loading(struct zt_server *server) {
 		/* on the frame's base: the theme's ink (white in dark, as it was) */
 		double ink = shell_light(server) ? 0 : 1;
 		cairo_set_source_rgb(cr, ink, ink, ink);
-		draw_text(cr, "Loading...", FONT_SEMILIGHT, 20, 0, 0, 0, 0, false);
+		draw_text(cr, "Loading...", FONT_SEMILIGHT, ZT_FONT_LOADING, 0, 0, 0, 0, false);
 		zt_buffer_show(server, &server->loading_text, buffer, cr, 200, 30);
 		buffer = zt_buffer_create(server, 3, 3, &cr);
 		set_rgb(cr, server->accent);
@@ -186,14 +186,14 @@ void prepare_compiling(struct zt_server *server) {
     /* the theme's ink, for the outlines and "Stop" too (white in dark, as it was) */
     double ink = shell_light(server) ? 0 : 1;
     cairo_set_source_rgb(cr, ink, ink, ink);
-    draw_text(cr, "Compiling with", FONT_SEMILIGHT, 20, 0, 0, 0, 0, false);
-    draw_text(cr, "ztOSAndroidRuntimeV1", FONT_SEMILIGHT, 20, 0, 27, 0, 0, false);
+    draw_text(cr, "Compiling with", FONT_SEMILIGHT, ZT_FONT_LOADING, 0, 0, 0, 0, false);
+    draw_text(cr, "ztOSAndroidRuntimeV1", FONT_SEMILIGHT, ZT_FONT_LOADING, 0, 27, 0, 0, false);
     cairo_set_line_width(cr, 1);
     cairo_rectangle(cr, 0.5, 70.5, width - 1, 5);
     cairo_stroke(cr);
     cairo_rectangle(cr, 0.5, 100.5, 119, 43);
     cairo_stroke(cr);
-    draw_text(cr, "Stop", FONT_SEMILIGHT, 20, 0, 100, 120, 44, true);
+    draw_text(cr, "Stop", FONT_SEMILIGHT, ZT_FONT_LOADING, 0, 100, 120, 44, true);
     zt_buffer_show(server, &server->compiling_text, buffer, cr, width, 150);
     buffer = zt_buffer_create(server, 64, 4, &cr);
     set_rgb(cr, server->accent);
@@ -722,7 +722,7 @@ void draw_icon_vector(cairo_t *cr, const char *name, double cx, double cy, doubl
 		cairo_rectangle(cr, -u * 0.85, -u * 0.45, u * 1.7, u * 1.1);
 		cairo_rectangle(cr, -u * 0.3, -u * 0.7, u * 0.6, u * 0.25);
 		cairo_fill(cr);
-		cairo_set_source_rgba(cr, 0, 0, 0, 0.55);
+		cairo_set_source_rgba(cr, 0, 0, 0, ZT_ALPHA_CAMERA_LENS);
 		cairo_arc(cr, 0, u * 0.1, u * 0.32, 0, 2 * M_PI);
 		cairo_fill(cr);
 	} else if (strcmp(name, "bluetooth") == 0) {
