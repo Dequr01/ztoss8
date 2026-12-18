@@ -65,8 +65,8 @@
 
 /* ---- Animation & Timer Durations (ms) ------------------------------------ */
 #define ZT_ANIM_SNAP_MS			1
-#define ZT_ANIM_SHADE_TILT_MS		75
-#define ZT_ANIM_SHADE_PRESS_MS		90
+#define ZT_ANIM_TILE_TILT_MS		75
+#define ZT_ANIM_TILE_PRESS_MS		90
 #define ZT_ANIM_MENU_CLOSE_MS		140
 #define ZT_ANIM_VOL_SHOW_MS		140
 #define ZT_ANIM_CF_THROW_MS		160

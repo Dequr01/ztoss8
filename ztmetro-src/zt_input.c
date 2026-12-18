@@ -85,9 +85,9 @@ void tile_press(struct zt_server *server, int index, double x, double y) {
 	double fall = dist < MAGNET_RANGE ? 1.0 - dist / MAGNET_RANGE : 0.0;
 	double deg = 0.25 * (fabs(nx) + fabs(ny)) * fall * 57.29578, len = hypot(nx, ny);
 	double lx = len > 1e-6 ? nx / len : 0, ly = len > 1e-6 ? ny / len : 0;
-	animate(server, &t->tilt_y, (float)(lx * deg), 75, 0, true);
-	animate(server, &t->tilt_x, (float)(ly * deg), 75, 0, true);
-	animate(server, &t->press, (float)(1.0 - MAGNET_SINK * fall), 90, 0, true);
+	animate(server, &t->tilt_y, (float)(lx * deg), ZT_ANIM_TILE_TILT_MS, 0, true);
+	animate(server, &t->tilt_x, (float)(ly * deg), ZT_ANIM_TILE_TILT_MS, 0, true);
+	animate(server, &t->press, (float)(1.0 - MAGNET_SINK * fall), ZT_ANIM_TILE_PRESS_MS, 0, true);
 }
 
 /* The action centre's quick actions answer a finger the same way. `y` is in
@@ -238,7 +238,7 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 				server->sensorhub_fail_screen = false;
 				server->boot_skip_sensorhub = true;
 				server->boot_check_timer = wl_event_loop_add_timer(server->loop, boot_check_sensorhub, server);
-				wl_event_source_timer_update(server->boot_check_timer, 100);
+				wl_event_source_timer_update(server->boot_check_timer, ZT_TIMER_BOOT_POLL_MS);
 				damage(server);
 				p->role = ROLE_NONE;
 				return;
@@ -341,7 +341,7 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 			draw_volume(server);
 			damage(server);
 		}
-		wl_event_source_timer_update(server->volume_timer, 4000);
+		wl_event_source_timer_update(server->volume_timer, ZT_TIMER_VOL_HIDE_MS);
 		p->role = ROLE_NONE;
 		return;
 	}
@@ -504,7 +504,7 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 			if (!server->shade_later) {
 				server->shade_later = wl_event_loop_add_timer(server->loop, shade_later_fired, server);
 			}
-			if (server->shade_later) wl_event_source_timer_update(server->shade_later, 1200);
+			if (server->shade_later) wl_event_source_timer_update(server->shade_later, ZT_TIMER_SHADE_LATE_MS);
 		} else {
 			wlr_log(WLR_INFO, "shade: drawn whole at the pull (tex %u, row sig %s, rest sig %s)",
 				server->shade_layer.tex, server->shade_sig == shade_panel_sig(server) ? "same" : "changed",
@@ -1178,7 +1178,7 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 				animate(server, &server->drop, (float)-view_h(server), ms < 90 ? 90 : ms > 240 ? 240 : ms,
 					0, true);
 			} else {
-				animate(server, &server->drop, 0.0f, 260, 0, false);
+				animate(server, &server->drop, 0.0f, ZT_ANIM_DROP_SNAP_MS, 0, false);
 			}
 		}
 		break;
@@ -1231,9 +1231,9 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 				if (!cancelled && (server->cf_drop < -RAIL_THROW || flung)) {
 					/* thrown off toward the outer edge: the app closes */
 					card_close(server, server->cf_cards[server->cf_drop_card]);
-					animate(server, &server->cf_drop, -(float)cf_width(server) - 40.0f, 160, 0, true);
+					animate(server, &server->cf_drop, -(float)cf_width(server) - 40.0f, ZT_ANIM_CF_THROW_MS, 0, true);
 				} else {
-					animate(server, &server->cf_drop, 0.0f, 220, 0, false);
+					animate(server, &server->cf_drop, 0.0f, ZT_ANIM_CF_SNAP_MS, 0, false);
 				}
 			}
 			break;
@@ -1274,7 +1274,7 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 				animate(server, &server->cf_drop, (float)-view_h(server), ms < 90 ? 90 : ms > 240 ? 240 : ms,
 					0, true);
 			} else {
-				animate(server, &server->cf_drop, 0.0f, 260, 0, false);
+				animate(server, &server->cf_drop, 0.0f, ZT_ANIM_DROP_SNAP_MS, 0, false);
 			}
 		}
 		break;
@@ -1319,9 +1319,9 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 		} else if (!p->moved) {
 			/* a tap: it lifts a little and drops, to show which way it goes */
 			server->lock_y = -26.0f;
-			animate(server, &server->lock_y, 0.0f, 320, 0, false);
+			animate(server, &server->lock_y, 0.0f, ZT_ANIM_LOCK_RETURN_MS, 0, false);
 		} else {
-			animate(server, &server->lock_y, 0.0f, 220, 0, false);
+			animate(server, &server->lock_y, 0.0f, ZT_ANIM_LOCK_SNAP_MS, 0, false);
 		}
 		break;
 	case ROLE_SHADE:
@@ -1344,7 +1344,7 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 				server->note_swipe_x = 0.0f;
 				draw_shade(server);
 			} else {
-				animate_wplog(server, &server->note_swipe_x, 0.0f, 180, 0, 5.0f);
+				animate_wplog(server, &server->note_swipe_x, 0.0f, ZT_ANIM_NOTE_SWIPE_MS, 0, 5.0f);
 			}
 		} else if (p->axis == 1) {
 			/* the list let go: it carries on at the speed it had, unless
@@ -1825,7 +1825,7 @@ static void keyboard_handle_key(struct wl_listener *listener, void *data) {
 				server->volume_repeat_by = 0;
 				volume_step(server, event->keycode == KEY_VOLUMEUP ? 1 : -1);
 				server->volume_repeat_by = event->keycode == KEY_VOLUMEUP ? 1 : -1;
-				wl_event_source_timer_update(server->volume_repeat_timer, 400);
+				wl_event_source_timer_update(server->volume_repeat_timer, ZT_TIMER_VOL_HOLD_MS);
 			}
 		} else {
 			server->volume_repeat_by = 0;
