@@ -144,9 +144,7 @@ extern int nav_h;
 #define PEEK_HOLD_MS	320	/* how long a finger rests on it first */
 #define MAX_TILES	64
 #define BOARD_MARGIN	16
-#define MAX_GLYPHS	640
 #define MAX_STARTED	48
-#define GLYPH_PX	192	/* a glyph made by ztapps, pixels each way */
 /* The app list, as measured on the Lumia (0:175 of the capture, 506 px of
  * screen to our 360 points): the column starts 80 points in, each square is
  * 45, one row to the next 55, the first square's top 17 below the status bar;
@@ -176,7 +174,6 @@ extern int nav_h;
 #define VOLUME_MAX	30
 #define CARD_SCALE	0.6f	/* a card against the app at full size */
 #define CARD_GAP	18
-#define SWITCH_MS	260
 #define MAX_KEYS	48
 #define MAX_ANIMS	96
 
@@ -184,9 +181,7 @@ extern int nav_h;
 /* the press, as everywhere (ZMC_TILT_* in core/zrnmetrocore.h) */
 #define TILT_DEG	14	/* how far a pressed tile leans toward the finger */
 const char *torch_sysfs_path(void);
-int torch_sysfs_level(void);
 #define TORCH_PATH	torch_sysfs_path()
-#define TORCH_LEVEL	torch_sysfs_level()
 #define TILT_IN_MS	70
 #define TILT_OUT_MS	200	/* back up on Log(10) (Windows Phone's TiltUp) */
 /* Turns round the screen's left edge; positive takes the right-hand side
@@ -344,13 +339,6 @@ struct zt_toplevel {
 	bool rot_pending;	/* turned and not yet drawn at the new size: shown fitted (app_draw_fit) */
 	uint32_t rot_sent_ms;	/* when that configure went */
 	struct wl_listener map, unmap, commit, destroy;
-};
-
-/* Every wl_surface: told which output it is on, and watched for commits. */
-struct zt_surface {
-	struct zt_server *server;
-	struct wlr_surface *surface;
-	struct wl_listener commit, destroy;
 };
 
 struct zt_anim {
@@ -1299,7 +1287,6 @@ void list_relayout(struct zt_server *server);
 void osk_show(struct zt_server *server, bool visible);
 #include "zt_hyperscan.h"
 
-void auth_init(struct zt_server *server);
 void auth_input(struct zt_server *server, uint32_t keycode, const char *text);
 void auth_submit(struct zt_server *server);
 void auth_finish(struct zt_server *server);

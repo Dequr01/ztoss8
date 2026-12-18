@@ -1,5 +1,14 @@
 #include "ztmetro_internal.h"
 
+/* Every wl_surface: told which output it is on, and watched for commits. */
+struct zt_surface {
+	struct zt_server *server;
+	struct wlr_surface *surface;
+	struct wl_listener commit, destroy;
+};
+
+void auth_init(struct zt_server *server);
+
 // moved to zt_renderer.h
 
 // moved to zt_renderer.h
