@@ -1423,4 +1423,12 @@ struct zt_toplevel *call_front(struct zt_server *server);
 uint32_t menu_ms(struct zt_server *server, uint32_t ms);
 #include "zt_status.h"
 
+
+/* cross-module prototypes needed by zt_switcher */
+void child_priority(void);
+void close_inherited(void);
+void launch_tile(struct zt_server *server, int index);
+void lf_begin(struct zt_server *server, int kind, int index, float x, float y, float w, float h, uint32_t color, const char *icon, const char *label, struct zt_toplevel *live);
+#include "zt_switcher.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
