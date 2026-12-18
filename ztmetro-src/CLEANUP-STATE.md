@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase N+1 (Dead code removal)
-- **Last Good Commit**: pending M24 commit (`098cbe9` was M23)
+- **Current Phase**: COMPLETE (Phase N+2 Docs & Rules)
+- **Last Good Commit**: `6a3298d` (dead code cleanup; docs commit pending)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -40,8 +40,18 @@
 - M23 `zt_turn.c/.h` (1,886L extracted, `ztmetro.c` -> 2,324L, 0 new warnings, 22/22 PNGs)
 - M24 `zt_render_frame.c/.h` (1,306L extracted, `ztmetro.c` -> 1,018L, 0 new warnings, 22/22 PNGs)
 
+## Dead Code Removed (Phase N+1)
+- Removed unused static `wp_exp()` from `zt_renderer.c` (`1f10600`, incremental build `0m3.109s`, 0 new warnings, 22/22 PNGs)
+- Removed unused variable `nub_h` in `status_row()` in `zt_status.c` (`6a3298d`, build `0m17.914s`, 0 new warnings, 22/22 PNGs)
+
+## Final Clean Build Benchmark (Phase N+2)
+- **Clean Build Time (`-j4`)**: `2m23.974s` real (single-module incremental: `0m3.109s`)
+- **Final `ztmetro.c`**: `1,018` lines (down from `23,689` lines)
+- **Binary Size**: `2,788,064` bytes
+- **Warnings / Symbols / Render**: `0` new warnings, `0` missing symbols, `--render` `exit=0` (22/22 PNGs)
+
 ## Modules Remaining
-- (all 25 modules extracted; Phase N+1 dead code & Phase N+2 docs remaining)
+- (none — all 25 modules M00–M24 extracted, dead code cleaned, docs updated)
 
 ## Failures
 - (none)
