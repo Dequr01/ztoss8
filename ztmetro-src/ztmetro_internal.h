@@ -1431,4 +1431,15 @@ void launch_tile(struct zt_server *server, int index);
 void lf_begin(struct zt_server *server, int kind, int index, float x, float y, float w, float h, uint32_t color, const char *icon, const char *label, struct zt_toplevel *live);
 #include "zt_switcher.h"
 
+
+/* cross-module prototypes needed by zt_windows */
+void animate_at(struct zt_server *server, float *value, float to, uint32_t duration, uint32_t at, bool linear);
+void animate_rev(struct zt_server *server, float *value, float to, uint32_t duration, uint32_t delay);
+void call_end_begin(struct zt_server *server, bool close_after);
+void lf_adopt(struct zt_server *server);
+void lf_end(struct zt_server *server);
+void prepare_loading(struct zt_server *server);
+void rot_freeze_end(struct zt_server *server, bool late);
+#include "zt_windows.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
