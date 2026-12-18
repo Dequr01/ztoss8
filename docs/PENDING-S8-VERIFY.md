@@ -19,3 +19,8 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - **What changed**: Extracted Action Center / Shade (`SHADE_*`, `NOTE_*`, `shade_*`, `note_draw`, `notes_layout`, `notes_build`, `draw_shade`) from `zt_status.c` into `zt_shade.c/.h`, and moved `SHADE_MS` out of `ztmetro_internal.h`. Exported `draw_signal`, `draw_wifi`, `draw_data_arrow`.
 - **Render command**: `ZTMETRO_SCALE=2 /tmp/ztmetro-src/ztmetro --render /tmp/s8-after`
 - **Screens affected**: `shade.png`, `status.png` (and on-device shade pull/dismiss, quick-action tilt, notification swipe-to-dismiss, landscape side-sheet shade).
+
+### 4. `zt_coverflow` (Phase 4)
+- **What changed**: Extracted `cf_stage_draw`, `cf_ramp`, `cf_local_quad`, `cf_edge`, `cf_band_quad`, `cf_draw`, `rail_draw`, `cf_divider_draw` from `zt_turn.c` into `zt_coverflow.c/.h`.
+- **Render command**: `ZTMETRO_SCALE=2 /tmp/ztmetro-src/ztmetro --render /tmp/s8-after`
+- **Screens affected**: All 22 baseline PNGs verified `AE=0`; landscape Cover-Flow, Icon Rail, and split divider require live landscape testing on S8 (`render_to_files()` does not render landscape Cover-Flow).
