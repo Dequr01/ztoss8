@@ -125,7 +125,6 @@ static float wp_g(float t, float b) {
 	return b == 1.0f ? t : (powf(b, t) - 1.0f) / (b - 1.0f);
 }
 static float wp_log(float t, float w) { return wp_g(t, 1.0f / w); }
-static float wp_exp(float t, float w) { return wp_g(t, w); }
 
 void animate(struct zt_server *server, float *value, float to, uint32_t duration,
 		uint32_t delay, bool linear) {
