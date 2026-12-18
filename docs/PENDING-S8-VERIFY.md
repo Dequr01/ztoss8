@@ -32,3 +32,4 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 ### 6. Token Consolidation (`zt_tokens.h`, Phase 6)
 - `zt_navbar.c`: replaced hardcoded font sizes `24`, `17` with `ZT_FONT_NAV_GLYPH`, `ZT_FONT_NAV_ZRN` (`nav.png` / on-device OSK glyph & ZRN label, `22/22` host PNGs `AE=0`).
 - `zt_wallpaper.c`: replaced progress bar track alpha `0.28` with `ZT_ALPHA_PROGRESS_TRACK` (`tile-*` live progress overlays, `22/22` host PNGs `AE=0`).
+- `zt_ctlpipe.c`: replaced volume show anim `140` (`ZT_ANIM_VOL_SHOW_MS`) and volume hide timer `4000` (`ZT_TIMER_VOL_HIDE_MS`); runtime volume pipe behavior (`22/22` host PNGs `AE=0`).

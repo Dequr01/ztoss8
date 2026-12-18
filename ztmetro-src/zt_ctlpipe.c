@@ -305,8 +305,8 @@ static void ctl_command(struct zt_server *server, char *line) {
 			if (server->media && server->media_playing && (!was || !played || new_track)) {
 				/* something started: the banner comes down to say what */
 				draw_volume(server);
-				animate(server, &server->volume_y, 0.0f, 140, 0, false);
-				wl_event_source_timer_update(server->volume_timer, 4000);
+				animate(server, &server->volume_y, 0.0f, ZT_ANIM_VOL_SHOW_MS, 0, false);
+				wl_event_source_timer_update(server->volume_timer, ZT_TIMER_VOL_HIDE_MS);
 			} else if (server->volume_y > -10.0f) {
 				draw_volume(server);
 				damage(server);
