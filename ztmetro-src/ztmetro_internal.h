@@ -1471,4 +1471,9 @@ void mat_rotate_x(float m[16], float degrees);
 
 #include "zt_renderer.h"
 
+
+/* cross-module prototypes needed by zt_frost */
+float smooth01(float x);
+#include "zt_frost.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
