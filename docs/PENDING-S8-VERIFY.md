@@ -14,3 +14,8 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - **What changed**: Extracted Metro/DotMatrix lockscreen, `draw_media_card`, `note_*`, and `lock()` from `zt_status.c` into `zt_lockscreen.c/.h`. Exported `status_row`, `draw_media_card`, `draw_ztos_logo`, `note_glyph`, `note_is_ztos`.
 - **Render command**: `ZTMETRO_SCALE=2 /tmp/ztmetro-src/ztmetro --render /tmp/s8-after`
 - **Screens affected**: `lock.png`, `shade.png` (and on-device lock wallpaper luminance ink, lock clock lift on notification arrival, lock media card, DotMatrix lockscreen).
+
+### 3. `zt_shade` (Phase 3)
+- **What changed**: Extracted Action Center / Shade (`SHADE_*`, `NOTE_*`, `shade_*`, `note_draw`, `notes_layout`, `notes_build`, `draw_shade`) from `zt_status.c` into `zt_shade.c/.h`, and moved `SHADE_MS` out of `ztmetro_internal.h`. Exported `draw_signal`, `draw_wifi`, `draw_data_arrow`.
+- **Render command**: `ZTMETRO_SCALE=2 /tmp/ztmetro-src/ztmetro --render /tmp/s8-after`
+- **Screens affected**: `shade.png`, `status.png` (and on-device shade pull/dismiss, quick-action tilt, notification swipe-to-dismiss, landscape side-sheet shade).

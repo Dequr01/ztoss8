@@ -135,7 +135,6 @@ extern int nav_h;
 /* The action centre comes down over everything but the nav bar. */
 #define SHADE_HANDLE	16	/* the bar along the bottom */
 #define SHADE_MAX_H	(shade_travel(server))	/* (how far it is pulled: shade_travel) */
-#define SHADE_MS	220	/* Lumia-snappy settling after the finger lets go */
 #define SCREEN_TIMEOUT_S 60	/* idle time before the screen sleeps, by default */
 #define TOP_PAD		14	/* Start: above the first row */
 #define MAX_UNITS	8	/* Start: the most small tiles a row can hold */
@@ -1422,6 +1421,7 @@ bool call_backdrop_on(struct zt_server *server);
 struct zt_toplevel *call_front(struct zt_server *server);
 uint32_t menu_ms(struct zt_server *server, uint32_t ms);
 #include "zt_status.h"
+#include "zt_shade.h"
 #include "zt_lockscreen.h"
 #include "zt_navbar.h"
 
