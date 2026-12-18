@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 3 (Extracting M06 `zt_osk`)
-- **Last Good Commit**: pending M05 commit (`1e4367a` was M04)
+- **Current Phase**: Phase 3 (Extracting M07 `zt_passcode`)
+- **Last Good Commit**: pending M06 commit (`c20cf2c` was M05)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -20,9 +20,9 @@
 - M03 `zt_splash.c/.h` (560L extracted, `ztmetro.c` -> 21,412L, 0 new warnings, 22/22 PNGs)
 - M04 `zt_wallpaper.c/.h` (212L extracted, `ztmetro.c` -> 21,202L, 0 new warnings, 22/22 PNGs)
 - M05 `zt_proximity.c/.h` (151L extracted + named `zt_bl_state`/`zt_ramp_state`, `ztmetro.c` -> 21,029L, 0 new warnings, 22/22 PNGs)
+- M06 `zt_osk.c/.h` (412L extracted + `struct zt_buffer` in `ztmetro_internal.h`, `ztmetro.c` -> 20,612L, 0 new warnings, 22/22 PNGs)
 
 ## Modules Remaining
-- M06 `zt_osk` (412L)
 - M07 `zt_passcode` (417L)
 - M08 `zt_retrofit` (501L)
 - M09 `zt_hyperscan` (604L)

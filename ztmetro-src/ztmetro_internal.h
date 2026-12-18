@@ -1268,4 +1268,14 @@ void screen_set(struct zt_server *server, bool on);
 void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancelled);
 #include "zt_proximity.h"
 
+struct zt_buffer {
+	cairo_surface_t *surface;
+	int pw, ph;	/* the part that is drawn on */
+	double t0;	/* made at (ftrace_clock): the frame trace's paint time */
+};
+
+void draw_icon(cairo_t *cr, const char *name, double cx, double cy, double s);
+
+#include "zt_osk.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
