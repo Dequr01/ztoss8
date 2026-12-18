@@ -1476,4 +1476,6 @@ void mat_rotate_x(float m[16], float degrees);
 float smooth01(float x);
 #include "zt_frost.h"
 
+#include "zt_turn.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
