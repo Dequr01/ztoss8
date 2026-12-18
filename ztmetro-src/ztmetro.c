@@ -332,7 +332,7 @@ static void server_new_output(struct wl_listener *listener, void *data) {
 	server->boot_skip_sensorhub = false;
 	server->boot_wait_started_ms = now_ms();
 	server->boot_check_timer = wl_event_loop_add_timer(server->loop, boot_check_sensorhub, server);
-	wl_event_source_timer_update(server->boot_check_timer, 100);
+	wl_event_source_timer_update(server->boot_check_timer, ZT_TIMER_BOOT_POLL_MS);
 	wlr_log(WLR_INFO, "boot: loaded in %u ms after the first frame", now_ms() - load_from);
 }
 
@@ -898,7 +898,7 @@ int main(int argc, char *argv[]) {
 	server.live_fd = -1;
 	live_watch_start(&server);
 	server.net_timer = wl_event_loop_add_timer(server.loop, net_tick, &server);
-	wl_event_source_timer_update(server.net_timer, 3000);
+	wl_event_source_timer_update(server.net_timer, ZT_TIMER_NET_BOOT_MS);
 	server.st_plug = 1.0f;
 	server.charging = on_charger();
 	server.toast_timer = wl_event_loop_add_timer(server.loop, toast_hide, &server);

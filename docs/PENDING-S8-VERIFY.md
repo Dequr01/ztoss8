@@ -39,3 +39,4 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - `zt_retrofit.c`: replaced unlock slide duration `200` (`ZT_ANIM_RETRO_LOCK_MS`) and DotMatrix unlock app turn-in `450` (`ZT_ANIM_RETRO_APP_MS`) (`22/22` host PNGs `AE=0`).
 - `zt_turn.c`: added `ZT_TIMER_RENDER_RETRY_MS` (`100`) to `zt_tokens.h`; replaced `100`, `400`, `100` timers with `ZT_TIMER_RENDER_RETRY_MS`, `ZT_TIMER_ROT_RETRY_MS`, `ZT_TIMER_ROT_POLL_MS` (`22/22` host PNGs `AE=0`).
 - `zt_windows.c`: replaced snap animations `1` (`ZT_ANIM_SNAP_MS`), slow-launch poll `1000` (`ZT_TIMER_LAUNCH_WAIT_MS`), and Waydroid rewake timer `2000` (`ZT_TIMER_WD_REWAKE_MS`) (`22/22` host PNGs `AE=0`).
+- `ztmetro.c`: replaced boot sensorhub poll `100` (`ZT_TIMER_BOOT_POLL_MS`) and startup net poll `3000` (`ZT_TIMER_NET_BOOT_MS`) (`22/22` host PNGs `AE=0`).
