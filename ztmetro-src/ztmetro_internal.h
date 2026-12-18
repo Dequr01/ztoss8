@@ -1422,6 +1422,7 @@ bool call_backdrop_on(struct zt_server *server);
 struct zt_toplevel *call_front(struct zt_server *server);
 uint32_t menu_ms(struct zt_server *server, uint32_t ms);
 #include "zt_status.h"
+#include "zt_navbar.h"
 
 
 /* cross-module prototypes needed by zt_switcher */

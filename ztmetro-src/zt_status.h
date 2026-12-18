@@ -47,8 +47,6 @@ int shade_later_fired(void *data);
 void shade_refresh(struct zt_server *server);
 void draw_shade(struct zt_server *server);
 void shade_set_open(struct zt_server *server, bool open);
-void load_logo(struct zt_server *server);
-void draw_nav(struct zt_server *server);
 void boot_logo_prepare(struct zt_server *server);
 void draw_splash(struct zt_server *server);
 

@@ -4,3 +4,8 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 
 ## Modules / Phases Pending S8 Verification
 *(Populated step-by-step as phases complete.)*
+
+### 1. `zt_navbar` (Phase 1)
+- **What changed**: Extracted `load_logo` and `draw_nav` from `zt_status.c` into `zt_navbar.c/.h`.
+- **Render command**: `ZTMETRO_SCALE=2 /tmp/ztmetro-src/ztmetro --render /tmp/s8-after`
+- **Screens affected**: `nav.png` (and on-device landscape rotated nav cells, DotMatrix nav bar, boot rising nav icons).
