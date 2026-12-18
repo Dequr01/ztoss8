@@ -63,6 +63,9 @@ struct state {
 	char sim[16];		/* ready, absent, pin, puk, error, ? */
 	char operator[48];
 	int bars;		/* 0..5, -1 unknown */
+	int csq;		/* raw AT+CSQ 0..31, -1 unknown */
+	int lac;		/* 3GPP LAC/TAC from CREG/CGREG/CEREG, -1 unknown */
+	int cell_id;		/* 3GPP Cell/Tower ID, -1 unknown */
 	int cs_reg, ps_reg, eps_reg;	/* 3GPP stat: 1 home, 5 roaming, 2 searching, 3 denied, 0 none */
 	int cs_act, ps_act, eps_act;	/* 3GPP access technology, -1 none */
 	bool airplane;
@@ -75,7 +78,7 @@ struct state {
 	char ipc[8];		/* "", alive, silent: does the CP answer IPC probes (debug only) */
 	bool data_held;		/* data_on, but the session is dropped while Wi-Fi is connected */
 };
-static struct state now = { "?", "", -1, 0, 0, 0, -1, -1, -1, false, false, false, "", -1 };
+static struct state now = { "?", "", -1, -1, -1, -1, 0, 0, 0, -1, -1, -1, false, false, false, "", -1 };
 static struct state written;
 static bool written_once;
 static char call_result[16];
@@ -151,7 +154,11 @@ static void publish(void)
 		 * registered: a registered radio is not in airplane mode) */
 		now.airplane && reg != 1 && reg != 5, now.data, now.data_on,
 		now.ip, now.wifi_bars, now.data_held);
-	fprintf(f, "ipc=%s\nipc_last_rx=%.0f\n", now.ipc[0] ? now.ipc : "?", ipc_last_rx);
+	int rssi_dbm = (now.csq >= 0 && now.csq <= 31) ? (-113 + 2 * now.csq) : 0;
+	fprintf(f, "ipc=%s\nipc_last_rx=%.0f\ncsq=%d\nrssi_dbm=%d\nlac=0x%X\ncell_id=0x%X\ncs_reg=%s\nps_reg=%s\neps_reg=%s\n",
+		now.ipc[0] ? now.ipc : "?", ipc_last_rx, now.csq, rssi_dbm,
+		now.lac >= 0 ? now.lac : 0, now.cell_id >= 0 ? now.cell_id : 0,
+		reg_name(now.cs_reg), reg_name(now.ps_reg), reg_name(now.eps_reg));
 	fclose(f);
 	chmod(STATUS ".new", 0644);
 	rename(STATUS ".new", STATUS);
@@ -247,6 +254,10 @@ static void parse_reg(const char *p, bool answer, int *reg, int *act)
 	if (n <= first)
 		return;
 	*reg = v[first];
+	if (n > first + 2 && (v[first] == 1 || v[first] == 5)) {
+		now.lac = v[first + 1];
+		now.cell_id = v[first + 2];
+	}
 	*act = n > first + 3 ? v[first + 3] : (*reg == 1 || *reg == 5) ? *act : -1;
 }
 
@@ -892,6 +903,7 @@ static void on_line(char *l)
 	} else if (!strncmp(l, "+CSQ:", 5)) {
 		int rssi = atoi(l + 5);
 		if (rssi >= 0 && rssi != 99) {
+			now.csq = rssi;
 			now.bars = csq_bars(rssi);
 		} else if (now.bars <= 0 && (now.eps_reg == 1 || now.eps_reg == 5 || now.cs_reg == 1 || now.cs_reg == 5)) {
 			now.bars = 3;
@@ -1299,7 +1311,7 @@ static bool ipc_send_ack(int main_cmd, int sub, int type, int aseq, const unsign
  * the IPv4 address, two name servers, more), and 0d10, its state (1 up,
  * 3 on its way). Context 1 is rmnet0.
  */
-#define DATA_CID	1
+#define DATA_CID	2
 /* The access point: /etc/ztoscorenetworking/apn, "key = value" lines (apn, user,
  * password, auth: none | pap | chap), as Settings > cellular + SIM writes
  * them. Without the file, the SIM's network's own from APNS_FILE (Android's
@@ -1386,8 +1398,8 @@ static void net_configure(void)
 	memcpy(attach + 159, apn_cfg.password, strlen(apn_cfg.password));
 	attach[191] = (unsigned char)apn_cfg.auth;
 	attach[192] = 2;
-	unsigned char networks = 0x0b, domain = 1;
-	fprintf(stderr, "ztoscorenetworkingd: network %s: attach APN %s, LTE/WCDMA/GSM, calls and data\n",
+	unsigned char networks = 0x0b, domain = 1;	/* 0x03 = GSM|WCDMA (CS voice + 3G/2G data) */
+	fprintf(stderr, "ztoscorenetworkingd: network %s: attach APN %s, WCDMA/GSM (0x03), calls and data\n",
 		sim_mccmnc, apn_cfg.apn[0] ? apn_cfg.apn : "(none)");
 	ipc_send(0x0d, 0x14, 3, attach, sizeof(attach));
 	ipc_send(0x08, 0x0a, 3, &networks, 1);
@@ -1910,7 +1922,7 @@ static void ipc_message(int main_cmd, int sub, int type, int mseq, const unsigne
 		hutch_waiting = false;	/* the network mask was taken */
 	} else if (main_cmd == 0x80 && sub == 0x01 && len >= 5 && data[0] == 0x0d) {
 		int result = data[3] | data[4] << 8;
-		if (result != 0x8000) {
+		if (result != 0x8000 && !(data[1] == 0x01 && result == 0x8003)) {
 			fprintf(stderr, "ztoscorenetworkingd: data: 0d%02x refused (0x%04x)\n", data[1], result);
 		} else if (data[1] == 0x01 && data_want() && !ctx_up) {
 			data_bring_up();
