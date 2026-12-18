@@ -21,4 +21,4 @@ Items from `ztmetro-src/HUMAN-TEST.md` and `docs/PENDING-S8-VERIFY.md` that cann
 - [ ] Typing in a real Wayland app via `zt_osk` (`text-input-v3` cursor tracking & dismissal).
 - [ ] DotMatrix (`ztRetrofit`) visual appearance across home, lock, status, and nav.
 - [ ] USB charger plug/unplug battery icon update (leaving `10-default-charge.conf` untouched).
-- [ ] Approve/reject any default-OFF feature flags added on `feature/smooth-base` before merging to `main`.
+- [ ] Review `feature/smooth-base` before merging to `main` (all 3 Phase 4 behavior/visible flags — `input_coalesce`, `instant_feedback`, `render_guard` — were reverted after failing A/B `p95` gates; only opt-in telemetry `perf_log` remains, default OFF).

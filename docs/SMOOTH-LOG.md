@@ -36,3 +36,21 @@
   - ON: `dropped=8`, `p50=2.86 ms`, `p95=8.33 ms` (+0.57 ms), `p99=22.25 ms` (+2.64 ms), `max=53.17 ms` (-64.57 ms), `in_p50=14.98 ms`, `in_p95=22.79 ms`, `td_p95=22.53 ms`, `tm_p95=23.11 ms`.
   - Root cause (run-1 top frames): `OFF` did row baking under `lock` (`seq=171: 117.74 ms`, `seq=172: 50.04 ms`); `ON` deferred it onto visible `start` frames (`seq=249..251: 48.85/29.96/49.64 ms`, `seq=256..257: 22.05/21.23 ms`).
 - **Decision**: Reverted. `max` halved, but `p95`, `p99`, and dropped frames regressed. (Consecutive fails: **3/3** — **Phase 4 stopped per stop rule**; proceeding directly to Phase 5.)
+
+## Phase 5 — Edge-Case Harness & Fix 1 (`93a0309`)
+- Initial S8 run: `TOTAL=13 PASS=5 FAIL=8` (0 crashes, 0 stuck states, 0 FD leaks; all 8 fails were `OVER4X` `68.54–139.68 ms`).
+- **Fix 1 (`93a0309`)**: `ztmetro.c:308` unconditionally set `server->locked = true;` ignoring `lock = off`. Fixed in `ztmetro.c`, `zt_splash.c`, `zt_render_frame.c` (host gate `22/22 PNGs AE=0`, `0` new warnings).
+- Fixed multi-arg `pkill -x` bug in `tests/edge/run_edge.sh` and `scripts/s8-bench.sh`, and waited 6.0 s for one-time `rot_prep` before `fd_before`.
+- **Final S8 run**: **`TOTAL=13 PASS=13 FAIL=0`** (`max` `5.56–18.50 ms`, `fd_delta` `0..2`, 0 crashes, 0 stuck states).
+
+## Phase 6 — App-Building Base
+- `templates/ztapp/` (`16510e9`): token-driven `main.c`, incremental `Makefile`, `README.md`. Native S8 build: `0` warnings; `--render` produced `home.png` (`75K`) + `about.png` (`56K`); `ZTAPP_PERF=1` logged `218.05 ms` / `4.66 ms`; `ZTAPP_TRACE` replayed `8` touch events.
+- `scripts/dev.sh` (`9426ab4`): 1-file `main.c` change cycle improved from `30.32s` (full core rebuild) to **`4.03s`** (`4035 ms`, target `< 10s`).
+- `core/zrn_widgets.h` (`5021897`) + `tests/widgets/test_widgets.c`: passed strict `-std=c11 -Wall -Wextra` in `ztbuild` and natively on S8 (`WIDGET TEST PASS`, `WIDGET REPLAY PASS`).
+- Caller migrations (`9b99e26` `zmc_media_controls_draw`, `3cd864f` `zmc_searchbox_draw`, `58aa01e` `zmc_app_badge_draw`): all 3 passed host container gate **`22/22 PNGs AE=0`, `0` new warnings**.
+- Docs: `docs/APP-GUIDE.md` (`2067bf1`), `ztmetro-src/AGENTS.md` parallel-agent rules (`c039fa3`).
+
+## Final Deploy & Benchmark (`feature/smooth-base`, live PID `627084`)
+- Atomic install `/tmp/s8-split2/ztmetro` -> `/usr/local/bin/ztmetro` (`/usr/local/bin/ztmetro.pre-smooth` untouched), `greetd` active, `ztmetro.ctl` responding.
+- **Final 3-run full bench (isolated Mali-GLES2)**: `frames=696`, `dropped=4.00` (was `5.00`), `p50=2.64 ms` (was `2.61`), `p95=4.71 ms` (was `6.72`, **−2.01 ms**), `p99=8.90 ms` (was `11.92`, **−3.02 ms**), `max=73.72 ms` (was `95.11`, **−21.39 ms**), `in_p50=14.97 ms`, `in_p95=20.79 ms` (was `23.08`, **−2.29 ms**), `td_p95=22.24 ms`, `tm_p95=20.22 ms` (was `22.97`, **−2.75 ms**).
+- **Launches (cold / warm median)**: `ztfiles` `540.13 / 550.51 ms` (overall `545.51`, was `544.35`); `ztpower` `603.00 / unknown` (overall `603.00`, was `604.18`); `ztsettings` `660.45 / 620.99 ms` (overall `636.56`, was `648.88`).
