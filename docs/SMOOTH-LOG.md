@@ -28,3 +28,11 @@
   - OFF: `dropped=6`, `p50=2.90 ms`, `p95=7.55 ms`, `p99=19.24 ms`, `max=122.01 ms`, `in_p95=22.31 ms`, `td_p95=20.92 ms`, `tm_p95=22.93 ms`.
   - ON: `dropped=7`, `p50=2.90 ms`, `p95=7.75 ms` (+0.20 ms), `p99=23.60 ms` (+4.36 ms), `max=121.42 ms`, `in_p95=22.89 ms`, `td_p95=18.58 ms` (-2.34 ms), `tm_p95=22.89 ms`.
 - **Decision**: Reverted. Touch-down latency improved `-2.34 ms`, but starting tilt animation on scroll-start touches regressed frame `p95`/`p99` and dropped frames (`6 -> 7`). (Consecutive fails: 2/3.)
+
+## Phase 4 — Candidate 3: `render_guard` (**REVERTED**)
+- **Hypothesis**: Skipping `list_prepare()` while occluded (`locked`, `shade_open`, or fullscreen app), capping `ahead=1`, and reusing cached frost blur during `shell_in_motion` / `ROT_TURN` cuts `p95` frame time and eliminates `seq=171..177` spikes.
+- **Result (5× OFF vs 5× ON, S8 Mali-GLES2 `gesture`)**:
+  - OFF: `dropped=5`, `p50=2.88 ms`, `p95=7.76 ms`, `p99=19.61 ms`, `max=117.74 ms`, `in_p50=15.81 ms`, `in_p95=22.95 ms`, `td_p95=19.74 ms`, `tm_p95=23.01 ms`.
+  - ON: `dropped=8`, `p50=2.86 ms`, `p95=8.33 ms` (+0.57 ms), `p99=22.25 ms` (+2.64 ms), `max=53.17 ms` (-64.57 ms), `in_p50=14.98 ms`, `in_p95=22.79 ms`, `td_p95=22.53 ms`, `tm_p95=23.11 ms`.
+  - Root cause (run-1 top frames): `OFF` did row baking under `lock` (`seq=171: 117.74 ms`, `seq=172: 50.04 ms`); `ON` deferred it onto visible `start` frames (`seq=249..251: 48.85/29.96/49.64 ms`, `seq=256..257: 22.05/21.23 ms`).
+- **Decision**: Reverted. `max` halved, but `p95`, `p99`, and dropped frames regressed. (Consecutive fails: **3/3** — **Phase 4 stopped per stop rule**; proceeding directly to Phase 5.)
