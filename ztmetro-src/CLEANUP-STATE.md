@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 1 complete -> Phase 2 (SPLIT-PLAN)
-- **Last Good Commit**: `f71e338` (Phase 0 baseline)
+- **Current Phase**: Phase 2 complete -> Ready for Phase 3 (Module extractions M00..M24)
+- **Last Good Commit**: pending Phase 2 commit (`5f39f40` was Phase 1)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -17,7 +17,31 @@
 - (none yet)
 
 ## Modules Remaining
-- To be populated in Phase 2 (`SPLIT-PLAN.md`)
+- M00 `ztmetro_internal.h` + `ztmetro_state.c` (1,354L)
+- M01 `zt_viewframe` (332L)
+- M02 `zt_haptics` (119L)
+- M03 `zt_splash` (560L)
+- M04 `zt_wallpaper` (212L)
+- M05 `zt_proximity` (151L)
+- M06 `zt_osk` (412L)
+- M07 `zt_passcode` (417L)
+- M08 `zt_retrofit` (501L)
+- M09 `zt_hyperscan` (604L)
+- M10 `zt_config` (1,156L)
+- M11 `zt_tiles` (1,101L)
+- M12 `zt_applist` (1,012L)
+- M13 `zt_notifications` (738L)
+- M14 `zt_status` (2,230L)
+- M15 `zt_switcher` (1,263L)
+- M16 `zt_windows` (1,206L)
+- M17 `zt_rearrange` (453L)
+- M18 `zt_input` (1,917L)
+- M19 `zt_ctlpipe` (654L)
+- M20 `zt_cairo` (879L)
+- M21 `zt_renderer` (1,319L)
+- M22 `zt_frost` (979L)
+- M23 `zt_turn` (1,900L)
+- M24 `zt_render_frame` (1,306L)
 
 ## Failures
 - (none)
