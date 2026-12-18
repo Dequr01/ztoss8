@@ -305,7 +305,7 @@ static void server_new_output(struct wl_listener *listener, void *data) {
 	draw_nav(server);
 
 	/* Lockscreen starts above the screen, off the top */
-	server->locked = true;
+	server->locked = server->lock_enabled;
 	server->switcher = false;
 	server->switch_t = 0.0f;
 	server->lock_y = (float)-server->height;
