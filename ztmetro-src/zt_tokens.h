@@ -168,7 +168,6 @@
 #define ZT_RGB_AUTH_HINT_LIGHT		.4, .4, .4
 #define ZT_RGB_AUTH_HINT_DARK		.8, .8, .8
 
-#define ZT_ALPHA_SCRIM			0.55
 #define ZT_ALPHA_CAMERA_LENS		0.55
 #define ZT_ALPHA_TILE_DIM		0.58
 #define ZT_ALPHA_PROGRESS_TRACK		0.28

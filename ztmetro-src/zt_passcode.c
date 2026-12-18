@@ -139,7 +139,7 @@ void pc_pad_open(struct zt_server *server) {
 	 * round the pad, never what is under the lock; the clock and the
 	 * notification row go while the pad is up */
 	server->pc_slide = 0.0f;
-	animate(server, &server->lock_y, 0.0f, 220, 0, false);
+	animate(server, &server->lock_y, 0.0f, ZT_ANIM_PC_LOCK_MS, 0, false);
 	animate_wplog(server, &server->pc_slide, 1.0f, ZT_ANIM_PC_SLIDE_MS, 0, 5.0f);
 	draw_pc(server);
 	pc_status_refresh(server);	/* (a wait set meanwhile shows) */
@@ -152,7 +152,7 @@ void pc_pad_close(struct zt_server *server) {
 	explicit_bzero(server->pc_typed, sizeof(server->pc_typed));
 	pc_drop(server, true);
 	server->pc_checking = false;
-	animate(server, &server->lock_y, 0.0f, 220, 0, false);
+	animate(server, &server->lock_y, 0.0f, ZT_ANIM_PC_LOCK_MS, 0, false);
 	damage(server);
 }
 
