@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 0 complete -> Phase 1 (MAP)
-- **Last Good Commit**: pending Phase 0 commit
+- **Current Phase**: Phase 1 complete -> Phase 2 (SPLIT-PLAN)
+- **Last Good Commit**: `f71e338` (Phase 0 baseline)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
