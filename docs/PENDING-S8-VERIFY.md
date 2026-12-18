@@ -42,3 +42,4 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - `ztmetro.c`: replaced boot sensorhub poll `100` (`ZT_TIMER_BOOT_POLL_MS`) and startup net poll `3000` (`ZT_TIMER_NET_BOOT_MS`) (`22/22` host PNGs `AE=0`).
 - `zt_cairo.c`: added `ZT_ALPHA_CAMERA_LENS` (`0.55`) to `zt_tokens.h`; replaced loading/compiling font `20` (`ZT_FONT_LOADING`) and camera icon lens alpha `0.55` (`ZT_ALPHA_CAMERA_LENS`) (`22/22` host PNGs `AE=0`).
 - `zt_tiles.c`: replaced tile label/count fonts (`13`, `16`, `22`), back scrim alpha `0.58` (`ZT_ALPHA_TILE_DIM`), and flip anims (`500`, `520`) (`tile-*`, `22/22` host PNGs `AE=0`).
+- `zt_switcher.c`: added `ZT_LUM_DIVIDER_GRIP_DARK` (`0.85`); replaced `1` snap (`ZT_ANIM_SNAP_MS`), card title `15` (`ZT_FONT_SWITCHER_TITLE`), switcher snap `180` (`ZT_ANIM_SWITCH_SNAP_MS`), Waydroid timer/toast (`5100`, `300`), and divider colors (`22/22` host PNGs `AE=0`).

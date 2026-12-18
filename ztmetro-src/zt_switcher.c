@@ -6,7 +6,7 @@
 /* Put a value where it should be now, whatever was moving it. */
 void snap(struct zt_server *server, float *value, float to) {
 	*value = to;
-	animate(server, value, to, 1, 0, true);
+	animate(server, value, to, ZT_ANIM_SNAP_MS, 0, true);
 }
 
 void switcher_close(struct zt_server *server) {
@@ -80,7 +80,7 @@ void switcher_open(struct zt_server *server) {
 				}
 			}
 		}
-		draw_text(cr, label, FONT_SEMILIGHT, 15, 0, 0, w, 24, false);
+		draw_text(cr, label, FONT_SEMILIGHT, ZT_FONT_SWITCHER_TITLE, 0, 0, w, 24, false);
 		zt_buffer_show(server, &server->card_title[i], buffer, cr, w, 24);
 	}
 	server->switcher = true;
@@ -129,7 +129,7 @@ void switcher_forget(struct zt_server *server, struct zt_toplevel *toplevel) {
 		float last = server->n_cards > 0 ? (float)(server->n_cards - 1) : 0.0f;
 		if (server->switch_x > last) {
 			server->switch_moving = false;
-		animate(server, &server->switch_x, last, 180, 0, false);
+		animate(server, &server->switch_x, last, ZT_ANIM_SWITCH_SNAP_MS, 0, false);
 		}
 		if (server->n_cards == 0 && server->switcher) {
 			server->switcher = false;
@@ -650,7 +650,7 @@ static void wd_start(struct zt_server *server, const char *why) {
 		g_wd_check_timer = wl_event_loop_add_timer(server->loop, wd_grace_over, server);
 	}
 	if (g_wd_check_timer) {
-		wl_event_source_timer_update(g_wd_check_timer, 5100);	/* (no unit came: failed) */
+		wl_event_source_timer_update(g_wd_check_timer, ZT_TIMER_WD_SETTLE_MS);	/* (no unit came: failed) */
 	}
 	wlr_log(WLR_INFO, "waydroid: starting in the background (%s)", why);
 	wd_eval(server);
@@ -696,7 +696,7 @@ void wd_after_boot(struct zt_server *server) {
 static void wd_toast(struct zt_server *server, const char *text) {
 	snprintf(g_sys_toast, sizeof(g_sys_toast), "%s", text);
 	draw_toast(server);
-	animate(server, &server->toast_y, 1.0f, 300, 0, false);
+	animate(server, &server->toast_y, 1.0f, ZT_ANIM_WD_TOAST_MS, 0, false);
 	wl_event_source_timer_update(server->toast_timer, TOAST_MS);
 	damage(server);
 }
@@ -989,17 +989,18 @@ void cf_divider_bake(struct zt_server *server) {
 	cairo_t *cr;
 	struct zt_buffer *buffer = zt_buffer_create(server, w, h, &cr);
 	if (theme) {
-		cairo_set_source_rgb(cr, 0.36, 0.36, 0.36);
+		cairo_set_source_rgb(cr, ZT_RGB_DIVIDER_LIGHT);
 		cairo_paint(cr);
 	} else {
 		cairo_set_source_rgb(cr, 0, 0, 0);
 		cairo_paint(cr);
-		cairo_set_source_rgb(cr, 0.24, 0.24, 0.24);
+		cairo_set_source_rgb(cr, ZT_RGB_DIVIDER_DARK);
 		cairo_rectangle(cr, 0, 0, 1, h);
 		cairo_rectangle(cr, w - 1, 0, 1, h);
 		cairo_fill(cr);
 	}
-	cairo_set_source_rgb(cr, theme ? 1.0 : 0.85, theme ? 1.0 : 0.85, theme ? 1.0 : 0.85);
+	cairo_set_source_rgb(cr, theme ? 1.0 : ZT_LUM_DIVIDER_GRIP_DARK,
+		theme ? 1.0 : ZT_LUM_DIVIDER_GRIP_DARK, theme ? 1.0 : ZT_LUM_DIVIDER_GRIP_DARK);
 	for (int k = -1; k <= 1; k++) {
 		cairo_arc(cr, w / 2, h / 2 + k * 7.0, 1.6, 0, 2 * M_PI);
 		cairo_fill(cr);
