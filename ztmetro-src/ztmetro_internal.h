@@ -1458,4 +1458,15 @@ int rot_target(struct zt_server *server);
 void app_ready(struct zt_server *server, struct zt_toplevel *toplevel);
 #include "zt_ctlpipe.h"
 
+
+/* cross-module globals needed by zt_cairo */
+extern double frame_px, frame_upload_bytes, anim_px, anim_upload_bytes;
+extern unsigned frame_quads, frame_uploads, anim_quads, anim_uploads;
+extern unsigned layer_gen;
+
+/* cross-module prototypes needed by zt_cairo */
+void mat_identity(float m[16]);
+void mat_rotate_x(float m[16], float degrees);
+#include "zt_cairo.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
