@@ -1219,4 +1219,12 @@ struct zt_buffer *zt_buffer_create(struct zt_server *server, double w, double h,
 void zt_buffer_show(struct zt_server *server, struct zt_layer *layer, struct zt_buffer *buffer, cairo_t *cr, double w, double h);
 #include "zt_splash.h"
 
+
+/* cross-module globals needed by zt_wallpaper */
+extern const char *g_dump_dir, *g_dump_name;
+
+/* cross-module prototypes needed by zt_wallpaper */
+void quad(struct zt_server *server, GLenum target, GLuint tex, const float model[16], float alpha, bool swap_rb, bool opaque, float u_max, float v_max);
+#include "zt_wallpaper.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
