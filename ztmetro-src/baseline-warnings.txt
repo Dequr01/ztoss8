@@ -1,0 +1,61 @@
+ztmetro.c: In function 'status_row':
+ztmetro.c:7773:16: warning: unused variable 'nub_h' [-Wunused-variable]
+ 7773 |         double nub_h = round(cell * 0.38);
+      |                ^~~~~
+ztmetro.c: At top level:
+ztmetro.c:14716:1: warning: '/*' within comment [-Wcomment]
+14716 | /* ztOS Python SDK Dialog style: panel background #1f1f1f, margins (24, 40, 24, 20),
+ztmetro.c:1811:14: warning: 'wp_exp' defined but not used [-Wunused-function]
+ 1811 | static float wp_exp(float t, float w) { return wp_g(t, w); }
+      |              ^~~~~~
+In file included from ztmetro.c:35:
+background-apps.h:99:13: warning: 'bg_set' defined but not used [-Wunused-function]
+   99 | static bool bg_set(const char *id, bool enabled) {
+      |             ^~~~~~
+background-apps.h:92:13: warning: 'bg_waydroid' defined but not used [-Wunused-function]
+   92 | static bool bg_waydroid(void) {
+      |             ^~~~~~~~~~~
+background-apps.h:91:12: warning: 'bg_count' defined but not used [-Wunused-function]
+   91 | static int bg_count(void) { return bg_n; }
+      |            ^~~~~~~~
+ztmetro.c: In function 'command_key.constprop':
+ztmetro.c:5704:38: warning: '%s' directive output may be truncated writing up to 159 bytes into a region of size 128 [-Wformat-truncation=]
+ 5704 |                 snprintf(out, size, "%s", pkg); /* the package is the app */
+      |                                      ^~   ~~~
+ztmetro.c:5704:17: note: 'snprintf' output between 1 and 160 bytes into a destination of size 128
+ 5704 |                 snprintf(out, size, "%s", pkg); /* the package is the app */
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ztmetro.c:5707:30: warning: '%s' directive output may be truncated writing up to 255 bytes into a region of size 128 [-Wformat-truncation=]
+ 5707 |         snprintf(out, size, "%s", base);
+      |                              ^~
+ztmetro.c:5707:9: note: 'snprintf' output between 1 and 256 bytes into a destination of size 128
+ 5707 |         snprintf(out, size, "%s", base);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ztmetro.c: In function 'net_tick.part.0':
+ztmetro.c:8733:63: warning: '%s' directive output may be truncated writing up to 255 bytes into a region of size 64 [-Wformat-truncation=]
+ 8733 |                                 snprintf(name, sizeof(name), "%s", entry->d_name);
+      |                                                               ^~
+ztmetro.c:8733:33: note: 'snprintf' output between 1 and 256 bytes into a destination of size 64
+ 8733 |                                 snprintf(name, sizeof(name), "%s", entry->d_name);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ztmetro.c:8706:94: warning: '%s' directive output may be truncated writing up to 149 bytes into a region of size 64 [-Wformat-truncation=]
+ 8706 |                 else if (strncmp(line, "connected=", 10) == 0) snprintf(name, sizeof(name), "%s", line + 10);
+      |                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~
+In function 'bt_state_read',
+    inlined from 'net_tick.part.0' at ztmetro.c:8764:6:
+ztmetro.c:8706:64: note: 'snprintf' output between 1 and 150 bytes into a destination of size 64
+ 8706 |                 else if (strncmp(line, "connected=", 10) == 0) snprintf(name, sizeof(name), "%s", line + 10);
+      |                                                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ztmetro.c: In function 'touch_end':
+ztmetro.c:14154:49: warning: '%s' directive output may be truncated writing up to 63 bytes into a region of size 48 [-Wformat-truncation=]
+14154 |                 snprintf(label, sizeof(label), "%s", it->name);
+      |                                                 ^~
+In function 'pin_item',
+    inlined from 'touch_end' at ztmetro.c:17498:6:
+ztmetro.c:14154:17: note: 'snprintf' output between 1 and 64 bytes into a destination of size 48
+14154 |                 snprintf(label, sizeof(label), "%s", it->name);
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+real	2m10.398s
+user	2m5.854s
+sys	0m0.887s
