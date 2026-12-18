@@ -50,7 +50,7 @@ ZTMETRO_LIBS = $(DM_WRAP_LDFLAGS) $(shell pkg-config --libs $(PKGS)) $(IAL_LIBS)
 ZTMETRO_SRCS = ztmetro.c ztmetro_state.c zt_viewframe.c zt_haptics.c zt_splash.c zt_wallpaper.c zt_proximity.c zt_osk.c zt_passcode.c zt_retrofit.c zt_hyperscan.c zt_config.c zt_tiles.c zt_applist.c zt_notifications.c zt_status.c zt_shade.c zt_lockscreen.c zt_navbar.c zt_switcher.c zt_windows.c zt_rearrange.c zt_input.c zt_ctlpipe.c zt_cairo.c zt_renderer.c zt_frost.c zt_turn.c zt_coverflow.c zt_render_frame.c
 ZTMETRO_OBJS = $(patsubst %.c,obj/ztmetro/%.o,$(ZTMETRO_SRCS))
 ZTMETRO_RETRO_OBJS = $(patsubst retro/%.c,obj/ztmetro/retro_%.o,$(RETRO) $(DM_WRAP))
-ZTMETRO_HDRS = ztmetro_internal.h core/zrn_shared_tokens.h $(wildcard zt_*.h) xdg-shell-protocol.h VERSION $(RETRO_DEPS)
+ZTMETRO_HDRS = ztmetro_internal.h core/zrn_shared_tokens.h zt_tokens.h $(wildcard zt_*.h) xdg-shell-protocol.h VERSION $(RETRO_DEPS)
 
 obj/ztmetro/%.o: %.c $(ZTMETRO_HDRS)
 	@mkdir -p $(dir $@)

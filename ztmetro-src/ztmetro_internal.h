@@ -32,6 +32,7 @@
 #define _GNU_SOURCE
 #include "core/zrnboard.h"
 #include "core/zrn_shared_tokens.h"
+#include "zt_tokens.h"
 #include "passcoded/passcode-proto.h"
 #ifdef HAVE_ZTOS_IAL
 #include <ztos-ial.h>
