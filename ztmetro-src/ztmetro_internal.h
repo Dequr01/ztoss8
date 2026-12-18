@@ -163,7 +163,6 @@ extern int nav_h;
 #define SEARCH_X	51	/* the search button's middle, from the left */
 #define SEARCH_BOX_H	40	/* the box typed into while searching the list */
 #define SEARCH_BOX_Y	(STATUS_H + 12)
-#define LIST_SPAN	110.0f	/* a row turns in and out as a tile this wide would */
 /* Scrolling with weight. Let go, a list coasts and loses its speed by e every
  * SCROLL_TAU_MS; past either end it follows the finger at a third of the
  * finger's speed and is drawn back by a spring that does not bounce. */
@@ -215,31 +214,17 @@ int torch_sysfs_level(void);
  * left, some 24 px of the Lumia's 508 on the left of the screen and 50 on the
  * right; and is gone. Rows from the bottom up 50 ms apart, the left of two
  * neighbours 50 ms after the right, the tapped tile alone at the end. */
-#define TILE_OUT_DEG	88.0f	/* edge-on as it ends: it is seen to swing out, not to fade (was 45) */
-#define TILE_OUT_DEPTH	0.09f	/* this share of the eye's distance closer */
-/* A leaving tile's life: 85 ms swung it out about twice as fast as a returning
- * one turns flat (88 deg ease-in, peak 2.1 deg/ms, against ~1.1 coming back),
- * and with the pivot on the view's left edge the right column flew off; the
- * owner felt launches faster than closes (2026-11-21). 180 ms brings the peak
- * to ~1.0 deg/ms. The return is now this launch backwards, one life for
- * both: `tilems out N` (or `in`). */
 extern float g_tile_out_ms;
 #define TILE_OUT_LIFE_MS	g_tile_out_ms
-#define TILE_OUT_SWEEP_L	0.047f	/* swept left, shares of the screen's width: */
-#define TILE_OUT_SWEEP_R	0.098f	/* at its left edge, and at its right */
 #define TILE_TAPPED_WAIT_MS	80.0f	/* the tapped tile on its own before it goes */
 #define TILE_TAPPED_LIFE_MS	(g_tile_out_ms * (55.0f / 85.0f))	/* and its own, quicker, exit (scaled with the others) */
-#define TILE_IN_DEG	69.8f	/* arriving: turned this far away at first */
-#define TILE_IN_DEPTH	0.182f	/* and this share of the eye's distance behind the screen */
 #define TILE_ROW_MS	50.0f	/* each row after the one below */
 #define TILE_LAST_LATE_MS 70.0f	/* the top left tile, the last one: this much after its turn */
 #define TILE_LEFT_MS	51.0f	/* the left of two neighbours after the right */
-#define TILE_SMALL_EARLY_MS	33.0f	/* a small tile sets off this much sooner */
 /* imperfection, per tile and per return: when it sets off, its speed, and
  * how far it swings past its place */
 #define TILE_JITTER_MS	6.0f
 #define TILE_JITTER_SPEED	0.05f
-#define TILE_JITTER_TRAVEL	0.15f
 /* Off a 30 fps recording of the phone: Start is gone eight or nine frames
  * after it starts to leave, each tile taking three or four of them, and the
  * screen is black for a few frames before what comes next. */
@@ -1366,7 +1351,6 @@ enum { ROT_IDLE, ROT_SNAP, ROT_FREEZE, ROT_TURN };
 enum { LF_TILE, LF_ITEM, LF_CARD, LF_ICON, LF_NONE };
 #define LAUNCH_SRC_PT		96.0f	/* with nothing tapped: the flip starts this big in the middle */
 #define ROT_FREEZE_MS	400
-#define ROT_INSTANT_MS	700
 
 
 /* cross-module prototypes needed by zt_applist */
