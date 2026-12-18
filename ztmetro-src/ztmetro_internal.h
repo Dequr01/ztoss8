@@ -1390,4 +1390,17 @@ enum { LF_TILE, LF_ITEM, LF_CARD, LF_ICON, LF_NONE };
 #define ROT_FREEZE_MS	400
 #define ROT_INSTANT_MS	700
 
+
+/* cross-module prototypes needed by zt_applist */
+bool animating(struct zt_server *server, float *value);
+void cf_mode_update(struct zt_server *server, bool snap_it);
+void cf_sweep(struct zt_server *server);
+double ftrace_clock(void);
+void ftrace_mark(struct zt_server *server, const char *what, double ms);
+double rail_max(struct zt_server *server);
+void tile_drag(struct zt_server *server, struct touch_point *p);
+void snap(struct zt_server *server, float *value, float to);
+
+#include "zt_applist.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
