@@ -47,3 +47,4 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - `zt_hyperscan.c`: replaced search/hit/group/more fonts, `ZT_MARGIN_HYPER` (`12`), open/close anims (`250`, `180`), and subtext/placeholder colors (`hyperscan`, `hyperscan-query`, `22/22` host PNGs `AE=0`).
 - `zt_splash.c`: replaced sensorhub fail screen padding/fonts/colors (`28.0`, `17.0`, `16.0`, red/grey), boot nav/unlock anims (`480`, `750`), and poll timer (`100`) (`sensorhub_fail.png`, `splash.png`, `22/22` host PNGs `AE=0`).
 - `zt_osk.c`: replaced keypop/emoji/letter/fn/trackpad fonts (`34`, `24`, `20`, `13`, `16`) and light/dark keyboard/trackpad colors (`keyboard.png`, `keyboard-terminal.png`, `keyboard-trackpad.png`, `22/22` host PNGs `AE=0`).
+- `zt_passcode.c`: replaced PIN pad fonts (`28`, `16`, `18`, `19`), lock/slide/shake anims (`220`, `240`, `300`), tick timer (`1000`), and panel/key/disabled colors/alphas (`22/22` host PNGs `AE=0`).
