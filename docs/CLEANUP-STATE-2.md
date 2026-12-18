@@ -1,8 +1,8 @@
 # ztmetro Second-Pass Split & Token Consolidation State
 
 - **Branch**: `cleanup/split-2`
-- **Current Phase**: PHASE 6 MODULE PASSES COMPLETE (`23/23` modules done; auditing tokens & writing `TOKEN-DRIFT.md`)
-- **Last Good Commit**: `647dfcd` (`zt_input`)
+- **Current Phase**: PHASE 7 COMPLETE (`cleanup/split-2` finished; pending on-device S8 verification only)
+- **Last Good Commit**: `674a02f` (`zt_status` margin fix; Phase 7 docs commit pending)
 
 ## Host Baseline (`ztbuild` Arch Linux x86_64)
 - **Build Command**: `make ztmetro` (in `/tmp/ztmetro-build` copy)
@@ -21,8 +21,8 @@
 - [x] Phase 5: Header prune (47 single-module items in 5 batches, 6 dead macros removed, unified `FONT_*`/`TILT_*` in `core/zrn_shared_tokens.h`; `ztmetro` + `settings/ztsettings` gates passed)
 
 ## Remaining Steps
-- [ ] Phase 6: Token consolidation (`zt_tokens.h` created; `23/23` modules done; remaining: unused-token audit + literal rescan + `TOKEN-DRIFT.md`)
-- [ ] Phase 7: Docs sync (`MAP.md`, `COMPONENTS.md`, `AGENTS.md`, `PENDING-S8-VERIFY.md`)
+- [x] Phase 6: Token consolidation (`zt_tokens.h`: `162` tokens, `271` usages across `23` module commits, `0` unused, `docs/TOKEN-DRIFT.md`)
+- [x] Phase 7: Docs sync (`MAP.md`, `COMPONENTS.md`, `AGENTS.md`, `PENDING-S8-VERIFY.md`)
 
 ## Failures / Skipped
 - None

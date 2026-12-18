@@ -53,3 +53,44 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - `zt_shade.c`: replaced quick-tile & notification fonts (`7.6`, `17`, `22`, `14.5`, `13.5`, `10`, `21`), dark/light colors & missing alpha, `ZT_MARGIN_SHADE` (`14`), and refresh/late timers (`500`, `1200`) (`shade.png`, `22/22` host PNGs `AE=0`).
 - `zt_input.c`: renamed `ZT_ANIM_SHADE_{TILT,PRESS}_MS` to `ZT_ANIM_TILE_{TILT,PRESS}_MS`; replaced tilt/press (`75`, `90`), coverflow/drop/lock/note anims (`160`, `180`, `220`, `260`, `320`), and boot/vol/shade timers (`100`, `400`, `1200`, `4000`) (`22/22` host PNGs `AE=0`).
 - `zt_notifications.c`: added `ZT_TIMER_VOL_HIDE_SHORT_MS` (`2000`) and `ZT_RGB_AUTH_*` colors to `zt_tokens.h`; replaced volume/toast/dialog/auth fonts, anims (`140`, `170`, `180`, `199`, `260`, `300`), timers (`90`, `120`, `250`, `1000`, `2000`, `4000`), margins (`16`, `24.0`), and panel/auth colors (`22/22` host PNGs `AE=0`).
+- `zt_status.c` (margin follow-up): replaced remaining `14` margin in `status_row()` (`L660`) with `ZT_MARGIN_STATUS` (`22/22` host PNGs `AE=0`).
+
+## Ordered S8 Verification Checklist
+
+> Run Steps 1–2 on `main` **before** checking out `cleanup/split-2` so the S8 baseline gallery comes from the unsplit code.
+
+1. **Render S8 baseline from `main`**:
+   ```bash
+   git checkout main
+   cd ztmetro-src
+   make clean && make -j$(nproc) ztmetro
+   mkdir -p ../docs/gallery/s8-baseline
+   # Optional: test with a clean temporary HOME carrying nav_bar=on & sample tiles to capture nav.png + tile-0..7.png
+   ZTMETRO_SCALE=2 ./ztmetro --render ../docs/gallery/s8-baseline
+   nm -g --defined-only ztmetro | awk '{print $3}' | sort -u > /tmp/s8-baseline-syms.txt
+   ```
+2. **Build & render `cleanup/split-2` on S8**:
+   ```bash
+   git checkout cleanup/split-2
+   cd ztmetro-src
+   make clean && make -j$(nproc) ztmetro settings/ztsettings
+   mkdir -p ../docs/gallery/s8-after
+   ZTMETRO_SCALE=2 ./ztmetro --render ../docs/gallery/s8-after
+   ```
+3. **Compare S8 pixel output (`0` differing pixels required)**:
+   ```bash
+   cd ../docs/gallery
+   for f in s8-baseline/*.png; do
+     b=$(basename "$f")
+     echo -n "$b: "
+     compare -metric AE "$f" "s8-after/$b" null: 2>&1 || true
+     echo ""
+   done
+   ```
+   *(If clock HH:MM or live uptime differs between runs on `lock.png`/`status.png`/`shade.png`, run with fixed `TZ=UTC` and `LD_PRELOAD` or mask the clock box when comparing.)*
+4. **Live S8 hardware & orientation checks** (not covered by `--render`):
+   - Landscape orientation rotation (`rot_step`), Cover-Flow (`cf_draw`), Icon Rail (`rail_draw`), split divider (`cf_divider_draw`), landscape Action Center side sheet (`shade_sheet_draw`).
+   - Action Center pull/dismiss, quick-tile magnetic tilt, notification expand/swipe-to-dismiss.
+   - Lockscreen wallpaper luminance ink, passcode pad IPC (`zrn-passcoded`), media transport card, proximity blanking.
+   - Hardware keyboard / volume keys repeat, `ztos-ial` hardware integration (`-DHAVE_ZTOS_IAL`).
+   - DotMatrix (`ztRetrofit`) home/lock/status/nav rendering (`g_style`) and companion `ztsettings` launch.
