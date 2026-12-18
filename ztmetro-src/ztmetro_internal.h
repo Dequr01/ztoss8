@@ -1198,4 +1198,6 @@ uint32_t now_ms(void);
 
 #include "zt_viewframe.h"
 
+#include "zt_haptics.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
