@@ -3,6 +3,10 @@
 
 #define BL_AUTO_SPEED	12.0	/* L* a second, for the light sensor */
 #define TILE_ROWS (MAX_TILES * 2)
+#define DEFAULT_KEY_HEIGHT 56
+#define MAX_UNITS	8	/* Start: the most small tiles a row can hold */
+
+extern const int *g_style;
 
 void config_keep_text(const char *key, const char *value);
 void config_keep(const char *key, int value);

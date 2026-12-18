@@ -129,14 +129,12 @@
 #define NAV_BAR_H	40
 extern int nav_h;
 #define NAV_H		nav_h
-#define DEFAULT_KEY_HEIGHT 56
 #define KEY_GAP		3	/* between keys: the gap is the border */
 /* The action centre comes down over everything but the nav bar. */
 #define SHADE_HANDLE	16	/* the bar along the bottom */
 #define SHADE_MAX_H	(shade_travel(server))	/* (how far it is pulled: shade_travel) */
 #define SCREEN_TIMEOUT_S 60	/* idle time before the screen sleeps, by default */
 #define TOP_PAD		14	/* Start: above the first row */
-#define MAX_UNITS	8	/* Start: the most small tiles a row can hold */
 #define SLOP		8	/* movement that turns a tap into a drag */
 #define LONG_PRESS_MS	450
 /* A tile or row leans in only once the finger has stayed put this long: shown
@@ -146,7 +144,6 @@ extern int nav_h;
 #define PEEK_HOLD_MS	320	/* how long a finger rests on it first */
 #define MAX_TILES	64
 #define BOARD_MARGIN	16
-#define MAX_ITEMS	640	/* the app list: every application, and the letters between */
 #define MAX_GLYPHS	640
 #define MAX_STARTED	48
 #define GLYPH_PX	192	/* a glyph made by ztapps, pixels each way */
@@ -157,20 +154,13 @@ extern int nav_h;
 #define LIST_ICON	45
 #define LIST_ROW_H	55
 #define LIST_LEFT	80
-#define LIST_TOP	17
 #define ROUND		31	/* the round buttons: search on the list, the arrow on Start */
 #define SEARCH_X	51	/* the search button's middle, from the left */
 #define SEARCH_BOX_H	40	/* the box typed into while searching the list */
-#define SEARCH_BOX_Y	(STATUS_H + 12)
 /* Scrolling with weight. Let go, a list coasts and loses its speed by e every
  * SCROLL_TAU_MS; past either end it follows the finger at a third of the
  * finger's speed and is drawn back by a spring that does not bounce. */
 #define SCROLL_TAU_MS	380.0f
-#define SCROLL_RESIST	0.35
-#define SCROLL_EDGE_V	1.4f	/* the most it may carry past an end */
-#define SPRING_W	0.016f	/* per ms: back in place in about a quarter of a second */
-#define PAGE_MS		300	/* Start and the app list changing places */
-#define EDIT_MS		180
 #define BADGE		32	/* the round buttons on a tile being edited */
 #define MENU_H		62
 #define MAX_TOUCH	10
@@ -392,7 +382,6 @@ struct zt_pointer_device {
 
 enum shell_style { STYLE_METRO, STYLE_DOTMATRIX };
 enum shell_theme { THEME_DARK, THEME_LIGHT };	/* Metro's light/dark (SDK Z_THEME_*); DotMatrix ignores it */
-extern const int *g_style;
 extern const int *g_palette;
 bool dots(void);
 
