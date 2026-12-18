@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 3 (Extracting M13 `zt_notifications`)
-- **Last Good Commit**: pending M12 commit (`eb444a4` was M11)
+- **Current Phase**: Phase 3 (Extracting M14 `zt_status`)
+- **Last Good Commit**: pending M13 commit (`99f46e2` was M12)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -27,9 +27,9 @@
 - M10 `zt_config.c/.h` (1,128L extracted, `ztmetro.c` -> 17,931L, 0 new warnings, 22/22 PNGs)
 - M11 `zt_tiles.c/.h` (1,101L extracted + `ROT_*`/`LF_*` in `ztmetro_internal.h`, `ztmetro.c` -> 16,830L, 0 new warnings, 22/22 PNGs)
 - M12 `zt_applist.c/.h` (1,012L extracted, `ztmetro.c` -> 15,822L, 0 new warnings, 22/22 PNGs)
+- M13 `zt_notifications.c/.h` (738L extracted + `auth/prompt.c` linkage, `ztmetro.c` -> 15,084L, 0 new warnings, 22/22 PNGs)
 
 ## Modules Remaining
-- M13 `zt_notifications` (738L)
 - M14 `zt_status` (2,230L)
 - M15 `zt_switcher` (1,263L)
 - M16 `zt_windows` (1,206L)

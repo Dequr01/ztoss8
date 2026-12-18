@@ -1403,4 +1403,15 @@ void snap(struct zt_server *server, float *value, float to);
 
 #include "zt_applist.h"
 
+
+/* cross-module prototypes needed by zt_notifications */
+void draw_shade(struct zt_server *server);
+void lock(struct zt_server *server);
+void lock_notes_changed(struct zt_server *server);
+void note_remove(struct zt_server *server, int i);
+void pin_file_pages(void);
+void shade_set_open(struct zt_server *server, bool open);
+void tile_unpin(struct zt_server *server, int index);
+#include "zt_notifications.h"
+
 #endif /* ZTMETRO_INTERNAL_H */

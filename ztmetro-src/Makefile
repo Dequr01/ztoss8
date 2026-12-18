@@ -47,7 +47,7 @@ VERSION_FLAGS = -DZTMETRO_VERSION='"$(ZTMETRO_VERSION)"' -DZTMETRO_COMMIT='"$(ZT
 
 ZTMETRO_CFLAGS = $(CFLAGS) $(WARN) -DWLR_USE_UNSTABLE -I. $(VERSION_FLAGS) $(shell pkg-config --cflags $(PKGS)) $(IAL_FLAGS)
 ZTMETRO_LIBS = $(DM_WRAP_LDFLAGS) $(shell pkg-config --libs $(PKGS)) $(IAL_LIBS) -lm -lpthread
-ZTMETRO_SRCS = ztmetro.c ztmetro_state.c zt_viewframe.c zt_haptics.c zt_splash.c zt_wallpaper.c zt_proximity.c zt_osk.c zt_passcode.c zt_retrofit.c zt_hyperscan.c zt_config.c zt_tiles.c zt_applist.c
+ZTMETRO_SRCS = ztmetro.c ztmetro_state.c zt_viewframe.c zt_haptics.c zt_splash.c zt_wallpaper.c zt_proximity.c zt_osk.c zt_passcode.c zt_retrofit.c zt_hyperscan.c zt_config.c zt_tiles.c zt_applist.c zt_notifications.c
 ZTMETRO_OBJS = $(patsubst %.c,obj/ztmetro/%.o,$(ZTMETRO_SRCS))
 ZTMETRO_RETRO_OBJS = $(patsubst retro/%.c,obj/ztmetro/retro_%.o,$(RETRO) $(DM_WRAP))
 ZTMETRO_HDRS = ztmetro_internal.h $(wildcard zt_*.h) xdg-shell-protocol.h VERSION $(RETRO_DEPS)
@@ -60,7 +60,8 @@ obj/ztmetro/retro_%.o: retro/%.c $(RETRO_DEPS) VERSION
 	@mkdir -p $(dir $@)
 	$(CC) $(ZTMETRO_CFLAGS) -c -o $@ $<
 
-ztmetro: $(ZTMETRO_OBJS) $(ZTMETRO_RETRO_OBJS) auth/prompt.c
+obj/ztmetro/zt_notifications.o: auth/prompt.c
+ztmetro: $(ZTMETRO_OBJS) $(ZTMETRO_RETRO_OBJS)
 	$(CC) -o $@ $(ZTMETRO_OBJS) $(ZTMETRO_RETRO_OBJS) $(ZTMETRO_LIBS)
 
 # the DotMatrix screens rendered offscreen to PNG files, to check them without a phone
