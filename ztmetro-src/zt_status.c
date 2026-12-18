@@ -657,7 +657,7 @@ void status_row(struct zt_server *server, cairo_t *cr, bool details, bool live, 
 			strcmp(server->cell_sim, "ready") != 0 ? "No SIM" :
 			server->cell_operator[0] ? server->cell_operator :
 			strcmp(server->cell_reg, "searching") == 0 ? "Searching..." : "No service";
-		draw_text(cr, sim, FONT_REGULAR, size, 14, y, 0, 0, false);
+		draw_text(cr, sim, FONT_REGULAR, size, ZT_MARGIN_STATUS, y, 0, 0, false);
 	}
 }
 
