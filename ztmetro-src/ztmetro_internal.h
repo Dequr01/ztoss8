@@ -1370,4 +1370,6 @@ void auth_input(struct zt_server *server, uint32_t keycode, const char *text);
 void auth_submit(struct zt_server *server);
 void auth_finish(struct zt_server *server);
 
+#include "zt_config.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
