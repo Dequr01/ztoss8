@@ -1442,4 +1442,10 @@ void prepare_loading(struct zt_server *server);
 void rot_freeze_end(struct zt_server *server, bool late);
 #include "zt_windows.h"
 
+
+/* cross-module prototypes needed by zt_rearrange */
+void tile_press(struct zt_server *server, int index, double x, double y);
+void tile_release(struct zt_server *server, int index);
+#include "zt_rearrange.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
