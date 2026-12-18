@@ -1,6 +1,23 @@
 #ifndef ZT_WINDOWS_H
 #define ZT_WINDOWS_H
 
+#define BACK_GAP_MS	TURN_GAP_MS	/* black between an app leaving and Start returning: the launch's gap (was 150) */
+#define APP_IN_MS	((uint32_t)g_app_in_ms)	/* an app swinging in from behind */
+#define OSK_MS		200
+#define LAUNCH_WAIT_MS	30000	/* allow cold starts and D-Bus activation to map a window */
+#define LAUNCH_SRC_PT	96.0f	/* with nothing tapped: the flip starts this big in the middle */
+
+struct zt_popup {
+	struct wlr_xdg_popup *xdg_popup;
+	struct wl_listener commit, destroy;
+};
+
+struct zt_decoration {
+	struct wl_list link;
+	struct wlr_xdg_toplevel_decoration_v1 *deco;
+	struct wl_listener request_mode, destroy;
+};
+
 double app_height(struct zt_server *server);
 void osk_lift(struct zt_server *server);
 double app_fit(struct zt_server *server, struct zt_toplevel *toplevel);

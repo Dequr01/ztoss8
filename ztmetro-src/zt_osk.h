@@ -1,6 +1,8 @@
 #ifndef ZT_OSK_H
 #define ZT_OSK_H
 
+#define TERM_ROW_H	38	/* the Esc / Tab / Ctrl / arrows row for terminals */
+
 extern const unsigned OSK_EMOJI_CODES[];
 extern const struct wlr_keyboard_impl vkbd_impl;
 

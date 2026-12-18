@@ -131,7 +131,6 @@ extern int nav_h;
 #define NAV_H		nav_h
 #define DEFAULT_KEY_HEIGHT 56
 #define KEY_GAP		3	/* between keys: the gap is the border */
-#define TERM_ROW_H	38	/* the Esc / Tab / Ctrl / arrows row for terminals */
 /* The action centre comes down over everything but the nav bar. */
 #define SHADE_HANDLE	16	/* the bar along the bottom */
 #define SHADE_MAX_H	(shade_travel(server))	/* (how far it is pulled: shade_travel) */
@@ -192,7 +191,6 @@ extern int nav_h;
 #define MAX_ANIMS	96
 
 /* Motion, in milliseconds and degrees. Starting values, to be tuned by eye. */
-#define FOV_DEG		34	/* vertical field of view of the one projection */
 /* the press, as everywhere (ZMC_TILT_* in core/zrnmetrocore.h) */
 #define TILT_DEG	14	/* how far a pressed tile leans toward the finger */
 const char *torch_sysfs_path(void);
@@ -205,7 +203,6 @@ int torch_sysfs_level(void);
  * away from the viewer. As on a Lumia (screen capture, 60 fps): whatever
  * arrives comes from behind and swings forward into place; what leaves swings
  * toward the viewer going forward (launching) and away going back (closing). */
-#define TURN_OUT_DEG	80	/* Start's tiles leaving, and an app closing */
 #define TURN_IN_DEG	80	/* an app arriving, from behind */
 /* Start's tiles turn on their own left edges, with depth (see render_frame) */
 /* Leaving (the Lumia's Office launch at 0:06.3, the same tiles tracked): a
@@ -236,11 +233,7 @@ extern float g_tile_out_ms;
  * whole launch ~1.4x: the gap 110 -> 170, the app's swing 350 -> 520; `tilems gap N`, `tilems app N` */
 extern float g_turn_gap_ms, g_app_in_ms;
 #define TURN_GAP_MS	((uint32_t)g_turn_gap_ms)	/* black between Start leaving and an app arriving */
-#define BACK_GAP_MS	TURN_GAP_MS	/* black between an app leaving and Start returning: the launch's gap (was 150) */
-#define APP_IN_MS	((uint32_t)g_app_in_ms)	/* an app swinging in from behind */
 #define APP_OUT_MS	250	/* and out, backward: away from the viewer */
-#define OSK_MS		200
-#define LAUNCH_WAIT_MS	30000	/* allow cold starts and D-Bus activation to map a window */
 
 #define FONT_LIGHT	"Segoe UI Light, Selawik Light, Open Sans Light, sans-serif"
 #define FONT_SEMILIGHT	"Segoe UI Semilight, Selawik Semilight, Open Sans, sans-serif"
@@ -361,17 +354,6 @@ struct zt_toplevel {
 	bool rot_pending;	/* turned and not yet drawn at the new size: shown fitted (app_draw_fit) */
 	uint32_t rot_sent_ms;	/* when that configure went */
 	struct wl_listener map, unmap, commit, destroy;
-};
-
-struct zt_popup {
-	struct wlr_xdg_popup *xdg_popup;
-	struct wl_listener commit, destroy;
-};
-
-struct zt_decoration {
-	struct wl_list link;
-	struct wlr_xdg_toplevel_decoration_v1 *deco;
-	struct wl_listener request_mode, destroy;
 };
 
 /* Every wl_surface: told which output it is on, and watched for commits. */
@@ -1349,7 +1331,6 @@ int tile_of(struct zt_server *server, const char *command);
 
 enum { ROT_IDLE, ROT_SNAP, ROT_FREEZE, ROT_TURN };
 enum { LF_TILE, LF_ITEM, LF_CARD, LF_ICON, LF_NONE };
-#define LAUNCH_SRC_PT		96.0f	/* with nothing tapped: the flip starts this big in the middle */
 #define ROT_FREEZE_MS	400
 
 
