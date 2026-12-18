@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 3 (Extracting M24 `zt_render_frame`)
-- **Last Good Commit**: pending M23 commit (`e237dd3` was M22)
+- **Current Phase**: Phase N+1 (Dead code removal)
+- **Last Good Commit**: pending M24 commit (`098cbe9` was M23)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -38,9 +38,10 @@
 - M21 `zt_renderer.c/.h` (1,311L extracted, `ztmetro.c` -> 5,183L, 0 new warnings, 22/22 PNGs)
 - M22 `zt_frost.c/.h` (972L extracted, `ztmetro.c` -> 4,211L, 0 new warnings, 22/22 PNGs)
 - M23 `zt_turn.c/.h` (1,886L extracted, `ztmetro.c` -> 2,324L, 0 new warnings, 22/22 PNGs)
+- M24 `zt_render_frame.c/.h` (1,306L extracted, `ztmetro.c` -> 1,018L, 0 new warnings, 22/22 PNGs)
 
 ## Modules Remaining
-- M24 `zt_render_frame` (1,306L)
+- (all 25 modules extracted; Phase N+1 dead code & Phase N+2 docs remaining)
 
 ## Failures
 - (none)

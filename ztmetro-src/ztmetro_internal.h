@@ -1478,4 +1478,6 @@ float smooth01(float x);
 
 #include "zt_turn.h"
 
+#include "zt_render_frame.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
