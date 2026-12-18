@@ -2,8 +2,27 @@
 blobs/
 out/
 repos/
+backup/
+src/
+waydroid_cache/
+ztos-s8-bundle/
+ztos-s8-bundle.tar.xz
+zie1NeOQ
 *.img
 *.tar.zst
+*.tar.xz
+*.apk
 *.bak
 __pycache__/
 *.pyc
+
+# Kernel module build artifacts (modem-8895/zrn-modem)
+*.o
+*.ko
+*.mod
+*.mod.c
+.*.cmd
+Module.symvers
+modules.order
+.tmp_versions/
+*.dtbo

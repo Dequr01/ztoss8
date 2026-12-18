@@ -1,0 +1,13 @@
+diff --git a/config/dream2lte.fragment b/config/dream2lte.fragment
+index 0096d87..4c887ae 100644
+--- a/config/dream2lte.fragment
++++ b/config/dream2lte.fragment
+@@ -157,3 +157,8 @@ CONFIG_BT_HIDP=m
+ CONFIG_UHID=m
+ CONFIG_USB_DWC3_DUAL_ROLE=y
+ CONFIG_TYPEC_S2MM005=y
++CONFIG_TOUCHSCREEN_S6SY761=y
++CONFIG_ANDROID_BINDER_IPC=y
++CONFIG_ANDROID_BINDERFS=y
++CONFIG_PWM_SAMSUNG=y
++CONFIG_INPUT_PWM_VIBRA=y

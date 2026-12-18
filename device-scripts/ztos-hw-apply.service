@@ -1,0 +1,13 @@
+[Unit]
+Description=ztOS Single-File Hardware Configurator (manifest.toml)
+DefaultDependencies=no
+Before=systemd-udevd.service sysinit.target
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ztos-hw-apply /vendor/ztos/manifest.toml /
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

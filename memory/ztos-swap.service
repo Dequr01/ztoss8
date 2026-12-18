@@ -1,0 +1,10 @@
+[Unit]
+Description=ztOS swapfile + zswap (compressed RAM cache)
+After=local-fs.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'f=/var/swapfile; [ -f $f ] || { fallocate -l 2G $f && chmod 600 $f && mkswap $f; }; swapon -p 10 $f || true; echo Y > /sys/module/zswap/parameters/enabled; echo zstd > /sys/module/zswap/parameters/compressor 2>/dev/null; echo 25 > /sys/module/zswap/parameters/max_pool_percent'
+ExecStop=/sbin/swapoff /var/swapfile
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,226 @@
+PU6: 0x00000084448005
+[    0.013445] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64DFR0_EL1. Boot CPU: 0x00000010305106, CPU6: 0x00000010305116
+[    0.013456] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_DFR0_EL1. Boot CPU: 0x00000003010066, CPU6: 0x00000003011066
+[    0.013520] CPU6: Booted secondary processor 0x0000000002 [0x534f0010]
+[    0.014296] CPU features: SANITY CHECK: Unexpected variation in SYS_CTR_EL0. Boot CPU: 0x00000084448004, CPU7: 0x00000084448005
+[    0.014307] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64DFR0_EL1. Boot CPU: 0x00000010305106, CPU7: 0x00000010305116
+[    0.014317] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_DFR0_EL1. Boot CPU: 0x00000003010066, CPU7: 0x00000003011066
+[    0.014382] CPU7: Booted secondary processor 0x0000000003 [0x534f0010]
+[    0.014532] smp: Brought up 1 node, 8 CPUs
+[    0.014838] SMP: Total of 8 processors activated.
+[    0.014850] CPU: All CPU(s) started at EL1
+[    0.014874] CPU features: detected: 32-bit EL0 Support
+[    0.014887] CPU features: detected: 32-bit EL1 Support
+[    0.014903] CPU features: detected: CRC32 instructions
+[    0.014928] CPU features: detected: PMUv3
+[    0.015025] alternatives: applying system-wide alternatives
+[    0.023451] Memory: 3328888K/4136956K available (15872K kernel code, 1558K rwdata, 7004K rodata, 6016K init, 624K bss, 541004K reserved, 262144K cma-reserved)
+[    0.024441] devtmpfs: initialized
+[    0.033679] posixtimers hash table entries: 4096 (order: 4, 65536 bytes, linear)
+[    0.033746] futex hash table entries: 2048 (131072 bytes on 1 NUMA nodes, total 128 KiB, linear).
+[    0.035151] 24928 pages in range for non-PLT usage
+[    0.035161] 516448 pages in range for PLT usage
+[    0.036591] DMI: not present or invalid.
+[    0.038341] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.039220] DMA: preallocated 512 KiB GFP_KERNEL pool for atomic allocations
+[    0.039403] DMA: preallocated 512 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.039453] audit: initializing netlink subsys (disabled)
+[    0.039619] audit: type=2000 audit(0.032:1): state=initialized audit_enabled=0 res=1
+[    0.040060] thermal_sys: Registered thermal governor 'step_wise'
+[    0.040066] thermal_sys: Registered thermal governor 'power_allocator'
+[    0.040149] cpuidle: using governor menu
+[    0.040291] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.040514] ASID allocator initialised with 32768 entries
+[    0.040920] Serial: AMBA PL011 UART driver
+[    0.041250] printk: legacy console [ramoops-1] enabled
+[    0.041781] pstore: Registered ramoops as persistent store backend
+[    0.041794] ramoops: using 0x8000@0x92000000, ecc: 0
+[    0.048422] /soc@0/interrupt-controller@10201000: Fixed dependency cycle(s) with /soc@0/interrupt-controller@10201000
+[    0.048658] /soc@0/usb@10c00000/usb@0: Fixed dependency cycle(s) with /soc@0/usi@10940000/i2c@10000/typec@33/connector
+[    0.048699] /soc@0/usi@10940000/i2c@10000/typec@33/connector: Fixed dependency cycle(s) with /soc@0/usb@10c00000/usb@0
+[    0.062621] samsung-pinctrl 14080000.pinctrl: irq number not available
+[    0.064928] samsung-pinctrl 164b0000.pinctrl: irq number not available
+[    0.069743] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.069767] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.069783] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.069798] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.069812] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.069825] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.069838] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.069851] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.071976] ACPI: Interpreter disabled.
+[    0.072850] iommu: Default domain type: Translated
+[    0.072870] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.073785] SCSI subsystem initialized
+[    0.074168] usbcore: registered new interface driver usbfs
+[    0.074208] usbcore: registered new interface driver hub
+[    0.074246] usbcore: registered new device driver usb
+[    0.074703] pps_core: LinuxPPS API ver. 1 registered
+[    0.074720] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.074744] PTP clock support registered
+[    0.074814] EDAC MC: Ver: 3.0.0
+[    0.075117] scmi_core: SCMI protocol bus registered
+[    0.075721] FPGA manager framework
+[    0.076470] vgaarb: loaded
+[    0.076783] clocksource: Switched to clocksource arch_sys_counter
+[    0.077069] VFS: Disk quotas dquot_6.6.0
+[    0.077098] VFS: Dquot-cache hash table entries: 512 (4096 bytes)
+[    0.077399] pnp: PnP ACPI: disabled
+[    0.083553] NET: Registered PF_INET protocol family
+[    0.083742] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.085590] tcp_listen_portaddr_hash hash table entries: 2048 (order: 3, 32768 bytes, linear)
+[    0.085621] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.085642] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.085760] TCP bind hash table entries: 32768 (order: 8, 1048576 bytes, linear)
+[    0.085986] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.086073] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.086211] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.086600] RPC: Registered named UNIX socket transport module.
+[    0.086618] RPC: Registered udp transport module.
+[    0.086630] RPC: Registered tcp transport module.
+[    0.086642] RPC: Registered tcp-with-tls transport module.
+[    0.086654] RPC: Registered tcp NFSv4.1 backchannel transport module.
+[    0.086671] PCI: CLS 0 bytes, default 64
+[    0.092911] kvm [1]: HYP mode not available
+[    0.093820] Initialise system trusted keyrings
+[    0.094031] workingset: timestamp_bits=42 (anon: 37) max_order=20 bucket_order=0 (anon: 0)
+[    0.094373] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.094664] NFS: Registering the id_resolver key type
+[    0.094708] Key type id_resolver registered
+[    0.094720] Key type id_legacy registered
+[    0.094748] nfs4filelayout_init: NFSv4 File Layout Driver Registering...
+[    0.094763] nfs4flexfilelayout_init: NFSv4 Flexfile Layout Driver Registering...
+[    0.094899] fuse: init (API version 7.46)
+[    0.095221] Key type asymmetric registered
+[    0.095241] Asymmetric key parser 'x509' registered
+[    0.095280] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 244)
+[    0.095297] io scheduler mq-deadline registered
+[    0.095312] io scheduler kyber registered
+[    0.095358] io scheduler bfq registered
+[    0.096195] samsung-pinctrl 164b0000.pinctrl: Failed to create device link (0x180) with supplier soc@0 for /soc@0/pinctrl@164b0000/wakeup-interrupt-controller
+[    0.097631] genirq: irq_chip gpi1 did not update eff. affinity mask of irq 45
+[    0.097756] exynos5_usb3drd_phy 10e00000.phy: supply vbus not found, using dummy regulator
+[    0.097875] exynos5_usb3drd_phy 10e00000.phy: supply vbus-boost not found, using dummy regulator
+[    0.099723] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.101128] exynos8895-pcie 116a0000.pcie: host bridge /soc@0/pcie@116a0000 ranges:
+[    0.101177] exynos8895-pcie 116a0000.pcie:      MEM 0x0011800000..0x0011afefff -> 0x0011800000
+[    0.101204] exynos8895-pcie 116a0000.pcie:      MEM 0x0011b00000..0x0011bfffff -> 0x0011c00000
+[    0.325144] exynos8895-pcie 116a0000.pcie: iATU: unroll F, 3 ob, 5 ib, align 4K, limit 4G
+[    0.420807] exynos8895-pcie 116a0000.pcie: PCIe Gen.1 x1 link up
+[    0.421119] exynos8895-pcie 116a0000.pcie: PCI host bridge to bus 0000:00
+[    0.421141] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    0.421157] pci_bus 0000:00: root bus resource [mem 0x11800000-0x11afefff pref]
+[    0.421175] pci_bus 0000:00: root bus resource [mem 0x11b00000-0x11bfffff] (bus address [0x11c00000-0x11cfffff])
+[    0.421221] pci 0000:00:00.0: [144d:a5e9] type 01 class 0x060400 PCIe Root Port
+[    0.421254] pci 0000:00:00.0: PCI bridge to [bus 01-ff]
+[    0.421276] pci 0000:00:00.0:   bridge window [io  0x0000-0x0fff]
+[    0.421293] pci 0000:00:00.0:   bridge window [mem 0x00000000-0x000fffff]
+[    0.421312] pci 0000:00:00.0:   bridge window [mem 0x00000000-0x000fffff pref]
+[    0.421372] pci 0000:00:00.0: PME# supported from D0 D3hot D3cold
+[    0.424769] pci 0000:01:00.0: [14e4:441f] type 00 class 0x028000 PCIe Endpoint
+[    0.425132] pci 0000:01:00.0: BAR 0 [mem 0x00000000-0x00007fff 64bit]
+[    0.425168] pci 0000:01:00.0: BAR 2 [mem 0x00000000-0x003fffff 64bit]
+[    0.425439] pci 0000:01:00.0: BAR 2: clipping [mem 0x00000000-0x003fffff 64bit] to [mem 0x11800000-0x11afefff pref]
+[    0.426028] pci 0000:01:00.0: supports D1 D2
+[    0.426043] pci 0000:01:00.0: PME# supported from D0 D1 D2 D3hot D3cold
+[    0.432829] pci 0000:01:00.0: ASPM: default states L1
+[    0.432971] pci 0000:00:00.0: bridge window [mem 0x11b00000-0x11bfffff]: assigned
+[    0.432993] pci 0000:01:00.0: BAR 0 [mem 0x11b00000-0x11b07fff 64bit]: assigned
+[    0.433077] pci 0000:00:00.0: PCI bridge to [bus 01-ff]
+[    0.433095] pci 0000:00:00.0:   bridge window [mem 0x11b00000-0x11bfffff]
+[    0.433114] pci_bus 0000:00: resource 4 [mem 0x11800000-0x11afefff pref]
+[    0.433128] pci_bus 0000:00: resource 5 [mem 0x11b00000-0x11bfffff]
+[    0.433142] pci_bus 0000:01: resource 1 [mem 0x11b00000-0x11bfffff]
+[    0.433320] pcieport 0000:00:00.0: PME: Signaling with IRQ 46
+[    0.433612] pcieport 0000:00:00.0: AER: enabled with IRQ 46
+[    0.445149] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    0.447969] 10830000.serial: ttySAC0 MMIO:0x0000000010830000 (irq = 47, base_baud = 0) is a S3C6400/10
+[    0.448169] serial serial0: tty port ttySAC0 registered
+[    0.449756] [drm] Initialized simpledrm 1.0.0 for cc000000.framebuffer on minor 0
+[    0.512401] Console: switching to colour frame buffer device 180x185
+[    0.537892] simple-framebuffer cc000000.framebuffer: [drm] fb0: simpledrmdrmfb frame buffer device
+[    0.544724] loop: module loaded
+[    0.545702] megasas: 07.734.00.00-rc1
+[    0.548635] /soc@0/usi@10460000/spi@0/audio-codec@0: Fixed dependency cycle(s) with /soc@0/usi@10460000/spi@0/audio-codec@0/pin-settings
+[    0.551074] tun: Universal TUN/TAP device driver, 1.6
+[    0.551642] VFIO - User Level meta-driver version: 0.3
+[    0.552121] exynos-dwc3 soc@0:usb@10c00000: supply vdd33 not found, using dummy regulator
+[    0.552275] exynos-dwc3 soc@0:usb@10c00000: supply vdd10 not found, using dummy regulator
+[    0.553160] exynos5_usb3drd_phy 10e00000.phy: USBCON version 0x10000
+[    0.562363] usbcore: registered new interface driver usb-storage
+[    0.564995] i2c_dev: i2c /dev entries driver
+[    0.575404] s3c2410-wdt 10060000.watchdog: watchdog inactive, reset disabled, irq disabled
+[    0.579637] exynos-ufshc 11120000.ufs: ufshcd_populate_vreg: Unable to find vdd-hba-supply regulator, assuming enabled
+[    0.579708] exynos-ufshc 11120000.ufs: ufshcd_populate_vreg: unable to find vcc-max-microamp
+[    0.579748] exynos-ufshc 11120000.ufs: ufshcd_populate_vreg: Unable to find vccq-supply regulator, assuming enabled
+[    0.579793] exynos-ufshc 11120000.ufs: ufshcd_populate_vreg: Unable to find vccq2-supply regulator, assuming enabled
+[    0.582800] scsi host0: ufshcd
+[    0.643157] exynos-ufshc 11120000.ufs: Power mode changed to : FAST series_B G_3 L_2
+[    0.644418] scsi 0:0:0:49488: Well-known LUN    SAMSUNG  KLUCG4J1ED-B0C1  0003 PQ: 0 ANSI: 6
+[    0.644679] usbcore: registered new interface driver usbhid
+[    0.644723] usbhid: USB HID core driver
+[    0.645966] exynos-adc 15b70000.adc: supply vdd not found, using dummy regulator
+[    0.648083] hw perfevents: enabled with armv8_cortex_a53 PMU driver, 7 (0,8000003f) counters available
+[    0.648427] scsi 0:0:0:49476: Well-known LUN    SAMSUNG  KLUCG4J1ED-B0C1  0003 PQ: 0 ANSI: 6
+[    0.650030] hw perfevents: enabled with armv8_samsung_mongoose PMU driver, 7 (0,8000003f) counters available
+[    0.650755] watchdog: NMI not fully supported
+[    0.650788] watchdog: Hard watchdog permanently disabled
+[    0.650866] scsi 0:0:0:49456: Well-known LUN    SAMSUNG  KLUCG4J1ED-B0C1  0003 PQ: 0 ANSI: 6
+[    0.652727] NET: Registered PF_INET6 protocol family
+[    0.653426] scsi 0:0:0:0: Direct-Access     SAMSUNG  KLUCG4J1ED-B0C1  0003 PQ: 0 ANSI: 6
+[    0.653943] Segment Routing with IPv6
+[    0.654019] In-situ OAM (IOAM) with IPv6
+[    0.654097] NET: Registered PF_PACKET protocol family
+[    0.654187] Key type dns_resolver registered
+[    0.655988] sd 0:0:0:0: [sda] 15616000 4096-byte logical blocks: (64.0 GB/59.6 GiB)
+[    0.656097] sd 0:0:0:0: [sda] Write Protect is off
+[    0.656201] scsi 0:0:0:1: Direct-Access     SAMSUNG  KLUCG4J1ED-B0C1  0003 PQ: 0 ANSI: 6
+[    0.656245] sd 0:0:0:0: [sda] Write cache: enabled, read cache: enabled, supports DPO and FUA
+[    0.656396] sd 0:0:0:0: [sda] Preferred minimum I/O size 8192 bytes
+[    0.656432] sd 0:0:0:0: [sda] Optimal transfer size 8192 bytes
+[    0.658583] scsi 0:0:0:2: Direct-Access     SAMSUNG  KLUCG4J1ED-B0C1  0003 PQ: 0 ANSI: 6
+[    0.658669] sd 0:0:0:1: [sdb] 1024 4096-byte logical blocks: (4.19 MB/4.00 MiB)
+[    0.658887] sd 0:0:0:1: [sdb] Write Protect is on
+[    0.659274] sd 0:0:0:1: [sdb] Write cache: disabled, read cache: enabled, supports DPO and FUA
+[    0.659606] sd 0:0:0:1: [sdb] Preferred minimum I/O size 8192 bytes
+[    0.659691] sd 0:0:0:1: [sdb] Optimal transfer size 8192 bytes
+[    0.662099] scsi 0:0:0:3: Direct-Access     SAMSUNG  KLUCG4J1ED-B0C1  0003 PQ: 0 ANSI: 6
+[    0.662651] sd 0:0:0:2: [sdc] 2048 4096-byte logical blocks: (8.39 MB/8.00 MiB)
+[    0.663035] sd 0:0:0:2: [sdc] Write Protect is on
+[    0.663514] sd 0:0:0:2: [sdc] Write cache: disabled, read cache: enabled, supports DPO and FUA
+[    0.663800] sd 0:0:0:2: [sdc] Preferred minimum I/O size 8192 bytes
+[    0.663874] sd 0:0:0:2: [sdc] Optimal transfer size 8192 bytes
+[    0.665565] sd 0:0:0:3: [sdd] 2048 4096-byte logical blocks: (8.39 MB/8.00 MiB)
+[    0.666135] sd 0:0:0:3: [sdd] Write Protect is on
+[    0.666654] sd 0:0:0:3: [sdd] Write cache: disabled, read cache: enabled, supports DPO and FUA
+[    0.667205] sd 0:0:0:3: [sdd] Preferred minimum I/O size 8192 bytes
+[    0.667296] sd 0:0:0:3: [sdd] Optimal transfer size 8192 bytes
+[    0.670894] registered taskstats version 1
+[    0.671157] Loading compiled-in X.509 certificates
+[    0.672164]  sda: sda1 sda2 sda3 sda4 sda5 sda6 sda7 sda8 sda9 sda10 sda11 sda12 sda13 sda14 sda15 sda16 sda17 sda18 sda19 sda20 sda21 sda22 sda23 sda24 sda25 sda26 sda27 sda28
+[    0.674054] sd 0:0:0:1: [sdb] Attached SCSI disk
+[    0.682375] Demotion targets for Node 0: null
+[    0.683287] sd 0:0:0:0: [sda] Attached SCSI disk
+[    0.685817] sd 0:0:0:2: [sdc] Attached SCSI disk
+[    0.688606]  sdd: sdd1
+[    0.689178] sd 0:0:0:3: [sdd] Attached SCSI disk
+[    0.704677] platform 13e50000.audio-controller: Adding to iommu group 0
+[    0.709523] s2mm005 2-0033: device mode
+[    0.713594] max77865-charger 3-0069: source: Type-C, 5000 mV, 3000 mA
+[    0.722493] max77865-charger 3-0069: battery at 26.0 C: normal
+[    0.724314] input: gpio-keys as /devices/platform/gpio-keys/input/input0
+[    0.725676] clk: Not disabling unused clocks
+[    0.725838] PM: genpd: Not disabling unused power domains
+[    0.728986] Freeing unused kernel memory: 6016K
+[    0.729243] Run /init as init process
+[    0.756170] d2l-initramfs: S-Boot boot mode: none
+[    0.813482] d2l-initramfs: root: /dev/sda28
+[    0.824731] EXT4-fs (sda28): mounted filesystem 9db8b8bc-6d8b-4378-a096-fa2f26424c75 r/w with ordered data mode. Quota mode: none.
+[    0.826682] d2l-initramfs: /root/mainline/init-wrapper not found on /dev/sda28, using /sbin/init
+[    0.826999] d2l-initramfs: /sbin/init not found on /dev/sda28
+[    0.829575] EXT4-fs (sda28): unmounting filesystem 9db8b8bc-6d8b-4378-a096-fa2f26424c75.
+[    0.832241] d2l-initramfs: rebooting to recovery in 10s
+[   10.835996] sd 0:0:0:0: [sda] Synchronizing SCSI cache
+[   10.852463] wake enabled for irq 67 (gpa2-4)
+[   10.852551] wake enabled for irq 70 (gpa0-6)
+[   10.853103] reboot: Restarting system with command 'recovery'

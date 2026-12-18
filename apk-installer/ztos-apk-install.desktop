@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Install Android App
+Comment=Install an APK into Waydroid
+Exec=/usr/local/bin/ztos-apk-install %f
+Terminal=false
+Type=Application
+Icon=application-vnd.android.package-archive
+Categories=System;
+MimeType=application/vnd.android.package-archive;

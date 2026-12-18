@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Install Android APKs into Waydroid (on-demand session + pm install fallback).
+# Usage: ztos-apk-install [file.apk ...]
+set -u
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-$(ls "$XDG_RUNTIME_DIR" 2>/dev/null | grep -m1 '^wayland-[0-9]*$')}"
+DL="$HOME/Downloads"
+mkdir -p "$DL/installed"
+
+if [ $# -eq 0 ]; then
+  shopt -s nullglob
+  files=("$DL"/*.apk)
+else
+  files=("$@")
+fi
+[ ${#files[@]} -eq 0 ] && exit 0
+
+# Ensure Waydroid session is running and Android has booted
+if ! waydroid status 2>/dev/null | grep -q 'Session:.*RUNNING'; then
+  nohup waydroid session start >/tmp/waydroid-session.log 2>&1 &
+fi
+for _ in $(seq 1 30); do
+  boot=$(waydroid shell getprop sys.boot_completed 2>/dev/null | tr -d '\r\n ')
+  [ "$boot" = "1" ] && break
+  sleep 3
+done
+
+for f in "${files[@]}"; do
+  [ -f "$f" ] || continue
+  # Wait for file size to stabilize (in case browser/scp is still writing)
+  s1=$(stat -c%s "$f" 2>/dev/null || echo 0)
+  sleep 2
+  s2=$(stat -c%s "$f" 2>/dev/null || echo 0)
+  [ "$s1" != "$s2" ] && sleep 3
+
+  base=$(basename "$f")
+  ok=0
+  if timeout 90 waydroid app install "$f" >/tmp/ztos-apk-install.log 2>&1; then
+    ok=1
+  else
+    # Fallback: direct pm install via /data/local/tmp
+    wd_tmp="$HOME/.local/share/waydroid/data/local/tmp"
+    mkdir -p "$wd_tmp" 2>/dev/null || true
+    if cp "$f" "$wd_tmp/$base" 2>/dev/null && timeout 120 waydroid shell pm install -r "/data/local/tmp/$base" >>/tmp/ztos-apk-install.log 2>&1; then
+      ok=1
+    fi
+    rm -f "$wd_tmp/$base" 2>/dev/null || true
+  fi
+
+  if [ "$ok" -eq 1 ]; then
+    notify-send "Android app installed" "$base" 2>/dev/null || true
+    [ "$(dirname "$(readlink -f "$f")")" = "$(readlink -f "$DL")" ] && mv "$f" "$DL/installed/"
+  else
+    notify-send "APK install failed" "$base (see /tmp/ztos-apk-install.log)" 2>/dev/null || true
+  fi
+done

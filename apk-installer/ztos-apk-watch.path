@@ -1,0 +1,6 @@
+[Unit]
+Description=Watch ~/Downloads for APKs
+[Path]
+PathChanged=%h/Downloads
+[Install]
+WantedBy=default.target

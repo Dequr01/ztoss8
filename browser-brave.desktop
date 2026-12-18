@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Brave (Waydroid)
+Comment=Browse the Web privately via Brave on Android
+Exec=/usr/local/bin/ztos-waydroid-launch com.brave.browser
+Terminal=false
+Type=Application
+Icon=brave-browser
+Categories=Network;WebBrowser;
+StartupNotify=true

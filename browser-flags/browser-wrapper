@@ -1,0 +1,6 @@
+#!/bin/bash
+# Prepends /etc/<name>-flags.conf (mobile view) to every launch, however it is started.
+n=$(basename "$0"); f=/etc/$n-flags.conf; fl=()
+[ -r "$f" ] && while IFS= read -r l; do [[ -z $l || $l == \#* ]] || fl+=("$l"); done < "$f"
+case $n in chromium) real=/usr/bin/chromium;; brave) real=/opt/brave/brave;; esac
+exec "$real" "${fl[@]}" "$@"

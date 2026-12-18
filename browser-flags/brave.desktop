@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Brave
+Comment=Brave Browser (native arm64, Wayland, mobile view)
+Exec=/usr/local/bin/brave %U
+Terminal=false
+Type=Application
+Icon=/opt/brave/product_logo_128.png
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
