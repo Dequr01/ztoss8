@@ -36,3 +36,4 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - `zt_proximity.c`: replaced proximity/waydroid idle dim timer `15000` with `ZT_TIMER_IDLE_DIM_MS` (`22/22` host PNGs `AE=0`).
 - `zt_rearrange.c`: replaced pinned-tile press animation duration `320` with `ZT_ANIM_PIN_PRESS_MS` (`22/22` host PNGs `AE=0`).
 - `zt_render_frame.c`: replaced deferred shade row timer `600` (`ZT_TIMER_SHADE_ROW_MS`) and status idle timer `250` (`ZT_TIMER_STATUS_IDLE_MS`) (`22/22` host PNGs `AE=0`).
+- `zt_retrofit.c`: replaced unlock slide duration `200` (`ZT_ANIM_RETRO_LOCK_MS`) and DotMatrix unlock app turn-in `450` (`ZT_ANIM_RETRO_APP_MS`) (`22/22` host PNGs `AE=0`).

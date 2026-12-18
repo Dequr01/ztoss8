@@ -487,11 +487,11 @@ void lock_open(struct zt_server *server) {
 	}
 	hap(server, HAP_TAP, HG_SLIDE);
 	ui_sound(server, UIS_UNLOCK);
-	animate(server, &server->lock_y, (float)-server->height, 200, 0, false);
+	animate(server, &server->lock_y, (float)-server->height, ZT_ANIM_RETRO_LOCK_MS, 0, false);
 	if (retro_on(server) && server->shown) {
 		/* the app that was open lights up again, dot by dot */
 		server->app_angle = TURN_IN_DEG;
-		animate(server, &server->app_angle, 0.0f, 450, 0, false);
+		animate(server, &server->app_angle, 0.0f, ZT_ANIM_RETRO_APP_MS, 0, false);
 	}
 	const char *shown_id = server->shown ? server->shown->xdg_toplevel->app_id : NULL;
 	if (waydroid_window(shown_id)) {
