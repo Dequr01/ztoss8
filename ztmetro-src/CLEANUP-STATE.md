@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 3 (Extracting M19 `zt_ctlpipe`)
-- **Last Good Commit**: pending M18 commit (`78a638c` was M17)
+- **Current Phase**: Phase 3 (Extracting M20 `zt_cairo`)
+- **Last Good Commit**: pending M19 commit (`6a98478` was M18)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -33,9 +33,9 @@
 - M16 `zt_windows.c/.h` (1,206L extracted + `windows_bg_reload()` wrapper, `ztmetro.c` -> 10,392L, 0 new warnings, 22/22 PNGs)
 - M17 `zt_rearrange.c/.h` (453L extracted, `ztmetro.c` -> 9,938L, 0 new warnings, 22/22 PNGs)
 - M18 `zt_input.c/.h` (1,917L extracted, `ztmetro.c` -> 8,021L, 0 new warnings, 22/22 PNGs)
+- M19 `zt_ctlpipe.c/.h` (654L extracted, `ztmetro.c` -> 7,367L, 0 new warnings, 22/22 PNGs)
 
 ## Modules Remaining
-- M19 `zt_ctlpipe` (654L)
 - M20 `zt_cairo` (879L)
 - M21 `zt_renderer` (1,319L)
 - M22 `zt_frost` (979L)

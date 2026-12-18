@@ -1453,4 +1453,9 @@ void tile_release(struct zt_server *server, int index);
 int rot_target(struct zt_server *server);
 #include "zt_input.h"
 
+
+/* cross-module prototypes needed by zt_ctlpipe */
+void app_ready(struct zt_server *server, struct zt_toplevel *toplevel);
+#include "zt_ctlpipe.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
