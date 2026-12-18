@@ -1227,4 +1227,45 @@ extern const char *g_dump_dir, *g_dump_name;
 void quad(struct zt_server *server, GLenum target, GLuint tex, const float model[16], float alpha, bool swap_rb, bool opaque, float u_max, float v_max);
 #include "zt_wallpaper.h"
 
+enum bl_mode { BL_NONE, BL_S9, BL_CTL, BL_TABLE };
+
+struct zt_bl_state {
+	pthread_mutex_t lock;
+	pthread_cond_t wake;
+	enum bl_mode mode;
+	int max;
+	int want_raw;
+	int done_raw;
+	int hw;
+	int target;
+	int want;
+	int fd;
+	char path[128];
+	int usable;
+	struct wl_event_source *settle, *land;
+	struct zt_server *server;
+};
+
+struct zt_ramp_state {
+	double goal, cur;
+	double speed;
+	bool moving;
+	bool force;
+	bool automatic;
+	int written;
+	_Atomic float dark;
+};
+
+extern struct zt_bl_state bl;
+extern struct zt_ramp_state ramp;
+
+
+/* cross-module prototypes needed by zt_proximity */
+void backlight_set(int percent);
+void pipe_tell(const char *path, const char *command);
+void ramp_snap(double l);
+void screen_set(struct zt_server *server, bool on);
+void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancelled);
+#include "zt_proximity.h"
+
 #endif /* ZTMETRO_INTERNAL_H */

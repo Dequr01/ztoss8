@@ -1,6 +1,8 @@
 #include "ztmetro_internal.h"
 #include "background-apps.h"
 
+void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancelled);
+
 static double text_width(const char *text, const char *font, double size);
 
 /* ztRetrofit (see "ztRetrofit: the shell's styles") */
@@ -2413,25 +2415,9 @@ static void config_keep(const char *key, int value) {
 /* BL_TABLE: the S9 with its L* brightness table loaded (ztos-panel-bl,
  * kernel/s9p-bl-table.py): 512 even steps of AOR, walked by the ramp below.
  * BL_S9: the S9 without it, four AOR levels and the rest darkened. */
-enum bl_mode { BL_NONE, BL_S9, BL_CTL, BL_TABLE };
 #define BL_TABLE_MARK	"/run/ztos-panel-bl"	/* written once the table is in */
 
-static struct {
-	pthread_mutex_t lock;
-	pthread_cond_t wake;
-	enum bl_mode mode;
-	int max;		/* raw (S9) */
-	int want_raw;		/* S9: the next level to write, -1 none */
-	int done_raw;		/* S9: the level last written */
-	int hw;			/* S9: percent the panel is at, as the picture knows */
-	int target;		/* percent wanted */
-	int want;		/* brightnessctl: the next percent to set, -1 none */
-	int fd;			/* S9 eventfd: a write has landed */
-	char path[128];
-	int usable;		/* -1 not looked yet, 0 no, 1 yes */
-	struct wl_event_source *settle, *land;
-	struct zt_server *server;
-} bl = { PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, BL_NONE, -1, -1, -1, 100, 100, -1, -1, "", -1 };
+struct zt_bl_state bl = { PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, BL_NONE, -1, -1, -1, 100, 100, -1, -1, "", -1 };
 
 /*
  * BL_TABLE's ramp. Brightness is percent L*: 50 % looks half way between black
@@ -2453,15 +2439,7 @@ static struct {
 #define BL_L_FLOOR	18.03	/* level 0's L*: duty (3010-2934)/3010 */
 #define BL_L_MIN	2.0
 
-static struct {
-	double goal, cur;	/* L*; goal is 0 until the first set */
-	double speed;		/* L* a second, 0 for no limit */
-	bool moving;		/* the thread has work */
-	bool force;		/* write the level even if it looks the same */
-	bool automatic;		/* the goal is the light sensor's */
-	int written;		/* level last sent, -1 none */
-	_Atomic float dark;	/* 1 - the picture's multiplier */
-} ramp = { .written = -1 };
+struct zt_ramp_state ramp = { .written = -1 };
 
 static double lstar_to_y(double l) {
 	return l > 8.0 ? pow((l + 16.0) / 116.0, 3.0) : l / 903.3;
@@ -2576,7 +2554,7 @@ static void ramp_goal(double l, double speed, bool automatic) {
 
 /* straight there: the panel is dark or has just lost its level, so nothing
  * can be seen moving and the level must go out even if it looks unchanged */
-static void ramp_snap(double l) {
+void ramp_snap(double l) {
 	if (l < BL_L_MIN) l = BL_L_MIN;
 	if (l > 100.0) l = 100.0;
 	pthread_mutex_lock(&bl.lock);
@@ -2775,7 +2753,7 @@ static void backlight_init(struct zt_server *server) {
 }
 
 /* 1..100 %: a hand, or anything else that is not the light sensor. */
-static void backlight_set(int percent) {
+void backlight_set(int percent) {
 	if (!backlight_usable()) {
 		return;
 	}
@@ -2844,8 +2822,8 @@ static float backlight_darkening(int percent) {
 	return 0.0f;
 }
 
-static void pipe_tell(const char *path, const char *command);
-static void call_update(struct zt_server *server, bool again);
+void pipe_tell(const char *path, const char *command);
+// moved to zt_proximity.h
 
 /* A hand on a brightness control takes over from the light sensor: tell
  * sensord to stop auto brightness, as the settings slider does. */
@@ -11890,7 +11868,7 @@ static int long_press_fired(void *data) {
 	return 0;
 }
 
-static void pipe_tell(const char *path, const char *command) {
+void pipe_tell(const char *path, const char *command) {
 	int fd = open(path, O_WRONLY | O_NONBLOCK | O_CLOEXEC);
 	if (fd >= 0) {
 		if (write(fd, command, strlen(command)) < 0) {
@@ -12530,7 +12508,7 @@ static void tone_rgb(int kelvin, float rgb[3]) {
 
 /* Switch the display itself off or on. Off, nothing is drawn and no frames
  * are scheduled; the power key brings it back. */
-static void screen_set(struct zt_server *server, bool on) {
+void screen_set(struct zt_server *server, bool on) {
 	if (!on) {
 		server->dm_hidden = 1;	/* the DotMatrix home boots again when it is next seen */
 		server->prox_blank = false;	/* dark already, or about to be: a proper off now */
@@ -12626,157 +12604,6 @@ static void screen_set(struct zt_server *server, bool on) {
 		lock(server);
 		damage(server);
 	}
-}
-
-/* ---- proximity in a call --------------------------------------------------- */
-
-#define PROX_GUARD_MS	300
-static void activity(struct zt_server *server);
-static void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancelled);
-
-static void prox_blank_set(struct zt_server *server, bool blank) {
-	if (blank == server->prox_blank || !server->output || g_nested) {
-		return;
-	}
-	if (blank && !server->screen_on) {
-		return;	/* already dark: the power key's business */
-	}
-	struct wlr_output_state state;
-	wlr_output_state_init(&state);
-	wlr_output_state_set_enabled(&state, !blank);
-	bool ok = wlr_output_commit_state(server->output->wlr_output, &state);
-	wlr_output_state_finish(&state);
-	if (!ok) {
-		wlr_log(WLR_ERROR, "proximity: could not switch the display %s", blank ? "off" : "on");
-		return;
-	}
-	server->prox_blank = blank;
-	wlr_log(WLR_INFO, "proximity: %s", blank ? "blank" : "back");
-	if (blank) {
-		/* fingers on the glass as the ear came: cancelled, not lifted */
-		for (int i = 0; i < MAX_TOUCH; i++) {
-			if (server->touches[i].used) {
-				touch_end(server, server->touches[i].id, now_ms(), true);
-			}
-		}
-		return;
-	}
-	server->prox_guard_until = (now_ms() + PROX_GUARD_MS) | 1;
-	if (bl.mode == BL_TABLE && ramp.goal > 0.0) {
-		ramp_snap(ramp.goal);
-	} else {
-		backlight_set(server->shade_brightness);
-	}
-	activity(server);
-	damage(server);
-}
-
-static bool prox_touch_blocked(struct zt_server *server) {
-	if (server->prox_blank) {
-		return true;
-	}
-	if (server->prox_guard_until && (int32_t)(now_ms() - server->prox_guard_until) < 0) {
-		return true;
-	}
-	server->prox_guard_until = 0;
-	return false;
-}
-
-static bool call_active(struct zt_server *server) {
-	if (server->call_modem) {
-		return true;
-	}
-	for (int i = 0; i < 4; i++) {
-		if (server->call_apps[i][0]) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/* Tell ztoscsf-sensord whether proximity is wanted: on a change, and again
- * (cheap, idempotent) on each modem read while a call is up, for a sensord
- * that restarted. */
-static void call_update(struct zt_server *server, bool again) {
-	bool on = call_active(server);
-	if (server->call_told != (on ? 1 : 2) || (on && again)) {
-		if (server->call_told != (on ? 1 : 2)) {
-			wlr_log(WLR_INFO, "call %s: proximity %s", on ? "up" : "over", on ? "on" : "off");
-		}
-		server->call_told = on ? 1 : 2;
-		pipe_tell("/run/ztoscsf-sensord.ctl", on ? "call on\n" : "call off\n");
-	}
-	if (!on) {
-		prox_blank_set(server, false);
-	}
-}
-
-/* "call-active APP 1|0": an app (zrn-whatsapp, a Waydroid bridge) says it has a call */
-static void call_app_set(struct zt_server *server, const char *app, bool on) {
-	int free_slot = -1;
-	for (int i = 0; i < 4; i++) {
-		if (server->call_apps[i][0] && !strcmp(server->call_apps[i], app)) {
-			if (!on) {
-				server->call_apps[i][0] = 0;
-			}
-			call_update(server, false);
-			return;
-		}
-		if (!server->call_apps[i][0] && free_slot < 0) {
-			free_slot = i;
-		}
-	}
-	if (on && free_slot >= 0) {
-		snprintf(server->call_apps[free_slot], sizeof(server->call_apps[0]), "%s", app);
-	}
-	call_update(server, false);
-}
-
-/* Something was touched or pressed: put the sleep timer back to the start.
- * Re-armed at most once a second, however many events a drag produces. */
-static void activity(struct zt_server *server) {
-	uint32_t now = now_ms();
-	if (!server->idle_timer || (server->idle_armed_ms && now - server->idle_armed_ms < 1000)) {
-		return;
-	}
-	server->idle_armed_ms = now ? now : 1;
-	wl_event_source_timer_update(server->idle_timer, server->screen_timeout * 1000);
-	if (server->idle_notifier) {
-		wlr_idle_notifier_v1_notify_activity(server->idle_notifier, server->seat);
-	}
-}
-
-/* An Android app in front keeps its screen on (FLAG_KEEP_SCREEN_ON, as a map
- * does while it navigates). Waydroid does not pass that on; the location
- * bridge (android/waydroid/location) looks at Android's wake locks while it
- * serves location to a shown app and touches ztos-waydroid-keep-screen every
- * 15 s while one is held, so a stale file counts for nothing. */
-static bool waydroid_keeps_screen_on(struct zt_server *server) {
-	const char *id = server->shown && server->shown->xdg_toplevel ?
-		server->shown->xdg_toplevel->app_id : NULL;
-	if (!id || strncmp(id, "waydroid.", 9) || server->locked) return false;
-	char path[256];
-	struct stat st;
-	if (stat(runtime_file(path, sizeof(path), "ztos-waydroid-keep-screen"), &st) != 0) return false;
-	time_t age = time(NULL) - st.st_mtime;
-	return age >= 0 && age < 40;
-}
-
-static int idle_fired(void *data) {
-	struct zt_server *server = data;
-	if (server->screen_timeout > 0) {
-		if (server->prox_blank) {	/* at the ear: no lock in the middle of a call */
-			wl_event_source_timer_update(server->idle_timer, 15000);
-			return 0;
-		}
-		if (server->screen_on && waydroid_keeps_screen_on(server)) {
-			/* look again soon: the screen sleeps once the app lets go */
-			wl_event_source_timer_update(server->idle_timer, 15000);
-			return 0;
-		}
-		screen_set(server, false);
-	}
-	return 0;
 }
 
 /* ---- ztRetrofit: the shell's styles ---------------------------------------- */
@@ -14653,7 +14480,7 @@ static void touch_update(struct zt_server *server, int32_t id, double px, double
 	}
 }
 
-static void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancelled) {
+void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancelled) {
 	struct touch_point *p = touch_find(server, id, false);
 	if (!p) {
 		return;
