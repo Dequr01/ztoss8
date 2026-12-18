@@ -396,7 +396,7 @@ void render_retry_later(struct zt_server *server) {
 	static struct wl_event_source *timer;
 	if (!timer) timer = wl_event_loop_add_timer(
 		wl_display_get_event_loop(server->wl_display), render_retry, server);
-	if (timer) wl_event_source_timer_update(timer, 100);
+	if (timer) wl_event_source_timer_update(timer, ZT_TIMER_RENDER_RETRY_MS);
 }
 
 struct plane_find {
@@ -647,7 +647,7 @@ static int rot_prep_done(int fd, uint32_t mask, void *data) {
 			later = wl_event_loop_add_timer(server->loop, rot_prep_later, server);
 		}
 		if (later) {
-			wl_event_source_timer_update(later, 400);
+			wl_event_source_timer_update(later, ZT_TIMER_ROT_RETRY_MS);
 		}
 		return 0;
 	}
@@ -884,7 +884,7 @@ static void rot_recheck_arm(struct zt_server *server) {
 		server->rot_recheck = wl_event_loop_add_timer(server->loop, rot_recheck_fired, server);
 	}
 	if (server->rot_recheck) {
-		wl_event_source_timer_update(server->rot_recheck, 100);
+		wl_event_source_timer_update(server->rot_recheck, ZT_TIMER_ROT_POLL_MS);
 	}
 }
 

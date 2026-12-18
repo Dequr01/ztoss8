@@ -1,8 +1,8 @@
 # ztmetro Second-Pass Split & Token Consolidation State
 
 - **Branch**: `cleanup/split-2`
-- **Current Phase**: PHASE 6 IN PROGRESS (`7/23` modules: `zt_navbar`..`zt_retrofit`)
-- **Last Good Commit**: `dd512ce` (`zt_render_frame`)
+- **Current Phase**: PHASE 6 IN PROGRESS (`8/23` modules: `zt_navbar`..`zt_turn`)
+- **Last Good Commit**: `49fe3cc` (`zt_retrofit`)
 
 ## Host Baseline (`ztbuild` Arch Linux x86_64)
 - **Build Command**: `make ztmetro` (in `/tmp/ztmetro-build` copy)
@@ -21,7 +21,7 @@
 - [x] Phase 5: Header prune (47 single-module items in 5 batches, 6 dead macros removed, unified `FONT_*`/`TILT_*` in `core/zrn_shared_tokens.h`; `ztmetro` + `settings/ztsettings` gates passed)
 
 ## Remaining Steps
-- [ ] Phase 6: Token consolidation (`zt_tokens.h` created; `7/23` modules done; remaining: `16` modules + `TOKEN-DRIFT.md`)
+- [ ] Phase 6: Token consolidation (`zt_tokens.h` created; `8/23` modules done; remaining: `15` modules + `TOKEN-DRIFT.md`)
 - [ ] Phase 7: Docs sync (`MAP.md`, `COMPONENTS.md`, `AGENTS.md`, `PENDING-S8-VERIFY.md`)
 
 ## Failures / Skipped
