@@ -259,7 +259,7 @@ void draw_tile(struct zt_server *server, int i) {
 	} else {
 		/* icon slightly above centre, label at the bottom left */
 		draw_glyph(server, cr, t->icon, t->label, t->w / 2, t->h * 0.44, t->h * 0.46 * k);
-		draw_text(cr, t->label, FONT_REGULAR, 13, 8, t->h - 23, t->w - 16, 0, false);
+		draw_text(cr, t->label, FONT_REGULAR, ZT_FONT_TILE_LABEL, 8, t->h - 23, t->w - 16, 0, false);
 	}
 	if (g_wd_badge && wd_command(t->command)) {
 		/* Waydroid not up yet, or failed: that, in the corner, over any count */
@@ -269,8 +269,8 @@ void draw_tile(struct zt_server *server, int i) {
 		char count[16];
 		snprintf(count, sizeof(count), "%d", t->live_count);
 		cairo_set_source_rgb(cr, 1, 1, 1);
-		draw_text(cr, count, FONT_LIGHT, t->size == TILE_SMALL ? 16 : 22,
-			t->w - 8 - text_width(count, FONT_LIGHT, t->size == TILE_SMALL ? 16 : 22), 4, 0, 0, false);
+		draw_text(cr, count, FONT_LIGHT, t->size == TILE_SMALL ? ZT_FONT_TILE_COUNT_S : ZT_FONT_TILE_COUNT_M,
+			t->w - 8 - text_width(count, FONT_LIGHT, t->size == TILE_SMALL ? ZT_FONT_TILE_COUNT_S : ZT_FONT_TILE_COUNT_M), 4, 0, 0, false);
 	} else if (t->live && t->live_badge[0]) {
 		tile_badge(cr, t, t->live_badge);
 	}
@@ -399,7 +399,7 @@ static void draw_tile_back(struct zt_server *server, int i) {
 				t->back_w = t->w - t->h - 16;
 			} else {
 				/* the picture behind them, dimmed so they read */
-				cairo_set_source_rgba(cr, 0, 0, 0, 0.58);
+				cairo_set_source_rgba(cr, 0, 0, 0, ZT_ALPHA_TILE_DIM);
 				cairo_paint(cr);
 			}
 		}
@@ -434,7 +434,7 @@ static void draw_tile_back(struct zt_server *server, int i) {
 	}
 	/* (the caption goes over the picture's square on a wide tile: it sits
 	 * where the lines do) */
-	draw_text(cr, t->live_title[0] ? t->live_title : t->label, FONT_REGULAR, 13, t->back_x, t->h - 23,
+	draw_text(cr, t->live_title[0] ? t->live_title : t->label, FONT_REGULAR, ZT_FONT_TILE_LABEL, t->back_x, t->h - 23,
 		t->back_w, 0, false);
 	if (t->live_progress >= 0) {
 		tile_progress(cr, t->w, t->h, t->live_progress, shell_light(server));
@@ -506,7 +506,7 @@ static void tile_signal_clear(struct zt_server *server, int i) {
 	t->live_badge[0] = t->live_image[0] = t->live_value[0] = 0;
 	t->live_progress = -1;
 	if (t->flip > 1.0f) {
-		animate(server, &t->flip, 0.0f, 500, 0, false);	/* back to its front */
+		animate(server, &t->flip, 0.0f, ZT_ANIM_TILE_UNFLIP_MS, 0, false);	/* back to its front */
 	}
 	if (server->width > 0 && !retro_on(server)) {
 		draw_tile(server, i);
@@ -904,7 +904,7 @@ void tile_flip_to(struct zt_server *server, struct tile *t, bool to_back) {
 	}
 	/* the Windows Phone live-tile notify flip: the face turns in and rocks
 	 * back a little (NotificationCycleShow overshoots -180 -> 35 -> -6 -> 0) */
-	animate_spring(server, &t->flip, to_back ? 180.0f : 0.0f, 520, 0.08f);
+	animate_spring(server, &t->flip, to_back ? 180.0f : 0.0f, ZT_ANIM_TILE_FLIP_MS, 0.08f);
 	/* the back stays up a while to be read; the front a random while */
 	t->next_flip_ms = now + (to_back ? 5000 + (uint32_t)(rand() % 3000) :
 		4000 + (uint32_t)(rand() % 6000));
