@@ -1,8 +1,8 @@
 # ztmetro Second-Pass Split & Token Consolidation State
 
 - **Branch**: `cleanup/split-2`
-- **Current Phase**: PHASE 3 COMPLETE (`zt_shade` extracted)
-- **Last Good Commit**: `306e1e7` (`zt_lockscreen`; `zt_shade` commit pending)
+- **Current Phase**: PHASE 5 COMPLETE (Header Prune + Shared `FONT_*`/`TILT_*`)
+- **Last Good Commit**: `e4a93c0` (dead macros removed; shared tokens commit pending)
 
 ## Host Baseline (`ztbuild` Arch Linux x86_64)
 - **Build Command**: `make ztmetro` (in `/tmp/ztmetro-build` copy)
@@ -17,12 +17,11 @@
 - [x] Phase 1: Extract `zt_navbar` (`105` lines; `0` new warnings, `0` symbol diffs, `22/22` PNGs `AE=0`)
 - [x] Phase 2: Extract `zt_lockscreen` (`420` lines; `0` new warnings, `+5` intended exports, `22/22` PNGs `AE=0`)
 - [x] Phase 3: Extract `zt_shade` (`529` lines; `0` new warnings, `+3` intended exports, `22/22` PNGs `AE=0`)
+- [x] Phase 4: Extract `zt_coverflow` (`259` lines; `0` new warnings, `0` symbol diffs, `22/22` PNGs `AE=0`)
+- [x] Phase 5: Header prune (47 single-module items in 5 batches, 6 dead macros removed, unified `FONT_*`/`TILT_*` in `core/zrn_shared_tokens.h`; `ztmetro` + `settings/ztsettings` gates passed)
 
 ## Remaining Steps
-- [ ] Phase 4: Extract `zt_coverflow`
-- [ ] Phase 3: Extract `zt_shade`
-- [ ] Phase 4: Extract `zt_coverflow`
-- [ ] Phase 5: Header prune (59 single-module items, 6 dead macros, unified `FONT_*`/`TILT_*`)
+- [ ] Phase 6: Token consolidation (`zt_tokens.h`, 1 module per commit, `TOKEN-DRIFT.md`)
 - [ ] Phase 6: Token consolidation (`zt_tokens.h`, 1 module per commit, `TOKEN-DRIFT.md`)
 - [ ] Phase 7: Docs sync (`MAP.md`, `COMPONENTS.md`, `AGENTS.md`, `PENDING-S8-VERIFY.md`)
 

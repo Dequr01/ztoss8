@@ -31,6 +31,7 @@
  */
 #define _GNU_SOURCE
 #include "core/zrnboard.h"
+#include "core/zrn_shared_tokens.h"
 #include "passcoded/passcode-proto.h"
 #ifdef HAVE_ZTOS_IAL
 #include <ztos-ial.h>
@@ -177,11 +178,11 @@ extern int nav_h;
 
 /* Motion, in milliseconds and degrees. Starting values, to be tuned by eye. */
 /* the press, as everywhere (ZMC_TILT_* in core/zrnmetrocore.h) */
-#define TILT_DEG	14	/* how far a pressed tile leans toward the finger */
+#define TILT_DEG	ZRN_TILT_DEG	/* how far a pressed tile leans toward the finger */
 const char *torch_sysfs_path(void);
 #define TORCH_PATH	torch_sysfs_path()
-#define TILT_IN_MS	70
-#define TILT_OUT_MS	200	/* back up on Log(10) (Windows Phone's TiltUp) */
+#define TILT_IN_MS	ZRN_SHELL_TILT_IN_MS
+#define TILT_OUT_MS	ZRN_TILT_OUT_MS	/* back up on Log(10) (Windows Phone's TiltUp) */
 /* Turns round the screen's left edge; positive takes the right-hand side
  * away from the viewer. As on a Lumia (screen capture, 60 fps): whatever
  * arrives comes from behind and swings forward into place; what leaves swings
@@ -212,10 +213,10 @@ extern float g_tile_out_ms;
 extern float g_turn_gap_ms, g_app_in_ms;
 #define TURN_GAP_MS	((uint32_t)g_turn_gap_ms)	/* black between Start leaving and an app arriving */
 
-#define FONT_LIGHT	"Segoe UI Light, Selawik Light, Open Sans Light, sans-serif"
-#define FONT_SEMILIGHT	"Segoe UI Semilight, Selawik Semilight, Open Sans, sans-serif"
-#define FONT_REGULAR	"Segoe UI, Selawik, Open Sans, Noto Sans, sans-serif"
-#define FONT_SEMIBOLD	"Segoe UI Semibold, Selawik Semibold, Open Sans Semibold, sans-serif"
+#define FONT_LIGHT	ZRN_SHELL_FONT_LIGHT
+#define FONT_SEMILIGHT	ZRN_SHELL_FONT_SEMILIGHT
+#define FONT_REGULAR	ZRN_SHELL_FONT_REGULAR
+#define FONT_SEMIBOLD	ZRN_SHELL_FONT_SEMIBOLD
 
 enum tile_size { TILE_SMALL, TILE_MEDIUM, TILE_WIDE };
 

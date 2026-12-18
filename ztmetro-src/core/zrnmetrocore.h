@@ -23,17 +23,18 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <cairo.h>
+#include "zrn_shared_tokens.h"
 
 /* The press, the same everywhere a finger can land (Start's tiles in the
  * shell use the same numbers): the thing leans toward the touch by up to
  * ZMC_TILT_DEG, though its far end never rises more than ZMC_TILT_LIFT points,
  * and sinks ZMC_PRESS_SINK of the eye's distance; in over ZMC_TILT_IN_MS, back
  * over ZMC_TILT_OUT_MS. */
-#define ZMC_TILT_DEG	14.0
+#define ZMC_TILT_DEG	((double)ZRN_TILT_DEG)
 #define ZMC_TILT_LIFT	40.0
 #define ZMC_PRESS_SINK	0.045
-#define ZMC_TILT_IN_MS	90
-#define ZMC_TILT_OUT_MS	200
+#define ZMC_TILT_IN_MS	ZRN_CORE_TILT_IN_MS
+#define ZMC_TILT_OUT_MS	ZRN_TILT_OUT_MS
 #define ZMC_MARGIN	16	/* left edge of everything: 20 px on a 450 px wide reference */
 enum { ZMC_STYLE_METRO, ZMC_STYLE_DOTMATRIX };
 enum { ZMC_THEME_DARK, ZMC_THEME_LIGHT };	/* Metro's light/dark; DotMatrix ignores it */
@@ -44,11 +45,11 @@ enum { ZMC_THEME_DARK, ZMC_THEME_LIGHT };	/* Metro's light/dark; DotMatrix ignor
 #define ZMC_MAX_HITS	160
 #define ZMC_MAX_ROWS	32
 
-#define FONT_LIGHT	"Segoe UI Light, Selawik Light, Selawik, Open Sans Light, sans-serif"
-#define FONT_SEMILIGHT	"Segoe UI Semilight, Selawik Semilight, Selawik, Open Sans, sans-serif"
-#define FONT_REGULAR	"Segoe UI, Selawik, Open Sans, sans-serif"
-#define FONT_SEMIBOLD	"Segoe UI Semibold, Selawik Semibold, Selawik, Open Sans Semibold, sans-serif"
-#define FONT_MONO	"DejaVu Sans Mono, Liberation Mono, monospace"
+#define FONT_LIGHT	ZRN_CORE_FONT_LIGHT
+#define FONT_SEMILIGHT	ZRN_CORE_FONT_SEMILIGHT
+#define FONT_REGULAR	ZRN_CORE_FONT_REGULAR
+#define FONT_SEMIBOLD	ZRN_CORE_FONT_SEMIBOLD
+#define FONT_MONO	ZRN_CORE_FONT_MONO
 
 /* ---- Design Tokens (Typography & Spacing, like React Native tokens.ts) ---- */
 #define ZMC_TYPE_HERO		52.0	/* Hero KPI (battery %, big primary stat)    */
