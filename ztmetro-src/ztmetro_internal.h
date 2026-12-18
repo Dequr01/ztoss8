@@ -1292,4 +1292,68 @@ double text_width(const char *text, const char *font, double size);
 void ui_sound(struct zt_server *server, enum ui_sound sound);
 #include "zt_passcode.h"
 
+
+/* cross-module prototypes needed by zt_retrofit */
+const char *app_name(struct zt_toplevel *toplevel);
+void boot_logo_prepare(struct zt_server *server);
+bool cell_searching(struct zt_server *server);
+void config_keep(const char *key, int value);
+void config_keep_text(const char *key, const char *value);
+void draw_lock(struct zt_server *server);
+void draw_nav(struct zt_server *server);
+void draw_splash(struct zt_server *server);
+void draw_status(struct zt_server *server);
+void launch(struct zt_server *server, const char *command);
+bool loading_active(struct zt_server *server);
+void shade_activate(struct zt_server *server, int index);
+void show_toplevel(struct zt_server *server, struct zt_toplevel *toplevel);
+const char *signal_short(struct zt_server *server, const char *command, char *out, size_t size);
+pid_t toplevel_pid(struct zt_toplevel *toplevel);
+void waydroid_power_request(const char *state);
+bool waydroid_window(const char *app_id);
+int wifi_bars(struct zt_server *server);
+bool wifi_up(void);
+#include "zt_retrofit.h"
+
+
+enum quick {
+	Q_WIFI, Q_DATA, Q_BLUETOOTH, Q_AIRPLANE, Q_ROTATION, Q_FLASHLIGHT, Q_LOCATION,
+	Q_BRIGHTNESS, Q_SETTINGS, Q_VIBRATE, Q_NONE, Q_COUNT,
+};
+struct zt_quick_def { const char *id, *icon, *label; };
+extern const struct zt_quick_def QUICK[Q_COUNT];
+
+struct quad_rec {
+	GLenum target;
+	GLuint tex;
+	float mvp[16];
+	float alpha, u_max, v_max, uv_off[2], tint[3], reveal, dpitch, grow[2], px[2], ramp[2], key[4];
+	bool swap_rb, opaque, mip, scissor;
+	GLint box[4];
+};
+
+struct app_draw {
+	struct zt_server *server;
+	struct wlr_surface *skip;	/* on a display plane: not drawn */
+	double ox, oy, fit;
+	float x, y, scale;	/* where the app area's corner goes, and how large */
+	float angle, alpha;
+	struct timespec when;
+	bool pre_on;		/* drawn through `pre` (a cover-flow card), not turned by `angle` */
+	float pre[16];
+};
+
+struct frost_scan {
+	bool hit[2];
+	uint32_t sig[2];
+	float bar[2][2];	/* the bar's top and bottom, points */
+	float reach[2][2];	/* and with the margin its blur reads */
+	float shown_top;	/* above it the lock or the action centre covers all */
+};
+
+struct scissor_state {
+	GLboolean on;
+	GLint box[4];
+};
+
 #endif /* ZTMETRO_INTERNAL_H */
