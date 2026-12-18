@@ -47,7 +47,7 @@ VERSION_FLAGS = -DZTMETRO_VERSION='"$(ZTMETRO_VERSION)"' -DZTMETRO_COMMIT='"$(ZT
 
 ZTMETRO_CFLAGS = $(CFLAGS) $(WARN) -DWLR_USE_UNSTABLE -I. $(VERSION_FLAGS) $(shell pkg-config --cflags $(PKGS)) $(IAL_FLAGS)
 ZTMETRO_LIBS = $(DM_WRAP_LDFLAGS) $(shell pkg-config --libs $(PKGS)) $(IAL_LIBS) -lm -lpthread
-ZTMETRO_SRCS = ztmetro.c ztmetro_state.c
+ZTMETRO_SRCS = ztmetro.c ztmetro_state.c zt_viewframe.c
 ZTMETRO_OBJS = $(patsubst %.c,obj/ztmetro/%.o,$(ZTMETRO_SRCS))
 ZTMETRO_RETRO_OBJS = $(patsubst retro/%.c,obj/ztmetro/retro_%.o,$(RETRO) $(DM_WRAP))
 ZTMETRO_HDRS = ztmetro_internal.h $(wildcard zt_*.h) xdg-shell-protocol.h VERSION $(RETRO_DEPS)

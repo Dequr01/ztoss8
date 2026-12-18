@@ -1196,4 +1196,6 @@ void backend_is_window(struct wlr_backend *backend, void *data);
 bool perflog(void);
 uint32_t now_ms(void);
 
+#include "zt_viewframe.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
