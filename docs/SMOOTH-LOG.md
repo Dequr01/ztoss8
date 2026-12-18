@@ -14,3 +14,10 @@
 - Isolated Mali-GLES2 3-run median (`scripts/s8-bench.sh`): `703` frames, `5` dropped, `p50=2.61 ms`, `p95=6.72 ms`, `p99=11.92 ms`, `max=95.11 ms` (run-1 max `137.44 ms` at `seq=176`), `in_p50/p95=14.64/23.08 ms`.
 - Launch TTID/TTFD medians (3 runs): `ztfiles=544.35 ms`, `ztpower=604.18 ms`, `ztsettings=648.88 ms`.
 - Bug noted during baseline inspection: `ztmetro.c:308` sets `server->locked = true` unconditionally at startup even when `config` has `lock = off` (will log in `docs/EDGE-CASES.md`).
+
+## Phase 4 — Candidate 1: `input_coalesce` (**REVERTED**)
+- **Hypothesis**: Coalescing `touch_motion` per vsync and flushing in `output_frame()` reduces drag frame-time `p95` and jitter.
+- **Result (5× OFF vs 5× ON, S8 Mali-GLES2 `gesture`)**:
+  - OFF: `dropped=5`, `p50=2.88 ms`, `p95=7.55 ms`, `p99=21.09 ms`, `max=109.58 ms`, `in_p95=22.87 ms`, `td_p95=19.23 ms`, `tm_p95=22.80 ms`.
+  - ON: `dropped=5`, `p50=2.87 ms`, `p95=7.94 ms` (+0.39 ms), `p99=19.57 ms`, `max=105.90 ms`, `in_p95=23.14 ms` (+0.27 ms), `td_p95=21.67 ms`, `tm_p95=23.42 ms`.
+- **Decision**: Reverted. `p95` and `in_p95` slightly regressed; single-process `ztmetro` already delivers 60 Hz events inline without multi-process handoff lag. (Consecutive fails: 1/3.)
