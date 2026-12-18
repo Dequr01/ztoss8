@@ -1,44 +1,30 @@
 # ztmetro Headless Render Gallery Index
 
-## Status
+## Host Baseline (`docs/gallery/baseline-host/`)
 
-- **Render execution**: **SKIPPED** (`ztmetro-src/ztmetro` is an `aarch64` ELF executable; running `./ztmetro-src/ztmetro --render docs/gallery` on this `x86_64` host failed with `Exec format error`, exit `126`, no `qemu-aarch64` binary or host `wlroots`/Wayland dev libraries are installed, and S8 `zerone@192.168.100.99` is offline/timed out).
-- **Contact sheet (`docs/gallery/contact-sheet.png`)**: **SKIPPED** (no rendered PNGs available yet; ImageMagick `/usr/bin/montage` IS installed on host).
-- **Read-only code rule**: Respected (no `.c`, `.h`, or `Makefile` modified to cross-compile or force a host build).
+- **Environment**: `ztbuild` (`archlinux:latest`, `x86_64`, `wlroots0.20` `0.20.3-1`, `cairo` `1.18.6-1`, `pango` `1:1.59.0-1`, `ttf-dejavu`)
+- **Command**: `HOME=/tmp/zt-render-home TZ=UTC LD_PRELOAD=/tmp/fixed_time.so WLR_BACKENDS=headless WLR_RENDERER=pixman ZTMETRO_SCALE=2 ./ztmetro --render`
+- **Stability check**: Rendered twice (`baseline-a/` vs `baseline-b/`): **22/22 PNGs** matched with `compare -metric AE` = `0`.
+- **Contact sheet**: `docs/gallery/baseline-host/contact-sheet.png` (labeled, 5-column `montage`).
+- **Rule**: Host renders are compared **only** against `docs/gallery/baseline-host/`. S8 on-device parity remains pending in `docs/PENDING-S8-VERIFY.md`.
 
-## Screens Emitted by `--render` (`ztmetro.c:render_to_files`, L599–672)
+## Rendered Files (22 PNGs + Contact Sheet)
 
-`render_to_files()` runs at `360x740` logical points and writes the following PNGs (22 files verified in `ztmetro-src/CLEANUP-STATE.md` with built-in/default Start tiles `tile-0`..`tile-7`):
-
-| Name | File | Source Function (`file:line`) | What It Shows | Status |
+| Name | File | Source Function (`file:line`) | What It Shows | Host Baseline |
 |---|---|---|---|---|
-| `android-compiling` | `docs/gallery/android-compiling.png` | `zt_cairo.c:prepare_compiling` (L181-202) | Android runtime compilation screen (`Compiling with ztOSAndroidRuntimeV1`, progress bar outline, `Stop` button) | Not rendered (host `aarch64` exec error) |
-| `status` | `docs/gallery/status.png` | `zt_status.c:draw_status` (L801-888) | Portrait status bar (`STATUS_H=28`: signal, tech, Wi-Fi, BT, battery, clock) | Not rendered |
-| `lock` | `docs/gallery/lock.png` | `zt_status.c:draw_lock` (L1308-1356) | Metro lockscreen background/wallpaper + gradient shade (plus clock/notes/media sub-layers) | Not rendered |
-| `hyperscan` | `docs/gallery/hyperscan.png` | `zt_hyperscan.c:hyper_open` -> `draw_hyper` (L273-373) | Hyperscan universal search empty state with prompt | Not rendered |
-| `hyperscan-query` | `docs/gallery/hyperscan-query.png` | `zt_hyperscan.c:draw_hyper` (L273-373) | Hyperscan universal search with active query (`"th"` or `$ZTMETRO_HYPER`) and grouped hits | Not rendered |
-| `nav` | `docs/gallery/nav.png` | `zt_status.c:draw_nav` (L2091-2154) | Portrait 3-button navigation bar (`Back`, `Start`, `Search`) | Not rendered |
-| `splash` | `docs/gallery/splash.png` | `zt_status.c:draw_splash` (L2194-2221) | Boot splash (`ztOS` 56pt light or DotMatrix `"ALPHA"`) | Not rendered |
-| `sensorhub_fail` | `docs/gallery/sensorhub_fail.png` | `zt_splash.c:draw_sensorhub_fail` (L417-484) | SensorHub init failure screen with warning triangle, `Reboot` and `Continue Anyway` buttons | Not rendered |
-| `shade` | `docs/gallery/shade.png` | `zt_status.c:draw_shade` (L1945-2047) | Action Center / Shade (expanded status row, 8 quick action tiles, `CLEAR ALL`/`ALL SETTINGS`, notifications, handle) | Not rendered |
-| `authentication` | `docs/gallery/authentication.png` | `zt_notifications.c:draw_dialog` (L343-466) | Polkit/system authentication modal dialog (`Enter your password`) | Not rendered |
-| `authentication-retry` | `docs/gallery/authentication-retry.png` | `zt_notifications.c:draw_dialog` (L343-466) | Authentication modal dialog showing `Incorrect password. Try again.` state | Not rendered |
-| `keyboard` | `docs/gallery/keyboard.png` | `zt_osk.c:draw_osk` (L218-344) | Standard QWERTY on-screen keyboard with trackpad dot nub | Not rendered |
-| `keyboard-trackpad` | `docs/gallery/keyboard-trackpad.png` | `zt_osk.c:draw_osk` (L325-333) | OSK in `"move cursor"` trackpad overlay mode | Not rendered |
-| `keyboard-terminal` | `docs/gallery/keyboard-terminal.png` | `zt_osk.c:draw_osk` (L218-344) | OSK with extra terminal row (`Esc`, `Tab`, `Ctrl`, arrows) | Not rendered |
-| `tile-0` .. `tile-7` | `docs/gallery/tile-0.png` .. `tile-7.png` | `ztmetro.c:render_to_files` (L658-670) | Individual Start screen tiles (`t->color`, centered `draw_glyph`, no bottom label) | Not rendered |
-
-*(Note: `render_to_files()` does not currently emit standalone PNGs for Start Grid assembled, App List, Swivel Letter Board, Passcode Pad, Toast Banner, Volume HUD, Task Switcher, Landscape Cover-Flow, or Icon Rail.)*
-
-## How to Generate Gallery & Contact Sheet (when S8 is connected)
-
-```bash
-# 1. On S8 (aarch64): render all headless PNGs
-ssh zerone@192.168.100.99 'mkdir -p /tmp/zt-gallery && ZTMETRO_SCALE=2 /tmp/ztmetro-src/ztmetro --render /tmp/zt-gallery'
-
-# 2. Copy PNGs into docs/gallery/
-scp 'zerone@192.168.100.99:/tmp/zt-gallery/*.png' docs/gallery/
-
-# 3. Build labeled contact sheet on host with ImageMagick montage
-montage docs/gallery/*.png -label '%t' -geometry 240x+8+8 -tile 5x -background '#111111' -fill '#ffffff' docs/gallery/contact-sheet.png
-```
+| `android-compiling` | `docs/gallery/baseline-host/android-compiling.png` | `zt_cairo.c:prepare_compiling` | Android runtime progress bar (`128x8` bar layer overwrites text layer under same `g_dump_name`) | `AE=0` |
+| `authentication` | `docs/gallery/baseline-host/authentication.png` | `zt_notifications.c:draw_dialog` | Polkit/system authentication modal dialog (`Enter your password`) | `AE=0` |
+| `authentication-retry` | `docs/gallery/baseline-host/authentication-retry.png` | `zt_notifications.c:draw_dialog` | Authentication modal dialog showing `Incorrect password. Try again.` | `AE=0` |
+| `hyperscan` | `docs/gallery/baseline-host/hyperscan.png` | `zt_hyperscan.c:hyper_open` -> `draw_hyper` | Hyperscan universal search empty state | `AE=0` |
+| `hyperscan-query` | `docs/gallery/baseline-host/hyperscan-query.png` | `zt_hyperscan.c:draw_hyper` | Hyperscan universal search with active `"th"` query | `AE=0` |
+| `keyboard` | `docs/gallery/baseline-host/keyboard.png` | `zt_osk.c:draw_osk` | Standard QWERTY on-screen keyboard with trackpad dot nub | `AE=0` |
+| `keyboard-terminal` | `docs/gallery/baseline-host/keyboard-terminal.png` | `zt_osk.c:draw_osk` | OSK with extra terminal row (`Esc`, `Tab`, `Ctrl`, arrows) | `AE=0` |
+| `keyboard-trackpad` | `docs/gallery/baseline-host/keyboard-trackpad.png` | `zt_osk.c:draw_osk` | OSK in `"move cursor"` trackpad overlay mode | `AE=0` |
+| `lock` | `docs/gallery/baseline-host/lock.png` | `zt_status.c:draw_lock` | Metro lockscreen background/wallpaper + gradient shade | `AE=0` |
+| `nav` | `docs/gallery/baseline-host/nav.png` | `zt_status.c:draw_nav` | Portrait 3-button navigation bar (`Back`, `Start`, `Search`) | `AE=0` |
+| `sensorhub_fail` | `docs/gallery/baseline-host/sensorhub_fail.png` | `zt_splash.c:draw_sensorhub_fail` | SensorHub init failure screen with `Reboot` & `Continue Anyway` | `AE=0` |
+| `shade` | `docs/gallery/baseline-host/shade.png` | `zt_status.c:draw_shade` | Action Center / Shade (status, 8 quick tiles, links, handle) | `AE=0` |
+| `splash` | `docs/gallery/baseline-host/splash.png` | `zt_status.c:draw_splash` | Boot splash (`ztOS` 56pt light) | `AE=0` |
+| `status` | `docs/gallery/baseline-host/status.png` | `zt_status.c:draw_status` | Portrait status bar (`STATUS_H=28`: signal, Wi-Fi, battery, clock) | `AE=0` |
+| `tile-0` .. `tile-7` | `docs/gallery/baseline-host/tile-0.png` .. `tile-7.png` | `ztmetro.c:render_to_files` | Start screen tiles (`Phone`, `Settings`, `Files`, `Browser`, `Mail`, `Camera`, `Music`, `Terminal`) | `AE=0` |
+| `contact-sheet` | `docs/gallery/baseline-host/contact-sheet.png` | `montage` | Labeled 5-column contact sheet of all 22 baseline PNGs | Built |
