@@ -1469,4 +1469,6 @@ void mat_identity(float m[16]);
 void mat_rotate_x(float m[16], float degrees);
 #include "zt_cairo.h"
 
+#include "zt_renderer.h"
+
 #endif /* ZTMETRO_INTERNAL_H */
