@@ -138,8 +138,6 @@ extern int nav_h;
 #define SCREEN_TIMEOUT_S 60	/* idle time before the screen sleeps, by default */
 #define TOP_PAD		14	/* Start: above the first row */
 #define MAX_UNITS	8	/* Start: the most small tiles a row can hold */
-#define EDGE		18	/* how close to the glass edge a system gesture starts */
-#define SWIPE		56	/* how far a system gesture has to travel */
 #define SLOP		8	/* movement that turns a tap into a drag */
 #define LONG_PRESS_MS	450
 /* A tile or row leans in only once the finger has stayed put this long: shown
@@ -147,7 +145,6 @@ extern int nav_h;
 #define PRESS_DELAY_MS	80
 #define PEEK_H		(STATUS_H + 22)	/* the status bar held: its second line too */
 #define PEEK_HOLD_MS	320	/* how long a finger rests on it first */
-#define PEEK_STAY_MS	3000	/* and how long it stays after the finger lifts */
 #define MAX_TILES	64
 #define BOARD_MARGIN	16
 #define MAX_ITEMS	640	/* the app list: every application, and the letters between */
@@ -172,11 +169,9 @@ extern int nav_h;
  * finger's speed and is drawn back by a spring that does not bounce. */
 #define SCROLL_TAU_MS	380.0f
 #define SCROLL_RESIST	0.35
-#define SCROLL_MAX_V	7.0f	/* points per ms */
 #define SCROLL_EDGE_V	1.4f	/* the most it may carry past an end */
 #define SPRING_W	0.016f	/* per ms: back in place in about a quarter of a second */
 #define PAGE_MS		300	/* Start and the app list changing places */
-#define PAGE_FLICK_V	0.35f	/* points per ms across: a flick, whatever the distance */
 #define EDIT_MS		180
 #define BADGE		32	/* the round buttons on a tile being edited */
 #define MENU_H		62
@@ -207,8 +202,6 @@ int torch_sysfs_level(void);
 #define TORCH_LEVEL	torch_sysfs_level()
 #define TILT_IN_MS	70
 #define TILT_OUT_MS	200	/* back up on Log(10) (Windows Phone's TiltUp) */
-#define MAGNET_RANGE	188.0	/* points: WP's 250 px threshold on its 480-px-wide screen */
-#define MAGNET_SINK	0.12	/* how far a tile pressed at its middle shrinks (WP: 88 px deep) */
 /* Turns round the screen's left edge; positive takes the right-hand side
  * away from the viewer. As on a Lumia (screen capture, 60 fps): whatever
  * arrives comes from behind and swings forward into place; what leaves swings
@@ -422,22 +415,8 @@ struct zt_text_input {
 	struct wl_listener enable, disable, destroy, commit;
 };
 
-struct zt_keyboard {
-	struct wl_list link;
-	struct zt_server *server;
-	struct wlr_keyboard *wlr_keyboard;
-	struct wl_listener modifiers, key, destroy;
-};
-
-struct zt_touch_device {
-	struct zt_server *server;
-	struct wlr_touch *touch;
-	struct wl_listener down, up, motion, cancel, destroy;
-};
-
 /* A mouse (or an emulator's pointer) taken as a finger: the left button
  * touches, moving drags, letting go lifts. Where it is, in points. */
-#define POINTER_TOUCH_ID	900
 struct zt_pointer_device {
 	struct zt_server *server;
 	struct wlr_pointer *pointer;
