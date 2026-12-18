@@ -484,7 +484,6 @@ static void status_row(struct zt_server *server, cairo_t *cr, bool details, bool
 	double gap = fmax(1.0, round(cell * 0.085));
 	double bw = round(cell * 1.95);
 	double nub_w = round(cell * 0.16);
-	double nub_h = round(cell * 0.38);
 	double bx = right - clock_w - cell * 0.9 - (bw + gap + nub_w);
 	if (battery >= 0) {
 		double cx = bx + bw / 2.0;
