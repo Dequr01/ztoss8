@@ -72,13 +72,13 @@ void draw_nav(struct zt_server *server) {
 			/* while the keyboard is up, the same button puts it away: the
 			 * phone's keyboard glyph (Segoe UI Symbol E144) */
 			if (server->osk_visible) {
-				draw_text(cr, u8"\ue144", "Segoe UI Symbol, Segoe MDL2 Assets", 24, cx - 20, 0, 40, NAV_H, true);
+				draw_text(cr, u8"\ue144", "Segoe UI Symbol, Segoe MDL2 Assets", ZT_FONT_NAV_GLYPH, cx - 20, 0, 40, NAV_H, true);
 			} else {
 				draw_icon(cr, "search", cx, cy, 20);
 			}
 		} else {
 			if (server->nav_center_icon == 1) {
-				draw_text(cr, "ZRN", FONT_SEMILIGHT, 17, cx - 40, 0, 80, NAV_H, true);
+				draw_text(cr, "ZRN", FONT_SEMILIGHT, ZT_FONT_NAV_ZRN, cx - 40, 0, 80, NAV_H, true);
 			} else if (server->nav_center_icon == 2) {
 				cairo_rectangle(cr, cx - 9, cy - 9, 18, 18); cairo_fill(cr);
 			} else if (server->nav_center_icon == 3) {

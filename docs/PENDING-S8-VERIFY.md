@@ -28,3 +28,6 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 ### 5. Header Prune & `core/zrn_shared_tokens.h` (Phase 5)
 - **What changed**: Moved 47 single-module declarations out of `ztmetro_internal.h` into module headers across 5 batches; removed 6 unused macros (`STATUS_IN_MS`, `STATUS_OUT_MS`, `TILE_LAST_LATE_MS`, `TILE_JITTER_MS`, `TILE_JITTER_SPEED`, `APP_OUT_MS`; kept `_GNU_SOURCE`); unified `FONT_*` and `TILT_*` via `core/zrn_shared_tokens.h` (preserving all existing values verbatim).
 - **Build & Render check**: Build `ztmetro` and `ztsettings` on S8; run `--render` and `compare -metric AE` (`22/22` PNGs verified `AE=0` on host).
+
+### 6. Token Consolidation (`zt_tokens.h`, Phase 6)
+- `zt_navbar.c`: replaced hardcoded font sizes `24`, `17` with `ZT_FONT_NAV_GLYPH`, `ZT_FONT_NAV_ZRN` (`nav.png` / on-device OSK glyph & ZRN label, `22/22` host PNGs `AE=0`).
