@@ -180,7 +180,7 @@ void draw_media_card(struct zt_server *server, cairo_t *cr, double x, double y,
 	double ink = light ? 0.0 : 1.0;
 	double grey = light ? 0.38 : 0.68;
 	if (glass) {
-		cairo_set_source_rgba(cr, bg, bg, bg, 0.72);
+		cairo_set_source_rgba(cr, bg, bg, bg, ZT_ALPHA_MEDIA_GLASS);
 	} else {
 		cairo_set_source_rgb(cr, bg, bg, bg);
 	}
@@ -195,10 +195,10 @@ void draw_media_card(struct zt_server *server, cairo_t *cr, double x, double y,
 	if (tw < 40.0) tw = 40.0;
 	cairo_set_source_rgb(cr, ink, ink, ink);
 	draw_text(cr, server->media_title[0] ? server->media_title : "Now Playing",
-		FONT_SEMIBOLD, 14.5, x + 14.0, y + 11.0, tw, 0, false);
+		FONT_SEMIBOLD, ZT_FONT_MEDIA_TITLE, x + 14.0, y + 11.0, tw, 0, false);
 	cairo_set_source_rgb(cr, grey, grey, grey);
 	draw_text(cr, server->media_artist[0] ? server->media_artist : "Media",
-		FONT_REGULAR, 12.5, x + 14.0, y + 34.0, tw, 0, false);
+		FONT_REGULAR, ZT_FONT_MEDIA_ARTIST, x + 14.0, y + 34.0, tw, 0, false);
 
 	cairo_set_source_rgb(cr, ink, ink, ink);
 	for (int k = 0; k < 3; k++) {
@@ -237,11 +237,11 @@ static void draw_lock_clock(struct zt_server *server) {
 	char line[64];
 	cairo_set_source_rgb(cr, 1, 1, 1);
 	strftime(line, sizeof(line), "%H:%M", &tm);
-	draw_text(cr, line, FONT_LIGHT, 92, 16, server->height - 268, 0, 0, false);
+	draw_text(cr, line, FONT_LIGHT, ZT_FONT_LOCK_CLOCK, 16, server->height - 268, 0, 0, false);
 	strftime(line, sizeof(line), "%A", &tm);
-	draw_text(cr, line, FONT_SEMILIGHT, 30, 20, server->height - 156, 0, 0, false);
+	draw_text(cr, line, FONT_SEMILIGHT, ZT_FONT_LOCK_DATE, 20, server->height - 156, 0, 0, false);
 	strftime(line, sizeof(line), "%B %-d", &tm);
-	draw_text(cr, line, FONT_SEMILIGHT, 30, 20, server->height - 120, 0, 0, false);
+	draw_text(cr, line, FONT_SEMILIGHT, ZT_FONT_LOCK_DATE, 20, server->height - 120, 0, 0, false);
 	zt_buffer_show(server, &server->lock_clock_layer, buffer, cr, server->width, LOCK_CLOCK_H);
 }
 
@@ -278,11 +278,11 @@ static void draw_lock_notes(struct zt_server *server) {
 			cairo_set_line_width(cr, 1.5);
 			cairo_rectangle(cr, x + 1, cy - 12, 24, 24);
 			cairo_stroke(cr);
-			draw_text(cr, initial, FONT_SEMIBOLD, 15, x + 1, cy - 12, 24, 24, true);
+			draw_text(cr, initial, FONT_SEMIBOLD, ZT_FONT_LOCK_INITIAL, x + 1, cy - 12, 24, 24, true);
 		}
 		snprintf(line, sizeof(line), "%d", counts[i]);
-		draw_text(cr, line, FONT_SEMILIGHT, 22, x + 32, cy - 15, 0, 0, false);
-		x += 32 + text_width(line, FONT_SEMILIGHT, 22) + 22;
+		draw_text(cr, line, FONT_SEMILIGHT, ZT_FONT_LOCK_COUNT, x + 32, cy - 15, 0, 0, false);
+		x += 32 + text_width(line, FONT_SEMILIGHT, ZT_FONT_LOCK_COUNT) + 22;
 	}
 	zt_buffer_show(server, &server->lock_note_layer, buffer, cr, server->width, LOCK_NOTE_H);
 }
@@ -300,7 +300,8 @@ void draw_lock_media(struct zt_server *server) {
 	cairo_paint(cr);
 	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
 	if (server->media) {
-		draw_media_card(server, cr, 12.0, 0.0, server->width - 24.0, LOCK_MEDIA_H, true);
+		draw_media_card(server, cr, ZT_MARGIN_LOCK_MEDIA, 0.0,
+			server->width - 2 * ZT_MARGIN_LOCK_MEDIA, LOCK_MEDIA_H, true);
 	}
 	zt_buffer_show(server, &server->lock_media_layer, buffer, cr, server->width, LOCK_MEDIA_H);
 }
@@ -316,11 +317,11 @@ static void lock_lift_sync(struct zt_server *server, bool animated) {
 		return;
 	}
 	if (animated && server->screen_on && server->locked && server->lock_y > -1.0f) {
-		animate_wplog(server, &server->lock_lift, to, 300, 0, 8.0f);
+		animate_wplog(server, &server->lock_lift, to, ZT_ANIM_LOCK_LIFT_MS, 0, 8.0f);
 	} else {
 		server->lock_lift = to;
 		if (animating(server, &server->lock_lift)) {
-			animate(server, &server->lock_lift, to, 1, 0, true);
+			animate(server, &server->lock_lift, to, ZT_ANIM_SNAP_MS, 0, true);
 		}
 	}
 }
@@ -409,8 +410,8 @@ void lock(struct zt_server *server) {
 	server->locked = true;
 	server->switcher = false;
 	server->switch_t = 0.0f;
-	animate(server, &server->switch_t, 0.0f, 1, 0, true);
-	animate(server, &server->lock_y, 0.0f, 1, 0, true);
+	animate(server, &server->switch_t, 0.0f, ZT_ANIM_SNAP_MS, 0, true);
+	animate(server, &server->lock_y, 0.0f, ZT_ANIM_SNAP_MS, 0, true);
 	server->lock_y = 0.0f;
 	server->pc_pad = false;
 	draw_lock(server);
