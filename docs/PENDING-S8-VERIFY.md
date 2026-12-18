@@ -34,3 +34,4 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
 - `zt_wallpaper.c`: replaced progress bar track alpha `0.28` with `ZT_ALPHA_PROGRESS_TRACK` (`tile-*` live progress overlays, `22/22` host PNGs `AE=0`).
 - `zt_ctlpipe.c`: replaced volume show anim `140` (`ZT_ANIM_VOL_SHOW_MS`) and volume hide timer `4000` (`ZT_TIMER_VOL_HIDE_MS`); runtime volume pipe behavior (`22/22` host PNGs `AE=0`).
 - `zt_proximity.c`: replaced proximity/waydroid idle dim timer `15000` with `ZT_TIMER_IDLE_DIM_MS` (`22/22` host PNGs `AE=0`).
+- `zt_rearrange.c`: replaced pinned-tile press animation duration `320` with `ZT_ANIM_PIN_PRESS_MS` (`22/22` host PNGs `AE=0`).
