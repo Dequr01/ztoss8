@@ -45,9 +45,23 @@ ZTMETRO_VERSION := $(shell tr -d ' \n' < VERSION 2>/dev/null)
 ZTMETRO_COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null)
 VERSION_FLAGS = -DZTMETRO_VERSION='"$(ZTMETRO_VERSION)"' -DZTMETRO_COMMIT='"$(ZTMETRO_COMMIT)"'
 
-ztmetro: ztmetro.c auth/prompt.c xdg-shell-protocol.h VERSION $(RETRO_DEPS) $(DM_WRAP)
-	$(CC) $(CFLAGS) $(WARN) -DWLR_USE_UNSTABLE -I. $(VERSION_FLAGS) $(shell pkg-config --cflags $(PKGS)) $(IAL_FLAGS) \
-		-o $@ ztmetro.c $(RETRO) $(DM_WRAP) $(DM_WRAP_LDFLAGS) $(shell pkg-config --libs $(PKGS)) $(IAL_LIBS) -lm -lpthread
+ZTMETRO_CFLAGS = $(CFLAGS) $(WARN) -DWLR_USE_UNSTABLE -I. $(VERSION_FLAGS) $(shell pkg-config --cflags $(PKGS)) $(IAL_FLAGS)
+ZTMETRO_LIBS = $(DM_WRAP_LDFLAGS) $(shell pkg-config --libs $(PKGS)) $(IAL_LIBS) -lm -lpthread
+ZTMETRO_SRCS = ztmetro.c ztmetro_state.c
+ZTMETRO_OBJS = $(patsubst %.c,obj/ztmetro/%.o,$(ZTMETRO_SRCS))
+ZTMETRO_RETRO_OBJS = $(patsubst retro/%.c,obj/ztmetro/retro_%.o,$(RETRO) $(DM_WRAP))
+ZTMETRO_HDRS = ztmetro_internal.h $(wildcard zt_*.h) xdg-shell-protocol.h VERSION $(RETRO_DEPS)
+
+obj/ztmetro/%.o: %.c $(ZTMETRO_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(ZTMETRO_CFLAGS) -c -o $@ $<
+
+obj/ztmetro/retro_%.o: retro/%.c $(ZTMETRO_HDRS)
+	@mkdir -p $(dir $@)
+	$(CC) $(ZTMETRO_CFLAGS) -c -o $@ $<
+
+ztmetro: $(ZTMETRO_OBJS) $(ZTMETRO_RETRO_OBJS) auth/prompt.c
+	$(CC) -o $@ $(ZTMETRO_OBJS) $(ZTMETRO_RETRO_OBJS) $(ZTMETRO_LIBS)
 
 # the DotMatrix screens rendered offscreen to PNG files, to check them without a phone
 retro/dm-test: retro/dm-test.c $(RETRO_DEPS)

@@ -1,8 +1,8 @@
 # ztmetro.c Cleanup State
 
 - **Branch**: `cleanup/ztmetro-split` (pre-cleanup snapshot on `wip-before-cleanup`)
-- **Current Phase**: Phase 2 complete -> Ready for Phase 3 (Module extractions M00..M24)
-- **Last Good Commit**: pending Phase 2 commit (`5f39f40` was Phase 1)
+- **Current Phase**: Phase 3 (Extracting M01 `zt_viewframe`)
+- **Last Good Commit**: pending M00 commit (`78e6585` was Phase 2)
 
 ## Baseline (clean native build on S8 `zerone@192.168.100.99`)
 - **Source**: `ztmetro-src/ztmetro.c` (23,689 lines, sha256 `b2881ea86b3eabf62802c0d7d0f0b762d1db6edcda6b2d12925fed092d5898b4`)
@@ -14,10 +14,9 @@
 - **Headless Smoke Test (`--render`)**: `exit=0`, 22 PNGs (`android-compiling.png`, `authentication-retry.png`, `authentication.png`, `hyperscan-query.png`, `hyperscan.png`, `keyboard-terminal.png`, `keyboard-trackpad.png`, `keyboard.png`, `lock.png`, `nav.png`, `sensorhub_fail.png`, `shade.png`, `splash.png`, `status.png`, `tile-0.png`..`tile-7.png`)
 
 ## Modules Done
-- (none yet)
+- M00 `ztmetro_internal.h` + `ztmetro_state.c` + incremental `Makefile` (1,357L extracted from L1–1354; `ztmetro.c` 23,689L -> 22,366L)
 
 ## Modules Remaining
-- M00 `ztmetro_internal.h` + `ztmetro_state.c` (1,354L)
 - M01 `zt_viewframe` (332L)
 - M02 `zt_haptics` (119L)
 - M03 `zt_splash` (560L)
