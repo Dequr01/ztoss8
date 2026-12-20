@@ -38,7 +38,7 @@ start_comp() {
   local lock_mode="$1"
   local tag="$2"
   write_cfg "$lock_mode"
-  rm -rf "$RT/ztmetro.ctl" "$RT/wayland-0" "$RT/wayland-0.lock" /run/ztmetro/*.csv /run/ztmetro/perf_live
+  rm -rf "$RT/ztmetro.ctl" "$RT/wayland-0" "$RT/wayland-0.lock" "$RT/ztmetro-perf" /run/ztmetro/*.csv /run/ztmetro/perf_live
   HOME="$BH" XDG_RUNTIME_DIR="$RT" WLR_BACKENDS=headless WLR_RENDERER=gles2 \
     ZTMETRO_SCALE=2 ZTMETRO_PERF=1 "$BIN" > "$OUT_DIR/${tag}.log" 2>&1 &
   COMP_PID=$!
@@ -127,7 +127,7 @@ run_scenario() {
   local fd_delta=$((fd_after - fd_before))
 
   mkdir -p "$OUT_DIR/$name"
-  cp -f /run/ztmetro/*.csv "$OUT_DIR/$name/" 2>/dev/null || true
+  cp -f "$RT/ztmetro-perf"/*.csv "$OUT_DIR/$name/" 2>/dev/null || cp -f /run/ztmetro/*.csv "$OUT_DIR/$name/" 2>/dev/null || true
 
   local log="$OUT_DIR/${name}.log"
   local frames_csv="$OUT_DIR/$name/frames.csv"
