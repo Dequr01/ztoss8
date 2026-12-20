@@ -273,48 +273,100 @@ void draw_hyper(struct zt_server *server) {
 	double w = area_w(server), h = area_h(server);	/* (the apps' area of the view) */
 	cairo_t *cr;
 	struct zt_buffer *buffer = zt_buffer_create(server, w, h, &cr);
-	/* the theme's background and ink (black and white in dark, as it was);
-	 * its greys a darker grey in light */
 	bool light = shell_light(server);
-	double ink = light ? 0 : 1, grey = light ? 0.40 : 0.6;
-	cairo_set_source_rgb(cr, 1 - ink, 1 - ink, 1 - ink);
+	double ink = light ? 0 : 1, grey = light ? 0.38 : 0.65;
+	set_rgb(cr, shell_bg_color(server));
 	cairo_paint(cr);
-	/* the ring, and the name */
+	/* Stitch WP8 Search Center: ring + lowercase display title */
 	set_rgb(cr, server->accent);
-	cairo_set_line_width(cr, 3);
-	cairo_arc(cr, ZT_MARGIN_HYPER + 14, 16 + 14, 12, 0, 2 * M_PI);
+	cairo_set_line_width(cr, 2.5);
+	cairo_arc(cr, ZT_MARGIN_HYPER + 12, 16 + 14, 10, 0, 2 * M_PI);
 	cairo_stroke(cr);
 	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_text(cr, "Hyperscan", FONT_SEMILIGHT, ZT_FONT_HYPER_TITLE, ZT_MARGIN_HYPER + 38, 13, 0, 0, false);
-	/* the box, white with the keyboard up for it, and its caret; on the
-	 * white of the light theme it has an edge in the theme's ink */
-	zmc_searchbox_bg_draw(cr, ZT_MARGIN_HYPER, HYPER_BOX_Y, w - 2 * ZT_MARGIN_HYPER,
-		HYPER_BOX_H, light, shell_fg_color(server));
+	draw_text(cr, "hyperscan", FONT_LIGHT, ZT_FONT_HYPER_TITLE + 4, ZT_MARGIN_HYPER + 32, 10, 0, 0, false);
+
+	/* Themed 2pt-bordered sharp search box */
+	double bx = ZT_MARGIN_HYPER, bw = w - 2 * ZT_MARGIN_HYPER;
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_DARK);
+	cairo_rectangle(cr, bx, HYPER_BOX_Y, bw, HYPER_BOX_H);
+	cairo_fill(cr);
+	cairo_set_source_rgb(cr, ink, ink, ink);
+	cairo_set_line_width(cr, 2.0);
+	cairo_rectangle(cr, bx + 1.0, HYPER_BOX_Y + 1.0, bw - 2.0, HYPER_BOX_H - 2.0);
+	cairo_stroke(cr);
 	if (server->hyper_q[0]) {
-		cairo_set_source_rgb(cr, 0, 0, 0);
-		draw_text(cr, server->hyper_q, FONT_REGULAR, ZT_FONT_HYPER_QUERY, 22, HYPER_BOX_Y + 9, w - 48, 0, false);
+		cairo_set_source_rgb(cr, ink, ink, ink);
+		draw_text(cr, server->hyper_q, FONT_REGULAR, ZT_FONT_HYPER_QUERY, bx + 10, HYPER_BOX_Y + 9, bw - 26, 0, false);
 	} else {
-		cairo_set_source_rgb(cr, ZT_RGB_PLACEHOLDER);
-		draw_text(cr, "search apps, settings, files and the web", FONT_REGULAR, ZT_FONT_HYPER_HINT, 22,
-			HYPER_BOX_Y + 11, w - 48, 0, false);
+		cairo_set_source_rgb(cr, grey, grey, grey);
+		draw_text(cr, "search apps, settings, files and the web", FONT_REGULAR, ZT_FONT_HYPER_HINT, bx + 10,
+			HYPER_BOX_Y + 11, bw - 26, 0, false);
 	}
-	double caret = 22 + (server->hyper_q[0] ? text_width(server->hyper_q, FONT_REGULAR, ZT_FONT_HYPER_QUERY) + 1 : 0);
-	zmc_searchbox_overlay_draw(cr, ZT_MARGIN_HYPER, HYPER_BOX_Y, w - 2 * ZT_MARGIN_HYPER,
-		HYPER_BOX_H, fmin(caret, w - 24), 1.5, 0x000000u, false, 0.0);
-	/* what was found, scrolled under the box */
+	double caret = bx + 10 + (server->hyper_q[0] ? text_width(server->hyper_q, FONT_REGULAR, ZT_FONT_HYPER_QUERY) + 1 : 0);
+	set_rgb(cr, server->accent);
+	cairo_rectangle(cr, fmin(caret, bx + bw - 12), HYPER_BOX_Y + 9, 2.0, HYPER_BOX_H - 18);
+	cairo_fill(cr);
+
+	/* Panorama category filter tabs (all | apps | settings | files | web) */
+	static const char *const tabs[5] = { "all", "apps", "settings", "files", "web" };
+	double tx = ZT_MARGIN_HYPER, ty = 104.0;
+	for (int t = 0; t < 5; t++) {
+		bool active = (server->hyper_filter == t);
+		double tw = text_width(tabs[t], active ? FONT_SEMIBOLD : FONT_REGULAR, ZT_FONT_HYPER_GROUP);
+		if (active) cairo_set_source_rgb(cr, ink, ink, ink);
+		else cairo_set_source_rgb(cr, grey, grey, grey);
+		draw_text(cr, tabs[t], active ? FONT_SEMIBOLD : FONT_REGULAR, ZT_FONT_HYPER_GROUP, tx, ty + 2, 0, 0, false);
+		if (active) {
+			set_rgb(cr, server->accent);
+			cairo_rectangle(cr, tx, ty + 24, tw, 2.0);
+			cairo_fill(cr);
+		}
+		tx += tw + 16.0;
+	}
+
+	/* Results area clipped beneath category tabs */
 	cairo_rectangle(cr, 0, HYPER_LIST_Y - 6, w, h - HYPER_LIST_Y + 6);
 	cairo_clip(cr);
 	double y = HYPER_LIST_Y - server->hyper_scroll;
 	if (!server->hyper_q[0]) {
+		static const struct { const char *title, *sub, *icon; } quick[4] = {
+			{ "Settings", "system & theme", "gear" },
+			{ "Files", "local storage", "folder" },
+			{ "Phone", "history & dialer", "call" },
+			{ "Messages", "threads & SMS", "chat" },
+		};
+		set_rgb(cr, server->accent);
+		draw_text(cr, "QUICK ACCESS", FONT_SEMIBOLD, ZT_FONT_HYPER_GROUP - 2, ZT_MARGIN_HYPER, y, 0, 0, false);
+		y += 24;
+		double gap = 8.0, cw = (w - 2 * ZT_MARGIN_HYPER - gap) / 2.0, ch = 72.0;
+		for (int i = 0; i < 4; i++) {
+			double qx = ZT_MARGIN_HYPER + (i % 2) * (cw + gap);
+			double qy = y + (i / 2) * (ch + gap);
+			if (i == 0 || i == 3) set_rgb(cr, server->accent);
+			else if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
+			else cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_DARK);
+			cairo_rectangle(cr, qx, qy, cw, ch);
+			cairo_fill(cr);
+			double qink = (i == 0 || i == 3) ? 1.0 : ink;
+			cairo_set_source_rgb(cr, qink, qink, qink);
+			draw_icon(cr, quick[i].icon, qx + 16, qy + 18, 16);
+			draw_text(cr, quick[i].title, FONT_SEMIBOLD, ZT_FONT_HYPER_HINT, qx + 10, qy + 34, cw - 20, 0, false);
+			cairo_set_source_rgba(cr, qink, qink, qink, 0.78);
+			draw_text(cr, quick[i].sub, FONT_REGULAR, ZT_FONT_HYPER_SUB - 1, qx + 10, qy + 52, cw - 20, 0, false);
+		}
+		y += 2 * ch + gap + 18;
 		cairo_set_source_rgb(cr, grey, grey, grey);
 		draw_text(cr, "Type to search everything on this phone.", FONT_REGULAR, ZT_FONT_HYPER_HINT,
-			ZT_MARGIN_HYPER, y + 4, w - 2 * ZT_MARGIN_HYPER, 0, false);
+			ZT_MARGIN_HYPER, y, w - 2 * ZT_MARGIN_HYPER, 0, false);
 	}
 	static const char *names[HK_KINDS] = { "apps", "settings", "files", "web" };
+	int filter = server->hyper_filter;
 	/* the best match: the strongest of all, above the groups */
 	int best = -1;
 	for (int i = 0; i < server->n_hyper; i++) {
 		server->hyper_hits[i].y0 = server->hyper_hits[i].y1 = -1;
+		if (filter != 0 && server->hyper_hits[i].kind != filter - 1) continue;
 		if (server->hyper_hits[i].kind != HK_WEB &&
 				(best < 0 || server->hyper_hits[i].score > server->hyper_hits[best].score)) {
 			best = i;
@@ -328,6 +380,7 @@ void draw_hyper(struct zt_server *server) {
 		y += HYPER_BEST_H + 18;
 	}
 	for (int k = 0; k < HK_KINDS; k++) {
+		if (filter != 0 && k != filter - 1) continue;
 		int shown = 0, total = 0;
 		for (int i = 0; i < server->n_hyper; i++) {
 			if (server->hyper_hits[i].kind == k && i != best) {
@@ -480,10 +533,48 @@ static void hyper_key(struct zt_server *server, struct osk_key *key) {
 
 /* A tap on it at (x, y) on the screen. */
 void hyper_tap(struct zt_server *server, double x, double y) {
-	double ly = y - area_y(server);	/* (view points; its rows are full width, so x is not asked) */
+	double ly = y - area_y(server);
 	if (ly >= HYPER_BOX_Y && ly < HYPER_BOX_Y + HYPER_BOX_H) {
 		if (!server->osk_visible) {
 			osk_show(server, true);
+		}
+		return;
+	}
+	/* Category filter tabs */
+	if (ly >= 100.0 && ly < 134.0) {
+		static const char *const tabs[5] = { "all", "apps", "settings", "files", "web" };
+		double tx = ZT_MARGIN_HYPER;
+		for (int t = 0; t < 5; t++) {
+			bool active = (server->hyper_filter == t);
+			double tw = text_width(tabs[t], active ? FONT_SEMIBOLD : FONT_REGULAR, ZT_FONT_HYPER_GROUP);
+			if (x >= tx - 6.0 && x < tx + tw + 10.0) {
+				if (server->hyper_filter != t) {
+					server->hyper_filter = t;
+					server->hyper_scroll = 0;
+					hap(server, HAP_TAP, HG_SYSTEM);
+					draw_hyper(server);
+					damage(server);
+				}
+				return;
+			}
+			tx += tw + 16.0;
+		}
+		return;
+	}
+	/* Quick access 2x2 grid when query is empty */
+	if (!server->hyper_q[0]) {
+		static const char *const qcmd[4] = { "ztsettings", "ztfiles", "ztphone", "ztmessages" };
+		double w = area_w(server), gap = 8.0, cw = (w - 2 * ZT_MARGIN_HYPER - gap) / 2.0, ch = 72.0;
+		double qy0 = HYPER_LIST_Y + 24.0;
+		for (int i = 0; i < 4; i++) {
+			double qx = ZT_MARGIN_HYPER + (i % 2) * (cw + gap);
+			double qy = qy0 + (i / 2) * (ch + gap);
+			if (x >= qx && x < qx + cw && ly >= qy && ly < qy + ch) {
+				hap(server, HAP_TAP, HG_APPS);
+				hyper_close(server);
+				launch(server, qcmd[i]);
+				return;
+			}
 		}
 		return;
 	}

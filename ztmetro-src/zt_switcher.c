@@ -1,5 +1,6 @@
 #include "ztmetro_internal.h"
 #include "zt_switcher.h"
+#include "core/zrn_widgets.h"
 
 /* ---- the app switcher ------------------------------------------------------ */
 
@@ -28,6 +29,45 @@ void switcher_close(struct zt_server *server) {
 
 /* Holding the Start button: every open app as a card, the one in front in
  * the middle and the older ones off to its left. */
+static void switcher_bake_header(struct zt_server *server) {
+	double w = area_w(server), h = 46.0;
+	bool light = shell_light(server);
+	cairo_t *cr;
+	struct zt_buffer *buf = zt_buffer_create(server, w, h, &cr);
+	set_rgb(cr, shell_fg_color(server));
+	draw_text(cr, "open apps", FONT_LIGHT, 28, ZT_MARGIN_VOL, 6, w - 120, 0, false);
+	char count[32];
+	snprintf(count, sizeof(count), "%d running", server->n_cards);
+	double cw = text_width(count, FONT_REGULAR, ZT_FONT_SWITCHER_TITLE - 1);
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_LIGHT);
+	else set_rgb(cr, server->accent);
+	draw_text(cr, count, FONT_REGULAR, ZT_FONT_SWITCHER_TITLE - 1, w - ZT_MARGIN_VOL - cw, 16, 0, 0, false);
+	zt_buffer_show(server, &server->switcher_header_layer, buf, cr, w, h);
+
+	if (!server->card_close_layer.tex) {
+		double s = 26.0;
+		cairo_t *cc;
+		struct zt_buffer *cb = zt_buffer_create(server, s, s, &cc);
+		if (light) cairo_set_source_rgb(cc, ZT_RGB_SURFACE_HIGH_LIGHT);
+		else cairo_set_source_rgb(cc, ZT_RGB_SURFACE_HIGH_DARK);
+		cairo_rectangle(cc, 0, 0, s, s);
+		cairo_fill(cc);
+		if (light) cairo_set_source_rgb(cc, ZT_RGB_OUTLINE_VARIANT_LIGHT);
+		else cairo_set_source_rgb(cc, ZT_RGB_OUTLINE_VARIANT_DARK);
+		cairo_set_line_width(cc, 1.0);
+		cairo_rectangle(cc, 0.5, 0.5, s - 1.0, s - 1.0);
+		cairo_stroke(cc);
+		set_rgb(cc, shell_fg_color(server));
+		cairo_set_line_width(cc, 1.8);
+		cairo_move_to(cc, 8, 8);
+		cairo_line_to(cc, s - 8, s - 8);
+		cairo_move_to(cc, s - 8, 8);
+		cairo_line_to(cc, 8, s - 8);
+		cairo_stroke(cc);
+		zt_buffer_show(server, &server->card_close_layer, cb, cc, s, s);
+	}
+}
+
 void switcher_open(struct zt_server *server) {
 	if (server->switcher) {
 		return;
@@ -80,9 +120,20 @@ void switcher_open(struct zt_server *server) {
 				}
 			}
 		}
-		draw_text(cr, label, FONT_SEMILIGHT, ZT_FONT_SWITCHER_TITLE, 0, 0, w, 24, false);
+		/* Square 20x20 accent app badge + lowercase label (Stitch WP8) */
+		char low[128];
+		size_t li = 0;
+		for (; label[li] && li + 1 < sizeof(low); li++) low[li] = (char)tolower((unsigned char)label[li]);
+		low[li] = 0;
+		zmc_app_badge_draw(cr, 0, 2, 20, server->accent, true);
+		char ch[2] = { label[0] ? (char)toupper((unsigned char)label[0]) : '?', 0 };
+		cairo_set_source_rgb(cr, 1, 1, 1);
+		draw_text(cr, ch, FONT_SEMIBOLD, 11, 0, 2, 20, 20, true);
+		cairo_set_source_rgb(cr, ink, ink, ink);
+		draw_text(cr, low, FONT_SEMILIGHT, ZT_FONT_SWITCHER_TITLE, 28, 1, w - 28, 22, false);
 		zt_buffer_show(server, &server->card_title[i], buffer, cr, w, 24);
 	}
+	switcher_bake_header(server);
 	server->switcher = true;
 	server->drop_card = -1;
 	server->drop = 0;
@@ -134,6 +185,8 @@ void switcher_forget(struct zt_server *server, struct zt_toplevel *toplevel) {
 		if (server->n_cards == 0 && server->switcher) {
 			server->switcher = false;
 			animate(server, &server->switch_t, 0.0f, SWITCH_MS, 0, false);
+		} else if (server->switcher) {
+			switcher_bake_header(server);
 		}
 		damage(server);
 		return;
@@ -158,6 +211,19 @@ int card_at(struct zt_server *server, double px, double py) {
 		card_place(server, i, 1.0f, &x, &y, &sc);
 		if (px >= x && px < x + sc * area_w(server) &&
 				py >= y && py < y + sc * area_h(server)) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+int card_close_at(struct zt_server *server, double px, double py) {
+	for (int i = 0; i < server->n_cards; i++) {
+		float x, y, sc;
+		card_place(server, i, 1.0f, &x, &y, &sc);
+		float cw = sc * area_w(server);
+		float bx = x + cw - 32.0f, by = y + 6.0f;
+		if (px >= bx - 4.0f && px < bx + 30.0f && py >= by - 4.0f && py < by + 30.0f) {
 			return i;
 		}
 	}

@@ -24,6 +24,7 @@ void switcher_pick(struct zt_server *server, int i);
 void switcher_forget(struct zt_server *server, struct zt_toplevel *toplevel);
 void card_place(struct zt_server *server, int i, float t, float *x, float *y, float *scale);
 int card_at(struct zt_server *server, double px, double py);
+int card_close_at(struct zt_server *server, double px, double py);
 float cf_card_side(struct zt_server *server);
 void cf_card_crop(struct zt_toplevel *t, double *x, double *y, double *w, double *h);
 void surface_crop_quad(struct zt_server *server, struct wlr_surface *surface, double x, double y, double w, double h, const float m[16], float alpha);

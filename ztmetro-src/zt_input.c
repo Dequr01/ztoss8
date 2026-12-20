@@ -1194,7 +1194,11 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 			if (cancelled) {
 				break;
 			}
-			if (p->index >= 0 && p->index < server->n_cards) {
+			int ci = card_close_at(server, p->x, p->y);
+			if (ci >= 0 && ci < server->n_cards && server->cards[ci]) {
+				hap(server, HAP_TICK, HG_NAV);
+				wlr_xdg_toplevel_send_close(server->cards[ci]->xdg_toplevel);
+			} else if (p->index >= 0 && p->index < server->n_cards) {
 				switcher_pick(server, p->index);
 			} else {
 				switcher_close(server);

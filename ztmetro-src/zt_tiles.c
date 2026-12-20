@@ -255,11 +255,11 @@ void draw_tile(struct zt_server *server, int i) {
 	/* a glyph made from an icon fills its box to the edge: a little smaller */
 	double k = t->icon[0] == '@' ? 0.86 : 1.0;
 	if (t->size == TILE_SMALL) {
-		draw_glyph(server, cr, t->icon, t->label, t->w / 2, t->h / 2, t->h * 0.56 * k);
+		draw_glyph(server, cr, t->icon, t->label, t->w / 2, t->h / 2, t->h * 0.52 * k);
 	} else {
-		/* icon slightly above centre, label at the bottom left */
-		draw_glyph(server, cr, t->icon, t->label, t->w / 2, t->h * 0.44, t->h * 0.46 * k);
-		draw_text(cr, t->label, FONT_REGULAR, ZT_FONT_TILE_LABEL, 8, t->h - 23, t->w - 16, 0, false);
+		/* icon centered slightly above baseline, label cleanly anchored bottom-left (8pt gutter) */
+		draw_glyph(server, cr, t->icon, t->label, t->w / 2, t->h * 0.43, t->h * 0.44 * k);
+		draw_text(cr, t->label, FONT_REGULAR, ZT_FONT_TILE_LABEL, 8, t->h - 22, t->w - 16, 0, false);
 	}
 	if (g_wd_badge && wd_command(t->command)) {
 		/* Waydroid not up yet, or failed: that, in the corner, over any count */
@@ -269,8 +269,9 @@ void draw_tile(struct zt_server *server, int i) {
 		char count[16];
 		snprintf(count, sizeof(count), "%d", t->live_count);
 		cairo_set_source_rgb(cr, 1, 1, 1);
-		draw_text(cr, count, FONT_LIGHT, t->size == TILE_SMALL ? ZT_FONT_TILE_COUNT_S : ZT_FONT_TILE_COUNT_M,
-			t->w - 8 - text_width(count, FONT_LIGHT, t->size == TILE_SMALL ? ZT_FONT_TILE_COUNT_S : ZT_FONT_TILE_COUNT_M), 4, 0, 0, false);
+		double cs = t->size == TILE_SMALL ? ZT_FONT_TILE_COUNT_S : ZT_FONT_TILE_COUNT_M;
+		draw_text(cr, count, FONT_SEMILIGHT, cs,
+			t->w - 8 - text_width(count, FONT_SEMILIGHT, cs), 5, 0, 0, false);
 	} else if (t->live && t->live_badge[0]) {
 		tile_badge(cr, t, t->live_badge);
 	}

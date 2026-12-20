@@ -51,10 +51,11 @@ void draw_item(struct zt_server *server, int i) {
 	struct zt_buffer *buffer = zt_buffer_create(server, w, LIST_ICON, &cr);
 	set_rgb(cr, server->accent);
 	if (it->header) {
-		cairo_set_line_width(cr, 1.5);
-		cairo_rectangle(cr, 0.75, 0.75, LIST_ICON - 1.5, LIST_ICON - 1.5);
-		cairo_stroke(cr);
-		draw_text(cr, it->name, FONT_SEMILIGHT, ZT_FONT_LIST_LETTER, 4, LIST_ICON - 38, 0, 0, false);
+		/* Stitch WP8: solid accent square with white lowercase letter bottom-left */
+		cairo_rectangle(cr, 0, 0, LIST_ICON, LIST_ICON);
+		cairo_fill(cr);
+		cairo_set_source_rgb(cr, 1, 1, 1);
+		draw_text(cr, it->name, FONT_SEMILIGHT, ZT_FONT_LIST_LETTER, 5, LIST_ICON - 37, 0, 0, false);
 	} else {
 		zmc_app_badge_draw(cr, 0, 0, LIST_ICON, 0, false);
 		char icon[80];

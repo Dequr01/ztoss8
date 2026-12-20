@@ -670,6 +670,8 @@ struct zt_server {
 	bool switch_moving;
 	struct zt_toplevel *cards[MAX_CARDS];
 	struct zt_layer card_title[MAX_CARDS];
+	struct zt_layer switcher_header_layer;
+	struct zt_layer card_close_layer;
 	int n_cards;
 	int drop_card;			/* the one being pulled down to close, or -1 */
 	float drop;
@@ -964,6 +966,7 @@ struct zt_server {
 	bool hyper;
 	float hyper_t;			/* 0 gone .. 1 in place */
 	char hyper_q[128];
+	int hyper_filter;			/* 0=all, 1=apps, 2=settings, 3=files, 4=web */
 	struct hyper_hit *hyper_hits;
 	int n_hyper;
 	struct zt_layer hyper_layer;

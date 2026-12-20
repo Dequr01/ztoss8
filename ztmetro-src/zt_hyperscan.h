@@ -1,7 +1,7 @@
 #ifndef ZT_HYPERSCAN_H
 #define ZT_HYPERSCAN_H
 
-#define HYPER_LIST_Y	114
+#define HYPER_LIST_Y	142
 #define KEY_REPEAT_DELAY_MS	450
 struct hyper_hit {
 	int kind, score, item;		/* item: the app list's row, for an app */

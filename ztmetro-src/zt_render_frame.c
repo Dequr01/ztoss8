@@ -814,6 +814,9 @@ void render_frame(struct zt_server *server) {
 		mat_identity(m);
 		mat_scale(m, view_w(server), view_h(server));
 		quad(server, GL_TEXTURE_2D, shell_bg_tex(server), m, t, false, false, 1.0f, 1.0f);
+		if (server->switcher_header_layer.tex) {
+			layer_draw(server, &server->switcher_header_layer, area_x(server), area_y(server), t);
+		}
 		for (int i = 0; i < server->n_cards; i++) {
 			struct zt_toplevel *card = server->cards[i];
 			if (!card->mapped || !card->commit_ms) {
@@ -830,12 +833,32 @@ void render_frame(struct zt_server *server) {
 				d.y += server->drop;
 				d.alpha *= server->drop > -300 ? 1.0f + server->drop / 300 : 0.0f;
 			}
+			/* Stitch WP8 card border: 2pt accent on focused card, 1pt subtle on others */
+			bool focused = fabsf(server->switch_x - (float)i) < 0.45f;
+			float pad = focused ? 2.0f : 1.0f;
+			float cw = d.scale * area_w(server), ch = d.scale * area_h(server);
+			float bm[16], old_tint[3] = { server->tint[0], server->tint[1], server->tint[2] };
+			mat_identity(bm);
+			mat_translate(bm, d.x - pad, d.y - pad);
+			mat_scale(bm, cw + 2.0f * pad, ch + 2.0f * pad);
+			if (focused) {
+				server->tint[0] *= ((server->accent >> 16) & 0xff) / 255.0f;
+				server->tint[1] *= ((server->accent >> 8) & 0xff) / 255.0f;
+				server->tint[2] *= (server->accent & 0xff) / 255.0f;
+			}
+			quad(server, GL_TEXTURE_2D, server->white_tex,
+				bm, focused ? t * d.alpha : 0.25f * t * d.alpha, false, false, 1.0f, 1.0f);
+			memcpy(server->tint, old_tint, sizeof(old_tint));
 			app_origin(card, &d.ox, &d.oy);
 			d.fit = app_fit(server, card);
 			wlr_xdg_surface_for_each_surface(card->xdg_toplevel->base, draw_app_surface, &d);
+			if (server->card_close_layer.tex && t > 0.35f) {
+				layer_draw(server, &server->card_close_layer,
+					d.x + cw - 32.0f, d.y + 6.0f, t * d.alpha);
+			}
 			if (server->card_title[i].tex) {
 				layer_draw(server, &server->card_title[i], d.x,
-					d.y + d.scale * area_h(server) + 8, t * d.alpha);
+					d.y + ch + 10, t * d.alpha);
 			}
 		}
 	} else if (bd_behind) {
