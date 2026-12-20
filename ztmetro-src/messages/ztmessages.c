@@ -341,13 +341,19 @@ static double draw_threads(cairo_t *cr) {
 		double when_w = zmc_text_width(when, FONT_REGULAR, 12.5);
 		bool unread = m->state == M_IN && m->at > read_before(m->number);
 		if (unread) zmc_accent(cr); else zmc_fg(cr);
-		const double tile = 56, left = MARGIN + tile + 12;
+		const double tile = 48, left = MARGIN + tile + 12;
 		const char *name = name_of(threads[t].number);
+		if (unread && !selecting) {
+			/* Stitch WP8 unread left accent bar */
+			zmc_accent(cr);
+			cairo_rectangle(cr, MARGIN - 6, y, 2.5, tile);
+			cairo_fill(cr);
+		}
 		if (selecting) {
 			/* the tile makes way for the box that says it is chosen */
 			if (selected[t]) zmc_accent(cr); else zmc_fg(cr);
 			cairo_set_line_width(cr, 2);
-			cairo_rectangle(cr, MARGIN + 14, y + 14, 28, 28);
+			cairo_rectangle(cr, MARGIN + 10, y + 10, 28, 28);
 			if (selected[t]) cairo_fill(cr); else cairo_stroke(cr);
 		} else {
 			/* who it is: a square with their initial (no photos here yet) */
@@ -358,17 +364,19 @@ static double draw_threads(cairo_t *cr) {
 				snprintf(initial, sizeof(initial), "%.*s", (int)len, name);
 				if (len == 1) initial[0] = (char)toupper((unsigned char)initial[0]);
 			}
-			zmc_accent(cr);
+			if (unread) zmc_accent(cr);
+			else zmc_surface_container(cr);
 			cairo_rectangle(cr, MARGIN, y, tile, tile);
 			cairo_fill(cr);
-			cairo_set_source_rgb(cr, 1, 1, 1);
-			zmc_text_centred(cr, initial, FONT_SEMILIGHT, 26, MARGIN + tile / 2, y + 12);
+			if (unread) cairo_set_source_rgb(cr, 1, 1, 1);
+			else zmc_fg(cr);
+			zmc_text_centred(cr, initial, FONT_SEMILIGHT, 22, MARGIN + tile / 2, y + 10);
 		}
 		cairo_new_path(cr);
 		if (unread) zmc_accent(cr); else zmc_fg(cr);
-		zmc_text_line(cr, name, unread ? FONT_SEMIBOLD : FONT_SEMILIGHT, 24, left, y - 3, zmc.width - left - MARGIN - when_w - 10);
-		cairo_set_source_rgb(cr, 0.6, 0.6, 0.6);
-		zmc_text(cr, when, FONT_REGULAR, 12.5, zmc.width - MARGIN - when_w, y + 8, 0);
+		zmc_text_line(cr, name, unread ? FONT_SEMIBOLD : FONT_SEMILIGHT, 20, left, y - 1, zmc.width - left - MARGIN - when_w - 10);
+		if (unread) zmc_accent(cr); else zmc_muted(cr);
+		zmc_text(cr, when, FONT_REGULAR, 12, zmc.width - MARGIN - when_w, y + 4, 0);
 		/* its last line, on one line */
 		size_t snippet = strlen(m->text);
 		if (snippet > 100) { snippet = 100; while (((unsigned char)m->text[snippet] & 0xc0) == 0x80) snippet--; }
@@ -380,16 +388,18 @@ static double draw_threads(cairo_t *cr) {
 			}
 		}
 		if (m->state == M_FAILED) {
-			zmc_accent(cr);
+			zmc_error_color(cr);
 		} else if (unread) {
 			zmc_fg(cr);
+		} else {
+			zmc_muted(cr);
 		}
-		zmc_text_line(cr, line, FONT_REGULAR, 14, left, y + 30, zmc.width - left - MARGIN);
+		zmc_text_line(cr, line, FONT_REGULAR, 13.5, left, y + 26, zmc.width - left - MARGIN);
 		zmc_add_hit(0, y - 2, zmc.width, 58, ACT_OPEN, t);
 		if (t == menu_for) {
-			menu_at = y + 56;
+			menu_at = y + 54;
 		}
-		y += 76;
+		y += 66;
 	}
 	y += 20;
 	if (menu_for >= 0 && menu_at >= 0) {
@@ -468,27 +478,30 @@ static void sms_size(const char *text, int *used, int *of, int *parts) {
 static void draw_compose(cairo_t *cr, double y, int page) {
 	const double strip = box_h + 94, box_w = zmc.width - 2 * MARGIN;
 	bool dots = zmc.style == ZMC_STYLE_DOTMATRIX;
-	/* the strip is the page's own background (black in dots, as it was) */
+	/* Themed WP8 composer strip & 2pt-bordered input box */
 	if (dots) cairo_set_source_rgb(cr, 0, 0, 0);
-	else zmc_bg(cr);
+	else zmc_surface_container(cr);
 	cairo_rectangle(cr, 0, y, zmc.width, strip + (more ? 44 : 0));
 	cairo_fill(cr);
-	/* Metro's box is pale with dark text; in dots a pale fill would drown
-	 * the text, so there it is an outline */
-	cairo_rectangle(cr, MARGIN, y + 8, box_w, box_h);
 	if (dots) {
 		cairo_set_source_rgb(cr, 1, 1, 1);
 		cairo_set_line_width(cr, 1);
+		cairo_rectangle(cr, MARGIN, y + 8, box_w, box_h);
 		cairo_stroke(cr);
 	} else {
-		if (focus == 0) cairo_set_source_rgb(cr, 1, 1, 1);
-		else cairo_set_source_rgb(cr, 0.82, 0.82, 0.82);
+		zmc_bg(cr);
+		cairo_rectangle(cr, MARGIN, y + 8, box_w, box_h);
 		cairo_fill(cr);
+		if (focus == 0) zmc_accent(cr);
+		else zmc_outline_variant(cr);
+		cairo_set_line_width(cr, 2);
+		cairo_rectangle(cr, MARGIN + 1, y + 9, box_w - 2, box_h - 2);
+		cairo_stroke(cr);
 	}
 	cairo_new_path(cr);
 	if (dots) cairo_set_source_rgb(cr, draft[0] || focus == 0 ? 1 : 0.6, draft[0] || focus == 0 ? 1 : 0.6, draft[0] || focus == 0 ? 1 : 0.6);
-	else if (draft[0] || focus == 0) cairo_set_source_rgb(cr, 0, 0, 0);
-	else cairo_set_source_rgb(cr, 0.35, 0.35, 0.35);
+	else if (draft[0] || focus == 0) zmc_fg(cr);
+	else zmc_muted(cr);
 	if (draft[0] || focus == 0) {
 		const char *text = box_text();
 		double inner = box_w - 20, whole = text_height(cr, text, FONT_REGULAR, BOX_FONT_SIZE, inner);
@@ -546,14 +559,19 @@ static int footer_height(int page) { return page == P_THREADS ? 76 : (int)box_h 
 
 static void draw_footer(cairo_t *cr, int page) {
 	if (page != P_THREADS) { draw_compose(cr, 0, page); return; }
-	cairo_set_source_rgb(cr, 0.1, 0.1, 0.1);
+	zmc_surface_container(cr);
 	cairo_rectangle(cr, 0, 0, zmc.width, 76);	/* a page's render draws it in place */
 	cairo_fill(cr);
-	cairo_set_source_rgb(cr, 1, 1, 1);
+	zmc_outline_variant(cr);
+	cairo_rectangle(cr, 0, 0, zmc.width, 1);
+	cairo_fill(cr);
+	zmc_fg(cr);
 	zmc_round_button(cr, 62, 8, selecting ? "delete" : "add", selecting ? "delete" : "new",
 		selecting ? ACT_DELETE : ACT_NEW, 0);
 	zmc_round_button(cr, zmc.width - 62, 8, selecting ? "cancel" : "edit",
 		selecting ? "cancel" : "select", ACT_SELECT, 0);
+	zmc_muted(cr);
+	zmc_text(cr, "...", FONT_SEMIBOLD, 20, zmc.width / 2.0 - 8, 22, 0);
 }
 
 static void overlay(int page) {
@@ -587,47 +605,43 @@ static void overlay(int page) {
 	if (page != P_THREADS && focus == 0) zmc_osk_box(zmc.height);
 }
 
-/* The bubble that rises is drawn here too, once, into its own surface. */
+/* Stitch WP8 chat bubbles: outgoing solid accent (white text), incoming
+ * surface-container with 2pt left accent bar (themed text). DotMatrix keeps outline. */
 static void bubble(cairo_t *cr, const struct message *m, double x, double y, double w, double h,
 		const char *stamp, bool stamp_on_right) {
 	const double pad = 10;
 	bool in = m->state == M_IN, dots = zmc.style == ZMC_STYLE_DOTMATRIX;
-	/* theirs in the accent colour with its tail at the top left; ours
-	 * darker, the tail at the bottom right. Filled dots would drown the
-	 * text: in that style a bubble is its outline, theirs the accent's */
-	if (in || dots) {
-		if (in) zmc_accent(cr); else cairo_set_source_rgb(cr, 1, 1, 1);
-	} else {
-		zmc_set_rgb(cr, ((zmc.accent & 0xfefefe) >> 1));
-	}
-	cairo_new_path(cr);
-	if (in) {
-		cairo_move_to(cr, x, y + 8);
-		cairo_line_to(cr, x, y);
-		cairo_line_to(cr, x + 12, y + 8);
-	} else {
-		cairo_move_to(cr, x + w, y + 8 + h);
-		cairo_line_to(cr, x + w, y + 16 + h);
-		cairo_line_to(cr, x + w - 12, y + 8 + h);
-	}
-	cairo_close_path(cr);
-	cairo_fill(cr);
-	cairo_rectangle(cr, x, y + 8, w, h);
 	if (dots) {
+		if (in) zmc_accent(cr); else cairo_set_source_rgb(cr, 1, 1, 1);
+		cairo_new_path(cr);
+		cairo_rectangle(cr, x, y + 8, w, h);
 		cairo_set_line_width(cr, 1);
 		cairo_stroke(cr);
-	} else {
+		cairo_new_path(cr);
+		cairo_set_source_rgb(cr, 1, 1, 1);
+	} else if (!in) {
+		zmc_accent(cr);
+		cairo_rectangle(cr, x, y + 8, w, h);
 		cairo_fill(cr);
+		cairo_new_path(cr);
+		cairo_set_source_rgb(cr, 1, 1, 1);
+	} else {
+		zmc_surface_container(cr);
+		cairo_rectangle(cr, x, y + 8, w, h);
+		cairo_fill(cr);
+		zmc_accent(cr);
+		cairo_rectangle(cr, x, y + 8, 2.5, h);
+		cairo_fill(cr);
+		cairo_new_path(cr);
+		zmc_fg(cr);
 	}
-	cairo_new_path(cr);
-	cairo_set_source_rgb(cr, 1, 1, 1);
 	double used = zmc_text(cr, m->text, FONT_REGULAR, 15, x + pad, y + 8 + pad, w - 2 * pad);
 	cairo_new_path(cr);
-	/* when, and what became of it, in the foot of the bubble */
+	/* timestamp & delivery state underneath or inside footer */
 	double sw = zmc_text_width(stamp, FONT_REGULAR, 11.5);
-	if (m->state == M_FAILED && dots) zmc_accent(cr);
-	else if (m->state == M_FAILED) cairo_set_source_rgb(cr, 1, 1, 1);
-	else cairo_set_source_rgb(cr, 0.82, 0.82, 0.82);
+	if (m->state == M_FAILED) zmc_error_color(cr);
+	else if (!in && !dots) cairo_set_source_rgba(cr, 1, 1, 1, 0.80);
+	else zmc_muted(cr);
 	zmc_text(cr, stamp, FONT_REGULAR, 11.5, stamp_on_right ? x + w - pad - sw : x + pad, y + 8 + pad + used + 3, 0);
 }
 
@@ -652,9 +666,24 @@ static void bubble_size(cairo_t *cr, const struct message *m, char *stamp, size_
 static double draw_thread(cairo_t *cr) {
 	const char *name = name_of(with);
 	double y = zmc_header(cr, "");
+	double hy = zmc_landscape() ? 18 : 42;
+	zmc_accent(cr);
+	cairo_rectangle(cr, MARGIN, hy, 40, 40);
+	cairo_fill(cr);
+	char hi[4] = "#";
+	if (has_letters(name)) {
+		hi[0] = (char)toupper((unsigned char)name[0]);
+		hi[1] = 0;
+	}
+	cairo_set_source_rgb(cr, 1, 1, 1);
+	zmc_text_centred(cr, hi, FONT_SEMILIGHT, 18, MARGIN + 20, hy + 8);
 	zmc_fg(cr);
-	/* (in the header: under the caps line, which is higher in landscape) */
-	zmc_text_line(cr, name, FONT_SEMILIGHT, 28, MARGIN, zmc_landscape() ? 22 : 46, zmc.width - 2 * MARGIN);
+	zmc_text_line(cr, name, FONT_SEMILIGHT, 22, MARGIN + 52, hy, zmc.width - 2 * MARGIN - 52);
+	zmc_muted(cr);
+	zmc_text_line(cr, has_letters(with) ? "SMS" : with, FONT_REGULAR, 12, MARGIN + 52, hy + 25, zmc.width - 2 * MARGIN - 52);
+	zmc_outline_variant(cr);
+	cairo_rectangle(cr, MARGIN, hy + 46, zmc.width - 2 * MARGIN, 1);
+	cairo_fill(cr);
 	cairo_new_path(cr);
 	time_t since = sample ? 0 : hidden_before(with);
 	/* A short conversation sits on the box, not under the title: with the
