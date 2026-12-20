@@ -467,5 +467,10 @@ uint32_t zmc_fg_color(void);
 void zmc_bg(cairo_t *cr);
 void zmc_fg(cairo_t *cr);
 void zmc_muted(cairo_t *cr);
+/* Stitch WP8 themed surface & border tokens (dark / light, DotMatrix-safe) */
+void zmc_surface_container(cairo_t *cr);
+void zmc_surface_high(cairo_t *cr);
+void zmc_outline_variant(cairo_t *cr);
+void zmc_error_color(cairo_t *cr);
 
 #endif

@@ -491,6 +491,38 @@ void zmc_muted(cairo_t *cr) {
 	cairo_set_source_rgb(cr, m, m, m);
 }
 
+void zmc_surface_container(cairo_t *cr) {
+	if (dotmatrix()) {
+		zmc_set_rgb(cr, 0x0e0e0e);
+		return;
+	}
+	zmc_set_rgb(cr, zmc.theme == ZMC_THEME_LIGHT ? 0xeaeef4 : 0x1a1e22);
+}
+
+void zmc_surface_high(cairo_t *cr) {
+	if (dotmatrix()) {
+		zmc_set_rgb(cr, 0x181818);
+		return;
+	}
+	zmc_set_rgb(cr, zmc.theme == ZMC_THEME_LIGHT ? 0xe4e8ee : 0x252b31);
+}
+
+void zmc_outline_variant(cairo_t *cr) {
+	if (dotmatrix()) {
+		zmc_set_rgb(cr, zmc.dm_main);
+		return;
+	}
+	zmc_set_rgb(cr, zmc.theme == ZMC_THEME_LIGHT ? 0xbec8d1 : 0x2c333a);
+}
+
+void zmc_error_color(cairo_t *cr) {
+	if (dotmatrix()) {
+		zmc_set_rgb(cr, zmc.dm_accent);
+		return;
+	}
+	zmc_set_rgb(cr, zmc.theme == ZMC_THEME_LIGHT ? 0xba1a1a : 0xffb4ab);
+}
+
 /* A plain rectangle of the theme's background or ink on the GPU: what is
  * cleared behind a pressed row or a moving thumb must not show black in light. */
 static void zmg_rect_theme(double x, double y, double w, double h, bool ink) {
