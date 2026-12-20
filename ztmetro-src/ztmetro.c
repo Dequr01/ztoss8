@@ -328,6 +328,7 @@ static void server_new_output(struct wl_listener *listener, void *data) {
 	draw_status(server);
 	draw_shade(server);
 	draw_lock(server);
+	draw_volume(server);	/* warm: its fonts and icons are cold; the first HUD or turn took ~115 ms on the S8 */
 
 	osk_layout(server);
 	activity(server);
@@ -632,6 +633,7 @@ static int render_to_files(struct zt_server *server, const char *dir) {
 	}
 	g_dump_name = "lock";
 	draw_lock(server);
+	draw_volume(server);	/* warm: its fonts and icons are cold; the first HUD or turn took ~115 ms on the S8 */
 	const char *lsdir = getenv("ZTMETRO_LOCK_STATES_DIR");
 	if (lsdir && lsdir[0]) {
 		const char *prev_dir = g_dump_dir;
