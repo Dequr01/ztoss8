@@ -10,7 +10,7 @@
 - [x] Phase 0: Inventory (`docs/RELEASE-INVENTORY.md`, `docs/RELEASE-FLAGS.md`) & S8 health check (`22G` free, `0` failed units)
 - [x] Phase 2: Assemble `release/verify` (3 merges, all `ztbuild` gates `AE=0`, `test_widgets` pass)
 - [x] Phase 1: Repo parity (`18/18 MATCH`), updated `restore-s8.sh` (`bash -n` ok), added `scripts/parity-check.sh`
-- [ ] Phase 3: Native S8 build, 22-screen headless render, `13/13` edge suite, `docs/perf/release.md`
+- [x] Phase 3: Native S8 build (`22.3s`, `7` warnings, `2,962,152 B`), `22/22` PNG render, **`13/13` edge**, `docs/perf/release.md` (0 regressions)
 - [ ] Phase 4: Atomic deploy to `ztos` with backup + 6-min dead-man switch + optional `bluez-utils` check
 - [ ] Phase 5: Human verification kit (`docs/HUMAN-VERIFY.md`, `scripts/verify-run.sh`, `scripts/rollback.sh`, `scripts/verify-report.sh`)
 - [ ] Phase 6: 10-minute post-deploy idle health snapshot (`docs/perf/post-deploy.md`) & final report
