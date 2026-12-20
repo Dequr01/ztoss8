@@ -16,3 +16,14 @@
 - Host render vs `docs/gallery/baseline-host/`: `22/22` PNGs generated; `20/22` `AE=0` (`shade.png` `AE=771` and `status.png` `AE=454` differ only by clock digits; compare tool is on host).
 - S8 baseline render (`/tmp/s8-fix2-base-render`): `22/22` PNGs generated.
 - S8 baseline edge & bench (matching live `d2f25731c003c049`, from `docs/perf/release.md`): `13/13 PASS`, frame `p50=2.53`, `p95=4.38`, `p99=7.39`, `max=67.06 ms`, `dropped=4.00`, `in_p95=19.62 ms`, `ztsettings` launch `542.48 ms`.
+
+## Phase 1 — Lockscreen (Lumia Single Strip)
+- Wrote `docs/LOCKSCREEN-SPEC.md` and implemented explicit single-owner state machine (`LOCK_LOCKED_IDLE`, `LOCK_DRAGGING`, `LOCK_SNAP_UP`, `LOCK_KEYPAD`, `LOCK_SNAP_DOWN`, `LOCK_UNLOCKING`) in `a7544d1`.
+- Generated and visually checked `docs/gallery/lock-states/lock-{0,25,50,75,100,keypad}.png`.
+- First S8 edge run (`task-2165`) caught two real bugs: synchronous `draw_pc()` inside `lock_drag_begin()` caused a `76.9 ms` `OVER4X` frame on every first drag frame, and missing `p->down_ms` init caused burst `lock_fast_flick` to drop `vy`.
+- Fixed by pre-baking `pc_layer` in `pc_cb_status()` while idle, setting `p->down_ms` in `lock_drag_begin()`, and adding `<= 200 ms` (`ZT_LOCK_FLICK_MAX_MS`) avg-velocity flick check.
+- Final S8 run (`task-2188`, `S8_P1C_WARNINGS=7`, `0` new): **`TOTAL=11 PASS=11 FAIL=0`**, `max` `4.63–10.46 ms`, `fd_delta` `0..2`.
+
+## Phase 3 — Modem Voice Registration & HW Test
+- Wrote `docs/modem/VOICE-DIAGNOSIS.md` (`8f6ed0e`): Scenario D (CS registers `home` and answers calls; immediate failure is missing `'Voice Call'` ALSA control + missing `CP_AUDIO_SLSI_SWA.bin` + RFS not served; `publish()` collapses `eps_reg`/`cs_reg`/`ps_reg` into `registered=`; `net_configure` logs `0x03` while sending `0x0b`). Reversible mode test skipped cleanly (no supported ctl command).
+- Updated `device-scripts/ztos-hw-test` (`bdac8ff`) to show `Voice (CS)`, `Data (PS/EPS)`, `Tech`, and `Pref mode` separately (`py_compile` pass).

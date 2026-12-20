@@ -442,11 +442,9 @@ void lock_drag_begin(struct zt_server *server, struct touch_point *p, double py)
 	server->lock_state = LOCK_DRAGGING;
 	p->ly = py;
 	p->vy = 0.0f;
-	p->t_last = now_ms();
+	p->down_ms = now_ms();
+	p->t_last = p->down_ms;
 	pc_status_refresh(server);
-	if (pc_needed(server) && !server->pc_layer.tex) {
-		draw_pc(server);
-	}
 }
 
 void lock_drag_move(struct zt_server *server, struct touch_point *p, double py, uint32_t time) {
@@ -470,7 +468,15 @@ void lock_drag_end(struct zt_server *server, struct touch_point *p, bool cancell
 	if (!server->locked || server->lock_state != LOCK_DRAGGING) return;
 	float h = (float)server->height;
 	bool past = server->lock_y < -h / ZT_LOCK_THRESHOLD_FRAC;
-	bool flick = p->vy < -ZT_LOCK_FLICK_VY && server->lock_y < -ZT_LOCK_FLICK_MIN_PX;
+	float flick_vy = p->vy;
+	if (p->moved) {
+		int32_t total_dt = (int32_t)(now_ms() - p->down_ms);
+		if (total_dt > 0 && total_dt <= ZT_LOCK_FLICK_MAX_MS) {
+			float avg_vy = (server->lock_y - server->lock_drag_start_y) / (float)total_dt;
+			if (avg_vy < flick_vy) flick_vy = avg_vy;
+		}
+	}
+	bool flick = flick_vy < -ZT_LOCK_FLICK_VY && server->lock_y < -ZT_LOCK_FLICK_MIN_PX;
 	anim_stop(server, &server->lock_y);
 	if (!cancelled && (past || flick)) {
 		server->lock_state = LOCK_SNAP_UP;

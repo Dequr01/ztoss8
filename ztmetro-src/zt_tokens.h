@@ -127,6 +127,7 @@
 #define ZT_LOCK_THRESHOLD_FRAC		5.0f	/* release past -H/5 snaps up */
 #define ZT_LOCK_FLICK_VY		0.45f	/* upward flick speed, pt/ms */
 #define ZT_LOCK_FLICK_MIN_PX		20.0f	/* minimum travel before flick counts */
+#define ZT_LOCK_FLICK_MAX_MS		200	/* max gesture window for avg-velocity flick */
 #define ZT_LOCK_TAP_NUDGE_PX		26.0f	/* tap bounce hint height */
 #define ZT_LOCK_KEYPAD_CLOSE_FRAC	6.0f	/* downward swipe > H/6 closes keypad */
 

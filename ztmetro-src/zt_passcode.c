@@ -122,6 +122,8 @@ static int pc_cb_status(int fd, uint32_t mask, void *data) {
 	} else if (server->pc_pad && pc_wait_left(server) > 0) {
 		pc_note_wait(server);
 		draw_pc(server);
+	} else if (enabled && server->locked && !server->pc_layer.tex && !retro_on(server)) {
+		draw_pc(server);	/* pre-bake opaque keypad while idle, never during drag */
 	}
 	return 0;
 }

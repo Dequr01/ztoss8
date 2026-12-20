@@ -53,8 +53,8 @@ start_env() {
     return 1
   fi
   CTL="$RT/ztmetro.ctl"
-  # Let boot drop animation finish cleanly (~3.6s total)
-  sleep 4.2
+  # Let boot drop animation finish cleanly (~4.9s total)
+  sleep 5.2
   # Query actual view dimensions
   printf "state\n" > "$CTL"
   sleep 0.15
