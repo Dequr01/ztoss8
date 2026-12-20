@@ -1,0 +1,192 @@
+=== DATE & KERNEL ===
+2026-12-20T20:38:31+05:00
+Linux ztos 7.3.0-exynos8895 #10 SMP PREEMPT_DYNAMIC Thu Dec 17 17:22:05 PKT 2026 aarch64 GNU/Linux
+
+=== SYSTEMCTL --FAILED ===
+  UNIT                                 LOAD   ACTIVE SUB    DESCRIPTION
+● systemd-networkd-wait-online.service loaded failed failed Wait for Network to be Online
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+1 loaded units listed.
+
+=== SYSTEMCTL LIST-UNITS --STATE=FAILED ===
+  UNIT                                 LOAD   ACTIVE SUB    DESCRIPTION
+● systemd-networkd-wait-online.service loaded failed failed Wait for Network to be Online
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+1 loaded units listed.
+
+=== SYSTEMD-ANALYZE BLAME (TOP 15) ===
+2min 315ms systemd-networkd-wait-online.service
+    5.124s ztos-sensorhub.service
+    4.064s NetworkManager-wait-online.service
+    3.881s dev-sda28.device
+    1.857s user@1001.service
+    1.527s waydroid-container.service
+    1.317s NetworkManager.service
+    1.264s ztos-iald.service
+    1.210s systemd-udev-trigger.service
+     887ms zboot-usb-gadget.service
+     483ms ztos-hw-apply.service
+     452ms dev-hugepages.mount
+     450ms dev-mqueue.mount
+     447ms sys-kernel-debug.mount
+     417ms tmp.mount
+
+=== REBOOT-FALLBACK READINESS ===
+tailscaled: enabled
+sshd: enabled
+NetworkManager: enabled
+
+NAME          TYPE      AUTOCONNECT 
+obsidian      wifi      yes         
+lo            loopback  yes         
+tailscale0    tun       yes         
+LGU Cafe      wifi      yes         
+LGU Students  wifi      yes         
+Nova 90/1A    wifi      yes         
+POCO X3       wifi      yes         
+Pixel 6 Pro~  wifi      yes         
+Ran/AI_5G     wifi      yes         
+TP-Link_607A  wifi      yes         
+lemondep      wifi      yes         
+
+100.68.216.16  ztos  hehisitfuun@  linux  -  
+
+# Health check:
+#     - setting up filter/ts-input: running [/usr/bin/iptables -t filter -N ts-input --wait]: exit status 4: iptables v1.8.13 (nf_tables):  TABLE_ADD failed (Operation not supported): table filter
+
+
+=== DMESG -L ERR,WARN (LAST 150, REDACTED) ===
+[    0.011132] CPU features: SANITY CHECK: Unexpected variation in SYS_CTR_EL0. Boot CPU: 0x00000084448004, CPU4: 0x00000084448005
+[    0.011142] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64DFR0_EL1. Boot CPU: 0x00000010305106, CPU4: 0x00000010305116
+[    0.011156] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_DFR0_EL1. Boot CPU: 0x00000003010066, CPU4: 0x00000003011066
+[    0.011168] CPU features: Unsupported CPU feature variation detected.
+[    0.012145] CPU features: SANITY CHECK: Unexpected variation in SYS_CTR_EL0. Boot CPU: 0x00000084448004, CPU5: 0x00000084448005
+[    0.012156] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64DFR0_EL1. Boot CPU: 0x00000010305106, CPU5: 0x00000010305116
+[    0.012166] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_DFR0_EL1. Boot CPU: 0x00000003010066, CPU5: 0x00000003011066
+[    0.013079] CPU features: SANITY CHECK: Unexpected variation in SYS_CTR_EL0. Boot CPU: 0x00000084448004, CPU6: 0x00000084448005
+[    0.013090] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64DFR0_EL1. Boot CPU: 0x00000010305106, CPU6: 0x00000010305116
+[    0.013100] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_DFR0_EL1. Boot CPU: 0x00000003010066, CPU6: 0x00000003011066
+[    0.013999] CPU features: SANITY CHECK: Unexpected variation in SYS_CTR_EL0. Boot CPU: 0x00000084448004, CPU7: 0x00000084448005
+[    0.014010] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_AA64DFR0_EL1. Boot CPU: 0x00000010305106, CPU7: 0x00000010305116
+[    0.014020] CPU features: SANITY CHECK: Unexpected variation in SYS_ID_DFR0_EL1. Boot CPU: 0x00000003010066, CPU7: 0x00000003011066
+[    0.069748] samsung-pinctrl 14080000.pinctrl: irq number not available
+[    0.072385] samsung-pinctrl 164b0000.pinctrl: irq number not available
+[    0.098723] samsung-pinctrl 164b0000.pinctrl: Failed to create device link (0x180) with supplier soc@0 for /soc@0/pinctrl@164b0000/wakeup-interrupt-controller
+[    0.100277] genirq: irq_chip gpi1 did not update eff. affinity mask of irq 45
+[    0.100406] exynos5_usb3drd_phy 10e00000.phy: supply vbus not found, using dummy regulator
+[    0.100491] exynos5_usb3drd_phy 10e00000.phy: supply vbus-boost not found, using dummy regulator
+[    0.527495] exynos-dwc3 soc@0:usb@10c00000: supply vdd33 not found, using dummy regulator
+[    0.527599] exynos-dwc3 soc@0:usb@10c00000: supply vdd10 not found, using dummy regulator
+[    0.628451] exynos-adc 15b70000.adc: supply vdd not found, using dummy regulator
+[    0.704820] spi-nor spi0.0: unrecognized JEDEC id bytes: ff ff ff ff ff ff
+[    0.711618] clk: Not disabling unused clocks
+[    0.711626] PM: genpd: Not disabling unused power domains
+[    0.740034] initramfs: S-Boot boot mode: none
+[    0.817029] initramfs: root: /dev/sda28
+[    0.837211] initramfs: switching to /dev/sda28 /sbin/init
+[    1.877409] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[    5.033761] exynos-drm exynos-drm: [drm] [PLANE:35:plane-0] pixel format with alpha exposed but blend mode not setup. Please fix.
+[    5.051496] hci_uart_bcm serial0-0: supply vbat not found, using dummy regulator
+[    5.051645] hci_uart_bcm serial0-0: supply vddio not found, using dummy regulator
+[    5.171459] ieee80211 phy0: brcmf_dongle_roam: WLC_SET_ROAM_TRIGGER error (-52)
+[    5.243446] panfrost 13900000.gpu: error -ENODEV: _opp_set_regulators: no regulator (mali) found
+[    5.249579] madera spi2.0: Missing MCLK2, requires 32kHz clock
+[    7.076937] ieee80211 phy0: brcmf_p2p_create_p2pdev: timeout occurred
+[    7.076952] ieee80211 phy0: brcmf_cfg80211_add_iface: add iface p2p-dev-wlp1s0 type 10 failed: err=-5
+[    7.208105] s6sy761 3-0048: the axis have not been set
+[  125.095010] EXT4-fs (sda19): VFS: Can't find ext4 filesystem
+[  125.099400] EXT4-fs (sda19): VFS: Can't find ext4 filesystem
+[  125.104836] EXT4-fs (sda19): VFS: Can't find ext4 filesystem
+[  125.109280] FAT-fs (sda19): bogus number of reserved sectors
+[  125.555619] EXT4-fs (sda3): warning: maximal mount count reached, running e2fsck is recommended
+[  125.744315] mif: cbd: check_debug_level: debug level=0, cp_debug=0
+[  125.744385] mif: cbd: main: Start CP Boot Daemon (CBD)
+[  125.744435] mif: cbd: main: Daemon Mode
+[  125.744478] mif: cbd: main: SS310 modem
+[  125.744522] mif: cbd: main: boot SHMEM link
+[  125.744662] mif: cbd: main: main SHMEM link
+[  125.744708] mif: cbd: main: partition number : platform/11120000.ufs/by-name/RADIO
+[  125.744754] mif: cbd: main: partition path : /dev/block/platform/11120000.ufs/by-name/RADIO
+[  125.744796] mif: cbd: main: set nv partition : /mnt/vendor/efs
+[  125.744842] mif: cbd: main: nv file path : /mnt/vendor/efs/nv_data.bin
+[  125.744935] mif: cbd: main: Call boot start
+[  125.744975] mif: cbd: main: Modem type = 12
+[  125.745014] mif: cbd: main: Boot link = 9
+[  125.745051] mif: cbd: main: Main link = 9
+[  125.745436] mif: cbd: check_board_revision: /proc/device-tree/model_info-system_rev open fail
+[  125.745546] mif: cbd: start_shannon310_boot: CP boot device = /dev/umts_boot0
+[  125.745607] mif: cbd: start_shannon310_boot: CP binary file = /dev/block/platform/11120000.ufs/by-name/RADIO
+[  125.745649] mif: cbd: start_shannon310_boot: CP NV file = /mnt/vendor/efs/nv_data.bin
+[  125.745690] mif: cbd: start_shannon310_boot: BOOT link SHMEM
+[  125.745733] mif: cbd: start_shannon310_boot: MAIN link SHMEM
+[  130.762200] mif: cbd: start_shannon310_boot: NV validation TIMEOUT
+[  130.762289] mif: cbd: boot_wake_lock: user wake_lock open fail(-1)
+[  130.762318] mif: cbd: start_shannon310_boot: Prepare arguments, read TOC, check NV
+[  130.762435] mif: cbd: std_boot_prepare_args: DEV(/dev/umts_boot0) opened (fd 5)
+[  130.762499] mif: cbd: prepare_boot_args: BIN(/dev/block/platform/11120000.ufs/by-name/RADIO) opened (fd 6)
+[  130.763053] mif: cbd: prepare_boot_args: toc[1].name = BOOT, b_off=0x00000200, m_off=0x40000000, size=0x00001eb4
+[  130.763093] mif: cbd: prepare_boot_args: toc[2].name = MAIN, b_off=0x000020c0, m_off=0x40010000, size=0x024b2440
+[  130.763124] mif: cbd: prepare_boot_args: toc[3].name = VSS, b_off=0x024b4500, m_off=0x47a00000, size=0x004842ec
+[  130.763155] mif: cbd: prepare_boot_args: toc[4].name = NV, b_off=0x00000000, m_off=0x45900000, size=0x00100000
+[  130.763789] mif: cbd: prepare_boot_args: NV(/mnt/vendor/efs/nv_data.bin) opened (fd 7)
+[  130.763840] mif: cbd: build_std_dload_control: stage=1, name:BOOT b_off=0x00000200, m_offset=0x00000000 b_size=0x00001eb4
+[  130.763872] mif: cbd: build_std_dload_control: stage=2, name:MAIN b_off=0x000020c0, m_offset=0x00010000 b_size=0x024b2440
+[  130.763901] mif: cbd: build_std_dload_control: stage=3, name:VSS b_off=0x024b4500, m_offset=0x07a00000 b_size=0x004842ec
+[  130.763931] mif: cbd: build_std_dload_control: stage=4, name:NV b_off=0x00000000, m_offset=0x05900000 b_size=0x00100000
+[  130.763965] mif: cbd: check_srinfo_last: check_srinfo_last: full_path: /data/vendor/log/cbd/err/last_sr_info_umts
+[  130.764494] mif: cbd: alloc_srinfo: Crash info string was invalid(a200000/5245564a)
+[  130.764617] mif: cbd: store_srinfo: alloc srinfo fail
+[  130.764660] mif: cbd: get_modem_state: modem_status: 0
+[  130.764697] mif: cbd: start_shannon310_boot: Request Security : non-secure mode
+[  130.764729] mif: cbd: std_security_req: security_req: 2:0:0:0
+[  130.764768] mif: cbd: std_security_req: orig cpu_set[0]=0x000000ff
+[  130.764994] mif: cbd: std_security_req: new cpu_set[0]=0x000000fe
+[  130.781407] mif: cbd: std_security_req: restore cpu_set[0]=0x000000ff
+[  130.781448] mif: cbd: start_shannon310_boot: Send BIN
+[  130.781699] mif: cbd: shannon310_boot_xmit_bin: stage=1(1), b_off=0x00000200, m_off=0x00000000, b_size=0x00001eb4, mode=0x00000000
+[  130.781860] mif: cbd: shannon310_boot_xmit_bin: 1 stage complelte
+[  130.781907] mif: cbd: shannon310_boot_xmit_bin: stage=2(2), b_off=0x000020c0, m_off=0x00010000, b_size=0x024b2440, mode=0x00000000
+[  130.927194] mif: cbd: shannon310_boot_xmit_bin: 2 stage complelte
+[  130.927268] mif: cbd: shannon310_boot_xmit_bin: stage=3(3), b_off=0x024b4500, m_off=0x07a00000, b_size=0x004842ec, mode=0x00000000
+[  130.947125] mif: cbd: shannon310_boot_xmit_bin: 3 stage complelte
+[  130.947199] mif: cbd: shannon310_boot_xmit_bin: stage=4(4), b_off=0x00000000, m_off=0x05900000, b_size=0x00100000, mode=0x00000000
+[  130.954153] mif: cbd: shannon310_boot_xmit_bin: 4 stage complelte
+[  130.954439] mif: cbd: start_shannon310_boot: Request Security : secure mode
+[  130.954484] mif: cbd: std_security_req: security_req: 0:1eb4:24b2440:0
+[  130.954526] mif: cbd: std_security_req: orig cpu_set[0]=0x000000ff
+[  130.954596] mif: cbd: std_security_req: new cpu_set[0]=0x000000fe
+[  131.262018] mif: cbd: std_security_req: restore cpu_set[0]=0x000000ff
+[  131.262044] mif: cbd: get_factory_prop: full path:/mnt/vendor/efs/factory.prop
+[  131.262374] mif: cbd: get_factory_prop: sim_count: 2
+[  131.262412] mif: cbd: set_sim_configuration: sim count: 2 (echo to ds_detect file)
+[  131.262452] mif: cbd: set_sim_configuration: SIM conf: open failed(Success)
+[  131.262475] mif: cbd: start_shannon310_boot: MODEM ON : pda_active 1, cp power on
+[  131.593281] mif: cbd: start_shannon310_boot: BOOT ON : change modem state, irq, wait cp state
+[  131.593368] mif: cbd: start_shannon310_boot: BOOT START : reset ipcmap, set magic code
+[  131.593398] mif: cbd: start_shannon310_boot: HANDSHAKE COMMAND : send & recv boot_done, fin message
+[  131.593422] mif: cbd: std_udl_req_resp: request:0x0000900D
+[  131.593450] mif: cbd: std_udl_req_resp: expected:0x0000A00D
+[  131.594531] mif: cbd: std_udl_req_resp: OK!! resp 0xA00D == exp
+[  131.594553] mif: cbd: std_udl_req_resp: request:0x00009F00
+[  131.594578] mif: cbd: std_udl_req_resp: expected:0x0000AF00
+[  131.595092] mif: cbd: std_udl_req_resp: OK!! resp 0xAF00 == exp
+[  131.595113] mif: cbd: start_shannon310_boot: BOOT OFF : wait completion, irq
+[  133.061500] mif: cbd: open_srinfo_last: open last_sr_info file - /data/vendor/log/cbd/err/last_sr_info_umts
+[  133.061538] mif: cbd: open_srinfo_last: last_sr_info open fail(-1)
+[  133.061560] mif: cbd: restore_srinfo: sr_info_last open fail(-1)
+[  133.062745] mif: cbd: boot_wake_lock: user wake_unlock open fail(-1)
+[  133.062772] mif: cbd: main: Boot up process done!!!
+[  133.062792] mif: cbd: status_loop: CP status_loop start (modem = 12)
+[  133.062881] mif: cbd: status_loop: Wait event from modem 12
+[  570.402167] panfrost 13900000.gpu: js fault, js=0, status=DATA_INVALID_FAULT, head=0xa009880, tail=0xa009880
+[  570.417788] panfrost 13900000.gpu: js fault, js=0, status=IMPRECISE_FAULT, head=0xb319880, tail=0xb319880
+[  890.234804] panfrost 13900000.gpu: js fault, js=1, status=DATA_INVALID_FAULT, head=0xa0084c0, tail=0xa0084c0
+
