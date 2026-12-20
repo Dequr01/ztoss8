@@ -1,4 +1,5 @@
 #include "ztmetro_internal.h"
+#include "zt_perf.h"
 #include "zt_input.h"
 
 /* ---- touch --------------------------------------------------------------- */
@@ -1546,6 +1547,7 @@ static void touch_down(struct wl_listener *listener, void *data) {
 	struct zt_touch_device *device = wl_container_of(listener, device, down);
 	struct zt_server *server = device->server;
 	struct wlr_touch_down_event *event = data;
+	if (server->perf_enabled) zt_perf_input(server, true);
 	touch_begin(server, event->touch_id, event->x * server->width,
 		event->y * server->height, event->time_msec);
 }
@@ -1554,6 +1556,7 @@ static void touch_motion(struct wl_listener *listener, void *data) {
 	struct zt_touch_device *device = wl_container_of(listener, device, motion);
 	struct zt_server *server = device->server;
 	struct wlr_touch_motion_event *event = data;
+	if (server->perf_enabled) zt_perf_input(server, false);
 	touch_update(server, event->touch_id, event->x * server->width,
 		event->y * server->height, event->time_msec);
 }

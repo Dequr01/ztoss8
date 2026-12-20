@@ -670,6 +670,8 @@ void load_config(struct zt_server *server) {
 			server->menu_speed = speed < 25 ? 25 : speed > 300 ? 300 : speed;
 		} else if (strcmp(key, "show_touches") == 0) {
 			server->show_touches = strcmp(value, "on") == 0;
+		} else if (strcmp(key, "perf_log") == 0) {
+			server->perf_enabled = strcmp(value, "on") == 0 || strcmp(value, "1") == 0;
 		} else if (strcmp(key, "rotation") == 0) {
 			/* the master switch: the sensor's orientation followed at all */
 			server->rotation_enabled = strcmp(value, "on") == 0 || strcmp(value, "1") == 0;

@@ -1,5 +1,6 @@
 #include "ztmetro_internal.h"
 #include "zt_hyperscan.h"
+#include "core/zrn_widgets.h"
 
 /* ---- searching the app list ---------------------------------------------- */
 
@@ -246,10 +247,7 @@ void hyper_search(struct zt_server *server) {
 
 static void hyper_row(struct zt_server *server, cairo_t *cr, struct hyper_hit *h, double y, bool best) {
 	double row = best ? HYPER_BEST_H : HYPER_ROW_H, sq = best ? 56 : 42, x = 12;
-	set_rgb(cr, server->accent);
-	cairo_rectangle(cr, x, y + (row - sq) / 2, sq, sq);
-	cairo_fill(cr);
-	cairo_set_source_rgb(cr, 1, 1, 1);
+	zmc_app_badge_draw(cr, x, y + (row - sq) / 2, sq, server->accent, true);
 	draw_glyph(server, cr, h->icon, h->title, x + sq / 2, y + row / 2, sq * 0.55);
 	double tx = x + sq + 14, tw = area_w(server) - tx - 12;	/* (Hyperscan spans the apps' area) */
 	bool light = shell_light(server);
@@ -290,15 +288,8 @@ void draw_hyper(struct zt_server *server) {
 	draw_text(cr, "Hyperscan", FONT_SEMILIGHT, ZT_FONT_HYPER_TITLE, ZT_MARGIN_HYPER + 38, 13, 0, 0, false);
 	/* the box, white with the keyboard up for it, and its caret; on the
 	 * white of the light theme it has an edge in the theme's ink */
-	cairo_set_source_rgb(cr, 1, 1, 1);
-	cairo_rectangle(cr, ZT_MARGIN_HYPER, HYPER_BOX_Y, w - 2 * ZT_MARGIN_HYPER, HYPER_BOX_H);
-	cairo_fill(cr);
-	if (light) {
-		set_rgb(cr, shell_fg_color(server));
-		cairo_set_line_width(cr, 2);
-		cairo_rectangle(cr, 13, HYPER_BOX_Y + 1, w - 26, HYPER_BOX_H - 2);
-		cairo_stroke(cr);
-	}
+	zmc_searchbox_bg_draw(cr, ZT_MARGIN_HYPER, HYPER_BOX_Y, w - 2 * ZT_MARGIN_HYPER,
+		HYPER_BOX_H, light, shell_fg_color(server));
 	if (server->hyper_q[0]) {
 		cairo_set_source_rgb(cr, 0, 0, 0);
 		draw_text(cr, server->hyper_q, FONT_REGULAR, ZT_FONT_HYPER_QUERY, 22, HYPER_BOX_Y + 9, w - 48, 0, false);
@@ -308,9 +299,8 @@ void draw_hyper(struct zt_server *server) {
 			HYPER_BOX_Y + 11, w - 48, 0, false);
 	}
 	double caret = 22 + (server->hyper_q[0] ? text_width(server->hyper_q, FONT_REGULAR, ZT_FONT_HYPER_QUERY) + 1 : 0);
-	cairo_set_source_rgb(cr, 0, 0, 0);
-	cairo_rectangle(cr, fmin(caret, w - 24), HYPER_BOX_Y + 9, 1.5, HYPER_BOX_H - 18);
-	cairo_fill(cr);
+	zmc_searchbox_overlay_draw(cr, ZT_MARGIN_HYPER, HYPER_BOX_Y, w - 2 * ZT_MARGIN_HYPER,
+		HYPER_BOX_H, fmin(caret, w - 24), 1.5, 0x000000u, false, 0.0);
 	/* what was found, scrolled under the box */
 	cairo_rectangle(cr, 0, HYPER_LIST_Y - 6, w, h - HYPER_LIST_Y + 6);
 	cairo_clip(cr);

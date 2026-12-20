@@ -47,7 +47,7 @@ VERSION_FLAGS = -DZTMETRO_VERSION='"$(ZTMETRO_VERSION)"' -DZTMETRO_COMMIT='"$(ZT
 
 ZTMETRO_CFLAGS = $(CFLAGS) $(WARN) -DWLR_USE_UNSTABLE -I. $(VERSION_FLAGS) $(shell pkg-config --cflags $(PKGS)) $(IAL_FLAGS)
 ZTMETRO_LIBS = $(DM_WRAP_LDFLAGS) $(shell pkg-config --libs $(PKGS)) $(IAL_LIBS) -lm -lpthread
-ZTMETRO_SRCS = ztmetro.c ztmetro_state.c zt_viewframe.c zt_haptics.c zt_splash.c zt_wallpaper.c zt_proximity.c zt_osk.c zt_passcode.c zt_retrofit.c zt_hyperscan.c zt_config.c zt_tiles.c zt_applist.c zt_notifications.c zt_status.c zt_shade.c zt_lockscreen.c zt_navbar.c zt_switcher.c zt_windows.c zt_rearrange.c zt_input.c zt_ctlpipe.c zt_cairo.c zt_renderer.c zt_frost.c zt_turn.c zt_coverflow.c zt_render_frame.c
+ZTMETRO_SRCS = ztmetro.c ztmetro_state.c zt_viewframe.c zt_haptics.c zt_splash.c zt_wallpaper.c zt_proximity.c zt_osk.c zt_passcode.c zt_retrofit.c zt_hyperscan.c zt_config.c zt_tiles.c zt_applist.c zt_notifications.c zt_status.c zt_shade.c zt_lockscreen.c zt_navbar.c zt_switcher.c zt_windows.c zt_rearrange.c zt_input.c zt_ctlpipe.c zt_perf.c zt_cairo.c zt_renderer.c zt_frost.c zt_turn.c zt_coverflow.c zt_render_frame.c
 ZTMETRO_OBJS = $(patsubst %.c,obj/ztmetro/%.o,$(ZTMETRO_SRCS))
 ZTMETRO_RETRO_OBJS = $(patsubst retro/%.c,obj/ztmetro/retro_%.o,$(RETRO) $(DM_WRAP))
 ZTMETRO_HDRS = ztmetro_internal.h core/zrn_shared_tokens.h zt_tokens.h $(wildcard zt_*.h) xdg-shell-protocol.h VERSION $(RETRO_DEPS)
@@ -81,7 +81,7 @@ apps/ztapps: apps/ztapps.c
 VIEWPORTER := $(WP)/stable/viewporter/viewporter.xml
 CORE = core/zrnmetrocore.c core/zrnmetrogpu.c core/xdg-shell-protocol.c core/viewporter-protocol.c \
 	retro/dotmatrix.c retro/dm-chrome.c $(DM_WRAP)
-CORE_DEPS = $(CORE) core/zrnboard.h core/zrn_shared_tokens.h retro/dotmatrix.h retro/dm-chrome.h retro/dm-glyphs.h core/zrnmetrocore.h core/zrnmetrogpu.h core/zrnmetrorender.h core/xdg-shell-client-protocol.h core/viewporter-client-protocol.h
+CORE_DEPS = $(CORE) core/zrnboard.h core/zrn_shared_tokens.h core/zrn_widgets.h retro/dotmatrix.h retro/dm-chrome.h retro/dm-glyphs.h core/zrnmetrocore.h core/zrnmetrogpu.h core/zrnmetrorender.h core/xdg-shell-client-protocol.h core/viewporter-client-protocol.h
 APP_BUILD = $(CC) $(CFLAGS) $(WARN) -Icore $(shell pkg-config --cflags $(APP_PKGS)) $(IAL_FLAGS)
 APP_LIBS = $(DM_WRAP_LDFLAGS) $(shell pkg-config --libs $(APP_PKGS)) $(IAL_LIBS) -lm
 

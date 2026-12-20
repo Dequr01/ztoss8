@@ -8,6 +8,12 @@
 - Work on one module per task; build natively on S8 (`make`) and verify `ZTMETRO_SCALE=2 ./ztmetro --render <dir>` after every change.
 - Keep `CLEANUP-STATE.md` and `MAP.md` current when adding or moving functions across modules.
 
+## Parallel Agent Rules
+- Assign **one module per task**; never edit the same `.c/.h` file in two parallel tasks.
+- Always run `scripts/perf-report.sh` **before and after** any change affecting rendering, input, or launch paths, and keep only changes that improve `p95` without regressing other metrics.
+- **Never skip `tests/edge/run_edge.sh`**: verify 0 crashes, idle state return, no frames `> 4×` budget, and `/proc/<pid>/fd` stability before merging.
+- Reuse shared pure-Cairo widgets in `core/zrn_widgets.h` (`zmc_media_controls_draw`, `zmc_app_badge_draw`, `zmc_searchbox_draw`) rather than duplicating paths.
+
 ## File Layout
 | Module | Responsibility |
 |---|---|
@@ -15,6 +21,8 @@
 | `ztmetro_internal.h` | Shared structs/enums (`zt_server`, `tile`, `zt_toplevel`), constants, `extern` globals |
 | `zt_tokens.h` | Value-identical shell UI design tokens (fonts, durations ms, spacing, colors, alphas) |
 | `core/zrn_shared_tokens.h` | Single source for `FONT_*` and `TILT_*` shared between shell and `core/zrnmetrocore.h` |
+| `core/zrn_widgets.h` | Shared pure-Cairo widgets (`zmc_media_controls_draw`, `zmc_app_badge_draw`, `zmc_searchbox_draw`) |
+| `zt_perf.c/.h` | Opt-in allocation-free ring-buffer telemetry for frames, input-to-photon, and app launch TTID/TTFD |
 | `ztmetro_state.c` | Shared global definitions (`nav_h`, `g_style`, `frost_frame`) and runtime/sysfs helpers |
 | `zt_applist.c/.h` | Installed `.desktop` app list, Swivel alphabetical letter board, context menu, scroll physics |
 | `zt_cairo.c/.h` | Cairo texture bridge, vector & symbol icon drawing, theme colors, Pango text rendering |

@@ -94,3 +94,10 @@ All changes on `cleanup/split-2` passed the `ztbuild` x86_64 container gates (`m
    - Lockscreen wallpaper luminance ink, passcode pad IPC (`zrn-passcoded`), media transport card, proximity blanking.
    - Hardware keyboard / volume keys repeat, `ztos-ial` hardware integration (`-DHAVE_ZTOS_IAL`).
    - DotMatrix (`ztRetrofit`) home/lock/status/nav rendering (`g_style`) and companion `ztsettings` launch.
+
+## S8 Verification Result (2026-12-19, `zerone@192.168.100.47`)
+- **Build**: Native `aarch64` (`wlroots 0.20.2`, `ztos-ial 0.2.3`). `main`: `7` warnings (`2.7M`). `cleanup/split-2`: `7` `ztmetro` warnings (`2.8M`) + `ztsettings` (`1.3M`, `20` pre-existing warnings).
+- **Symbols**: `0` removed; `+8` intended exports (`draw_data_arrow`, `draw_media_card`, `draw_signal`, `draw_wifi`, `draw_ztos_logo`, `note_glyph`, `note_is_ztos`, `status_row`).
+- **22-PNG Comparison (`docs/gallery/baseline-s8/`)**: `22/22` `AE=0` back-to-back (initial 90s-apart run showed `status.png` `AE=16` and `shade.png` `AE=171` exclusively in the live battery bar/percentage region `x=565..587, y=20..78`).
+- **Automated `ctlpipe`**: `state`, `clock`, `wallpaper_ink`, `applist`, `home`, `osk show/hide` responded in `5–10 ms`, PID unchanged.
+- **Remaining human checks**: see `docs/HUMAN-TODO.md`.

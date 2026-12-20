@@ -1,5 +1,6 @@
 #include "ztmetro_internal.h"
 #include "zt_lockscreen.h"
+#include "core/zrn_widgets.h"
 
 /* The apps with notifications waiting, newest first, and how many each has:
  * the lock screen's row of marks. Returns how many apps (at most cap). */
@@ -200,30 +201,7 @@ void draw_media_card(struct zt_server *server, cairo_t *cr, double x, double y,
 	draw_text(cr, server->media_artist[0] ? server->media_artist : "Media",
 		FONT_REGULAR, ZT_FONT_MEDIA_ARTIST, x + 14.0, y + 34.0, tw, 0, false);
 
-	cairo_set_source_rgb(cr, ink, ink, ink);
-	for (int k = 0; k < 3; k++) {
-		double cx = bx + bw * k + bw / 2.0;
-		if (k == 1 && server->media_playing) {
-			cairo_rectangle(cr, cx - 7, cy - 9, 5, 18);
-			cairo_rectangle(cr, cx + 2, cy - 9, 5, 18);
-		} else if (k == 1) {
-			cairo_move_to(cr, cx - 6, cy - 10);
-			cairo_line_to(cr, cx + 9, cy);
-			cairo_line_to(cr, cx - 6, cy + 10);
-			cairo_close_path(cr);
-		} else {
-			double d = k == 0 ? -1.0 : 1.0;
-			for (int j = 0; j < 2; j++) {
-				double x0 = cx - d * 9 + d * j * 8;
-				cairo_move_to(cr, x0, cy - 7);
-				cairo_line_to(cr, x0 + d * 8, cy);
-				cairo_line_to(cr, x0, cy + 7);
-				cairo_close_path(cr);
-			}
-			cairo_rectangle(cr, cx + d * 8 - 1, cy - 7, 2, 14);
-		}
-		cairo_fill(cr);
-	}
+	zmc_media_controls_draw(cr, bx, bw, cy, server->media_playing, ink);
 }
 
 static void draw_lock_clock(struct zt_server *server) {

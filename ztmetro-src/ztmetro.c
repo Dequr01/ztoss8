@@ -1,4 +1,5 @@
 #include "ztmetro_internal.h"
+#include "zt_perf.h"
 
 /* Every wl_surface: told which output it is on, and watched for commits. */
 struct zt_surface {
@@ -138,7 +139,9 @@ static void output_frame(struct wl_listener *listener, void *data) {
 	server->frame_wanted = false;
 	if (wanted || server->dirty || server->moving || app_live || drag_live || loading_active(server) ||
 			animating(server, NULL)) {
+		if (server->perf_enabled) zt_perf_frame_begin(server, output->wlr_output->refresh);
 		render_frame(server);
+		if (server->perf_enabled) zt_perf_frame_end(server);
 	}
 	if (app_live || drag_live) {
 		wlr_output_schedule_frame(output->wlr_output);
@@ -150,6 +153,8 @@ static void output_present(struct wl_listener *listener, void *data) {	/* TRACE-
 	const struct wlr_output_event_present *e = data;
 	if (output->server->ftrace && e->presented && e->when.tv_sec)
 		fprintf(output->server->ftrace, "pres %.2f %.2f %u\n", e->when.tv_sec * 1e3 + e->when.tv_nsec / 1e6, ftrace_clock(), e->seq);
+	if (output->server->perf_enabled && e->presented && e->when.tv_sec)
+		zt_perf_present(output->server, e->when.tv_sec * 1e3 + e->when.tv_nsec / 1e6);
 }
 
 static void output_request_state(struct wl_listener *listener, void *data) {
@@ -300,7 +305,7 @@ static void server_new_output(struct wl_listener *listener, void *data) {
 	draw_nav(server);
 
 	/* Lockscreen starts above the screen, off the top */
-	server->locked = true;
+	server->locked = server->lock_enabled;
 	server->switcher = false;
 	server->switch_t = 0.0f;
 	server->lock_y = (float)-server->height;
@@ -693,6 +698,7 @@ int main(int argc, char *argv[]) {
 	signal(SIGCHLD, SIG_IGN);
 
 	struct zt_server server = {0};
+	zt_perf_init(&server);
 	server.main_ms = now_ms();
 	server.tree_fd = -1;
 	server.nav_pressed = -1;

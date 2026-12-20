@@ -1,5 +1,6 @@
 #include "ztmetro_internal.h"
 #include "zt_applist.h"
+#include "core/zrn_widgets.h"
 
 /* ---- the app list ----------------------------------------------------------- */
 
@@ -55,9 +56,7 @@ void draw_item(struct zt_server *server, int i) {
 		cairo_stroke(cr);
 		draw_text(cr, it->name, FONT_SEMILIGHT, ZT_FONT_LIST_LETTER, 4, LIST_ICON - 38, 0, 0, false);
 	} else {
-		cairo_rectangle(cr, 0, 0, LIST_ICON, LIST_ICON);
-		cairo_fill(cr);
-		cairo_set_source_rgb(cr, 1, 1, 1);
+		zmc_app_badge_draw(cr, 0, 0, LIST_ICON, 0, false);
 		char icon[80];
 		snprintf(icon, sizeof(icon), "@%s", it->key);
 		draw_glyph(server, cr, icon, it->name, LIST_ICON / 2.0, LIST_ICON / 2.0, 25);
@@ -304,15 +303,7 @@ void draw_search(struct zt_server *server) {
 	double w = area_w(server) - 32, h = SEARCH_BOX_H;	/* (across the apps' area) */
 	cairo_t *cr;
 	struct zt_buffer *buffer = zt_buffer_create(server, w, h, &cr);
-	cairo_set_source_rgb(cr, 1, 1, 1);
-	cairo_paint(cr);
-	if (shell_light(server)) {
-		/* white on the white list: an edge in the theme's ink */
-		set_rgb(cr, shell_fg_color(server));
-		cairo_set_line_width(cr, 2);
-		cairo_rectangle(cr, 1, 1, w - 2, h - 2);
-		cairo_stroke(cr);
-	}
+	zmc_searchbox_bg_draw(cr, 0, 0, w, h, shell_light(server), shell_fg_color(server));
 	double tw = server->search[0] ? text_width(server->search, FONT_REGULAR, ZT_FONT_SEARCH_INPUT) : 0;
 	if (server->search[0]) {
 		cairo_set_source_rgb(cr, 0, 0, 0);
@@ -321,17 +312,8 @@ void draw_search(struct zt_server *server) {
 		cairo_set_source_rgb(cr, ZT_RGB_PLACEHOLDER);
 		draw_text(cr, "search", FONT_REGULAR, ZT_FONT_SEARCH_INPUT, 10, 8, w - 52, 0, false);
 	}
-	set_rgb(cr, server->accent);
-	cairo_rectangle(cr, 10 + fmin(tw, w - 54) + 1, 9, 2, h - 18);
-	cairo_fill(cr);
-	/* the glass */
-	cairo_set_source_rgb(cr, ZT_RGB_SEARCH_GLYPH);
-	cairo_set_line_width(cr, 2.2);
-	cairo_arc(cr, w - 20, h / 2 - 2, 6.5, 0, 2 * M_PI);
-	cairo_stroke(cr);
-	cairo_move_to(cr, w - 24.5, h / 2 + 3);
-	cairo_line_to(cr, w - 30, h / 2 + 9);
-	cairo_stroke(cr);
+	zmc_searchbox_overlay_draw(cr, 0, 0, w, h, 10 + fmin(tw, w - 54) + 1, 2,
+		server->accent, true, (const double[]){ ZT_RGB_SEARCH_GLYPH }[0]);
 	zt_buffer_show(server, &server->search_layer, buffer, cr, w, h);
 }
 

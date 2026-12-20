@@ -24,6 +24,7 @@
 #include <stdint.h>
 #include <cairo.h>
 #include "zrn_shared_tokens.h"
+#include "zrn_widgets.h"
 
 /* The press, the same everywhere a finger can land (Start's tiles in the
  * shell use the same numbers): the thing leans toward the touch by up to

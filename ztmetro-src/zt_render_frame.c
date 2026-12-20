@@ -1095,7 +1095,8 @@ void render_frame(struct zt_server *server) {
 		/* The call fills the margins; status glyphs still belong above it. */
 		layer_draw(server, &server->status_layer, 0, 0, 1.0f);
 	}
-	if (server->splash && !animating(server, &server->lock_y) && server->lock_y >= 0.0f) {
+	if (server->splash && !animating(server, &server->lock_y) &&
+			(server->lock_y >= 0.0f || (!server->lock_enabled && server->nav_icon_y[2] <= 0.0f))) {
 		server->splash = false;
 		server->boot_done_ms = now_ms();
 		rot_prep_arm(server, 4000);	/* what a turn needs, a while after, while idle */
