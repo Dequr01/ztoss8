@@ -7,8 +7,8 @@
 
 ## Phase Checklist
 - [x] Phase 0: Baseline captured (`docs/sysfix/baseline.txt`) & fallback readiness verified
-- [ ] Phase 1: `systemd-networkd-wait-online.service` (dead-man's switch + drop-in)
-- [ ] Phase 2: `ztoscoru` (report-only verification)
+- [x] Phase 1: `systemd-networkd-wait-online.service` (fixed via `--any --timeout=15` drop-in, dead-man canceled)
+- [x] Phase 2: `ztoscoru` (report-only: correct to be off on S8; `ztoscorenetworking` + `cbd` active)
 - [ ] Phase 3: Bluetooth (`BCM4347B0` + runtime BD address from `/mnt/vendor/efs/bluetooth/bt_addr`, dead-man's switch)
 - [ ] Phase 4: Charging / CPU idle status (report-only)
 - [ ] Phase 5: Display self-refresh (report-only)
