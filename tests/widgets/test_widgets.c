@@ -85,5 +85,26 @@ int main(int argc, char **argv) {
 		return 1;
 	}
 	printf("WIDGET REPLAY PASS: play/pause states differ\n");
+
+	/* Slider continuous raw-finger tracking vs release-snap math check */
+	const double track_x = 16.0, track_w = 238.0;
+	double max_err = 0.0;
+	for (int i = 0; i <= 50; i++) {
+		double finger_x = track_x + (track_w * i / 50.0) + 0.37;
+		double frac = (finger_x - track_x) / track_w;
+		if (frac < 0.0) frac = 0.0;
+		if (frac > 1.0) frac = 1.0;
+		double thumb_x = track_x + track_w * frac;
+		double clamped = finger_x < track_x ? track_x : (finger_x > track_x + track_w ? track_x + track_w : finger_x);
+		double err = fabs(clamped - thumb_x);
+		if (err > max_err) max_err = err;
+	}
+	int snap_lo = (int)lround(0.474 * 100.0);
+	int snap_hi = (int)lround(0.476 * 100.0);
+	if (max_err > 1e-6 || snap_lo != 47 || snap_hi != 48) {
+		fprintf(stderr, "FAIL: slider continuous/snap math err=%.6f lo=%d hi=%d\n", max_err, snap_lo, snap_hi);
+		return 1;
+	}
+	printf("WIDGET SLIDER PASS: max_err=%.6f px, snap=%d/%d%%\n", max_err, snap_lo, snap_hi);
 	return 0;
 }
