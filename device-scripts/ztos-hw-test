@@ -716,10 +716,26 @@ def main():
             m = ial.get_all("Modem", "org.ztos.ial.Modem1")
             lines.append(
                 f"Modem: present={m.get('Present')} pow={m.get('Powered')} "
-                f"sim={m.get('SimState')} reg={m.get('Registration')}"
+                f"sim={m.get('SimState')}"
             )
         except Exception as e:
             lines.append(f"Modem: {e}")
+        st = {}
+        try:
+            for raw_line in pathlib.Path("/run/ztoscorenetworking/status").read_text(errors="replace").splitlines():
+                if "=" in raw_line:
+                    k, v = raw_line.split("=", 1)
+                    st[k.strip()] = v.strip()
+        except Exception:
+            st = {}
+        cs_reg = st.get("cs_reg", "unknown")
+        ps_reg = st.get("ps_reg", "unknown")
+        eps_reg = st.get("eps_reg", "unknown")
+        tech = st.get("tech") or "none"
+        pref = st.get("pref_mode") or "LTE/WCDMA/GSM (CS+PS)"
+        lines.append(f"Voice (CS): {cs_reg}")
+        lines.append(f"Data (PS/EPS): ps={ps_reg} eps={eps_reg}")
+        lines.append(f"Tech: {tech} | Pref mode: {pref}")
         radio_lbl.setText("\n".join(lines))
 
         try:
