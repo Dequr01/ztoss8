@@ -37,10 +37,11 @@
 #include "contact-photo.h"
 
 #define MARGIN ZMC_MARGIN
-#define ROW_H 58		/* a person, or a letter's square: the list is arithmetic */
+#define ROW_H 62		/* two-line person row or letter square: list is arithmetic */
+#define APPBAR_H 76
 #define MAX_RESULTS 20
 
-enum page { P_ALL, P_CARD, P_EDIT, P_SEARCH, P_GOOGLE };
+enum page { P_ALL, P_RECENT, P_CARD, P_EDIT, P_SEARCH, P_GOOGLE };
 
 enum action {
 	ACT_OPEN = 1,	/* arg: who */
@@ -129,11 +130,16 @@ static void dialable(const char *number, char *out, size_t size) {
 }
 
 static void person_row(cairo_t *cr, double y, const struct contact *c, int who) {
-	contact_tile(cr, MARGIN, y + 3, 48, c->name, c->uid);
+	contact_tile(cr, MARGIN, y + 7, 48, c->name, c->uid);
 	zmc_fg(cr);
-	zmc_text_line(cr, c->name, FONT_SEMILIGHT, 22, MARGIN + 60, y + 13, zmc.width - 2 * MARGIN - 60);
+	const char *sub = c->mobile[0] ? c->mobile : c->other[0] ? c->other : c->email[0] ? c->email : "";
+	zmc_text_line(cr, c->name, FONT_SEMILIGHT, 20, MARGIN + 60, y + (sub[0] ? 7 : 17), zmc.width - 2 * MARGIN - 60);
+	if (sub[0]) {
+		zmc_muted(cr);
+		zmc_text_line(cr, sub, FONT_REGULAR, 12.5, MARGIN + 60, y + 34, zmc.width - 2 * MARGIN - 60);
+	}
 	if (who >= 0) {
-		zmc_add_hit(0, y, zmc.width, 54, ACT_OPEN, who);
+		zmc_add_hit(0, y, zmc.width, ROW_H - 2, ACT_OPEN, who);
 	}
 }
 
@@ -213,29 +219,45 @@ static void draw_row(cairo_t *cr, int row) {
 
 static bool row_hit(int row, double x, double y, struct zmc_hit *hit) {
 	if (rows[row] >= 0) {
-		*hit = (struct zmc_hit){ .x = 0, .y = 0, .w = zmc.width, .h = 54, .action = ACT_OPEN, .arg = rows[row] };
+		*hit = (struct zmc_hit){ .x = 0, .y = 0, .w = zmc.width, .h = ROW_H - 2, .action = ACT_OPEN, .arg = rows[row] };
 		return true;
 	}
-	if (x < MARGIN || x >= MARGIN + 42 || y < 6 || y >= 48) {
+	if (x < MARGIN || x >= MARGIN + 42 || y < 10 || y >= 52) {
 		return false;
 	}
-	*hit = (struct zmc_hit){ .x = MARGIN, .y = 6, .w = 42, .h = 42, .action = ACT_JUMP };
+	*hit = (struct zmc_hit){ .x = MARGIN, .y = 10, .w = 42, .h = 42, .action = ACT_JUMP };
 	return true;
 }
 
 static double draw_all(cairo_t *cr) {
-	double y = zmc_header(cr, "people");
+	double y = zmc_pivot_next(cr, "all", "recent", ZMC_ACT_PIVOT, P_RECENT);
+
+	/* Compact Me / Sync status card (Stitch WP8 People Hub) */
+	char gstate[32], gdetail[120], gtotal[32];
+	time_t gat = 0;
+	google_status(gstate, sizeof(gstate), gdetail, sizeof(gdetail), gtotal, sizeof(gtotal), &gat);
+	zmc_surface_container(cr);
+	cairo_rectangle(cr, MARGIN, y, zmc.width - 2 * MARGIN, 60);
+	cairo_fill(cr);
+	zmc_accent(cr);
+	cairo_rectangle(cr, MARGIN + 8, y + 8, 44, 44);
+	cairo_fill(cr);
+	cairo_set_source_rgb(cr, 1, 1, 1);
+	zmc_text_centred(cr, "ME", FONT_SEMIBOLD, 14, MARGIN + 30, y + 21);
 	zmc_fg(cr);
-	zmc_round_button(cr, MARGIN + 22, y, "add", "new", ACT_NEW, 0);
-	zmc_round_button(cr, MARGIN + 22 + 76, y, "search", "search", ACT_SEARCH, 0);
-	zmc_round_button(cr, MARGIN + 22 + 152, y, "refresh", "google", ACT_GOOGLE, 0);
-	y += 84;
+	zmc_text_line(cr, "Me", FONT_SEMILIGHT, 18, MARGIN + 62, y + 8, zmc.width - 2 * MARGIN - 72);
+	zmc_muted(cr);
+	char sync_line[160];
+	snprintf(sync_line, sizeof(sync_line), "Google sync: %s (%d contacts)", gstate, n_contacts);
+	zmc_text_line(cr, sync_line, FONT_REGULAR, 12.5, MARGIN + 62, y + 32, zmc.width - 2 * MARGIN - 72);
+	zmc_add_hit(MARGIN, y, zmc.width - 2 * MARGIN, 60, ACT_GOOGLE, 0);
+	y += 72;
 
 	if (n_contacts == 0) {
-		cairo_set_source_rgb(cr, 0.6, 0.6, 0.6);
+		zmc_muted(cr);
 		y += zmc_text(cr, "Nobody here yet.", FONT_REGULAR, 14, MARGIN, y,
 			zmc.width - 2 * MARGIN) + 20;
-		return y;
+		return y + APPBAR_H;
 	}
 	rows_build();
 	static const struct zmc_list list = { .row_h = ROW_H, .draw_row = draw_row,
@@ -248,9 +270,43 @@ static double draw_all(cairo_t *cr) {
 	y = zmc_list(cr, y, &here);
 	if (menu_for >= 0 && menu_for < n_contacts) {
 		static const char *const items[] = { "edit", "delete" };
-		zmc_menu(cr, here.row_h * row_of_person(menu_for) + y - n_rows * ROW_H + 50, items, 2, ACT_MENU, ACT_MENU_CLOSE);
+		zmc_menu(cr, here.row_h * row_of_person(menu_for) + y - n_rows * ROW_H + 54, items, 2, ACT_MENU, ACT_MENU_CLOSE);
 	}
-	return y + 24;
+	return y + APPBAR_H + 16;
+}
+
+static double draw_recent(cairo_t *cr) {
+	double y = zmc_pivot_next(cr, "recent", "all", ZMC_ACT_PIVOT, P_ALL);
+	char gstate[32], gdetail[120], gtotal[32];
+	time_t gat = 0;
+	google_status(gstate, sizeof(gstate), gdetail, sizeof(gdetail), gtotal, sizeof(gtotal), &gat);
+	zmc_surface_container(cr);
+	cairo_rectangle(cr, MARGIN, y, zmc.width - 2 * MARGIN, 64);
+	cairo_fill(cr);
+	zmc_accent(cr);
+	cairo_rectangle(cr, MARGIN, y, 2.5, 64);
+	cairo_fill(cr);
+	zmc_fg(cr);
+	zmc_text_line(cr, "Contacts Sync", FONT_SEMILIGHT, 18, MARGIN + 12, y + 10, zmc.width - 2 * MARGIN - 24);
+	zmc_muted(cr);
+	zmc_text_line(cr, gdetail[0] ? gdetail : gstate, FONT_REGULAR, 12.5, MARGIN + 12, y + 36, zmc.width - 2 * MARGIN - 24);
+	zmc_add_hit(MARGIN, y, zmc.width - 2 * MARGIN, 64, ACT_GOOGLE, 0);
+	y += 78;
+
+	int shown_n = n_contacts < 8 ? n_contacts : 8;
+	if (shown_n == 0) {
+		zmc_muted(cr);
+		y += zmc_text(cr, "No recent contacts yet.", FONT_REGULAR, 14, MARGIN, y, zmc.width - 2 * MARGIN) + 20;
+	} else {
+		for (int i = 0; i < shown_n; i++) {
+			person_row(cr, y, &contacts[i], i);
+			zmc_outline_variant(cr);
+			cairo_rectangle(cr, MARGIN, y + ROW_H - 1, zmc.width - 2 * MARGIN, 1);
+			cairo_fill(cr);
+			y += ROW_H;
+		}
+	}
+	return y + APPBAR_H + 16;
 }
 
 /* ---- all the letters: Swivel over the list --------------------------------- */
@@ -400,6 +456,7 @@ static double draw_edit(cairo_t *cr) {
 static double render(cairo_t *cr, int page) {
 	switch (page) {
 	case P_ALL: return draw_all(cr);
+	case P_RECENT: return draw_recent(cr);
 	case P_CARD: return draw_card(cr);
 	case P_EDIT: return draw_edit(cr);
 	case P_SEARCH: return draw_search(cr);
@@ -754,9 +811,63 @@ static void tick(void) {
 	zmc_redraw();
 }
 
+static void appbar_overlay(int page) {
+	static cairo_surface_t *bar;
+	static int bw, bh;
+	static int btheme = -1, bstyle = -1;
+	if (page != P_ALL && page != P_RECENT) return;
+	if (!bar || bw != zmc.width || bh != APPBAR_H || btheme != zmc.theme || bstyle != zmc.style) {
+		if (bar) cairo_surface_destroy(bar);
+		bw = zmc.width; bh = APPBAR_H; btheme = zmc.theme; bstyle = zmc.style;
+		bar = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, bw * 2, bh * 2);
+		cairo_t *cr = cairo_create(bar);
+		cairo_scale(cr, 2, 2);
+		zmc_surface_container(cr);
+		cairo_rectangle(cr, 0, 0, bw, bh);
+		cairo_fill(cr);
+		zmc_outline_variant(cr);
+		cairo_rectangle(cr, 0, 0, bw, 1);
+		cairo_fill(cr);
+		zmc_fg(cr);
+		int hits = zmc.n_hits;
+		double cx = bw / 2.0;
+		zmc_round_button(cr, cx - 76, 8, "add", "new", ACT_NEW, 0);
+		zmc_round_button(cr, cx, 8, "search", "search", ACT_SEARCH, 0);
+		zmc_round_button(cr, cx + 76, 8, "refresh", "sync", ACT_GOOGLE, 0);
+		zmc.n_hits = hits;
+		cairo_destroy(cr);
+	}
+	double top = zmc.height - APPBAR_H;
+	double corners[4][3] = {{0, top, 0}, {zmc.width, top, 0},
+		{0, zmc.height, 0}, {zmc.width, zmc.height, 0}};
+	zmc_gpu_quad(bar, (unsigned)(btheme * 17 + bstyle * 31 + bw), corners, 1);
+}
+
+static bool appbar_touch(int phase, int id, double x, double y, uint32_t time) {
+	static double down_x, down_y;
+	static int finger;
+	if (zmc.page != P_ALL && zmc.page != P_RECENT) return false;
+	double top = zmc.height - APPBAR_H;
+	if (phase == 0) {
+		if (y < top) return false;
+		down_x = x; down_y = y; finger = id;
+		return true;
+	}
+	if (id != finger) return true;
+	if (phase == 2 && fabs(x - down_x) < 22 && fabs(y - down_y) < 22) {
+		double cx = zmc.width / 2.0;
+		if (down_x < cx - 38) activate(ACT_NEW, 0);
+		else if (down_x < cx + 38) activate(ACT_SEARCH, 0);
+		else activate(ACT_GOOGLE, 0);
+		zmc_redraw();
+	}
+	return true;
+}
+
 static const struct zmc_app people = {
 	.app_id = "ztcontacts", .title = "People", .caps = "PEOPLE",
 	.render = render, .activate = activate, .back = back, .text = typed, .hold = hold,
+	.overlay = appbar_overlay, .touch = appbar_touch,
 };
 
 int main(int argc, char **argv) {
