@@ -816,8 +816,10 @@ void touch_update(struct zt_server *server, int32_t id, double px, double py, ui
 			float to = (float)(p->scroll0 + (x - p->x0) / pitch);
 			float last = (float)(server->n_cards - 1);
 			/* past either end it gives, a third as far as the finger goes */
+			anim_stop(server, &server->switch_x);
 			server->switch_x = to < 0 ? to * 0.35f : to > last ? last + (to - last) * 0.35f : to;
 		} else {
+			anim_stop(server, &server->drop);
 			server->drop_card = p->index;
 			/* up with the finger; down it only gives a little */
 			server->drop = y < p->y0 ? (float)(y - p->y0) : (float)(y - p->y0) * 0.15f;
@@ -862,6 +864,7 @@ void touch_update(struct zt_server *server, int32_t id, double px, double py, ui
 			if (p->axis == 1) {
 				server->rail_scroll = scroll_resist(p->scroll0 - (y - p->y0), rail_max(server));
 			} else {
+				anim_stop(server, &server->cf_drop);
 				server->cf_drop_card = p->index;
 				server->cf_drop = x < p->x0 ? (float)(x - p->x0) : (float)(x - p->x0) * 0.15f;
 			}
@@ -875,8 +878,10 @@ void touch_update(struct zt_server *server, int32_t id, double px, double py, ui
 		}
 		if (p->axis == 1) {
 			float to = (float)(p->scroll0 - (x - p->x0) / CF_DRAG_PT), last = (float)(server->cf_n - 1);
+			anim_stop(server, &server->cf_x);
 			server->cf_x = to < 0 ? to * 0.35f : to > last ? last + (to - last) * 0.35f : to;
 		} else {
+			anim_stop(server, &server->cf_drop);
 			server->cf_drop_card = p->index;
 			server->cf_drop = y < p->y0 ? (float)(y - p->y0) : (float)(y - p->y0) * 0.15f;
 		}
@@ -978,6 +983,7 @@ void touch_update(struct zt_server *server, int32_t id, double px, double py, ui
 			if (target > SHADE_MAX_H) {
 				target = SHADE_MAX_H;
 			}
+			anim_stop(server, &server->shade_h);
 			server->shade_h = (float)target;
 			damage(server);
 		}
