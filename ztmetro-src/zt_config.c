@@ -318,7 +318,11 @@ static void *bl_thread(void *data) {
 				}
 			}
 			bool wrote_sysfs = false;
-			if (bl.max > 0 && bl.path[0]) {
+			static int bl_sysfs_writable = -1;
+			if (bl_sysfs_writable < 0) {
+				bl_sysfs_writable = (bl.max > 0 && bl.path[0] && access(bl.path, W_OK) == 0);
+			}
+			if (bl_sysfs_writable) {
 				int bfd = open(bl.path, O_WRONLY | O_CLOEXEC);
 				if (bfd >= 0) {
 					int target_raw = (int)lround((double)percent * bl.max / 100.0);

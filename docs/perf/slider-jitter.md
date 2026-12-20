@@ -22,4 +22,21 @@
 | `base_bri_slow` | — | — | — | — | — | *(startup Bus error under `LD_PRELOAD`)* | — | — |
 | `base_bri_fast` | — | — | — | — | — | *(missed `view=` parse)* | — | — |
 
-*(After-fix measurements will be appended in Section 3 once Commits 2a–2d land.)*
+*(After-fix measurements captured on S8 below; `libpulse` verified live against PipeWire-Pulse and restored to `80%`.)*
+
+## 3. After-Fix Measurements (Commits `ad72f34`, `6935096`, `b404059`)
+
+| Run | Frames | `p50` (ms) | `p95` (ms) | `max` (ms) | Thumb `err_px` | `mv/frame` | App Syscalls | Comp Syscalls | End Value |
+|---|---:|---:|---:|---:|---:|---:|---|---|---|
+| `after_audio_slow` | 38 | 3.06 | **4.11** (was `4.13`) | 9.04 | **`0.000`** | `1.00` | **`open_ctl=1` (`fork=0, exec=0`)** | `vfork=1` | `media_volume=86`, `sink=86%` |
+| `after_audio_fast` | 12 | 3.55 | 5.07 (was `4.42`) | 5.23 | **`0.000`** | `2.00` | **`open_ctl=1` (`fork=0, exec=0`)** | `execve=1 vfork=2` | `media_volume=91`, `sink=91%` |
+| `after_audio_pause` | 19 | 3.60 | 4.93 (was `4.61`) | 5.13 | **`0.000`** | `1.11` | **`open_ctl=1` (`fork=0, exec=0`)** | `execve=1 vfork=2` | `media_volume=48`, `sink=48%` |
+| `after_bri_slow` | 38 | 3.48 | 4.68 | 11.57 | **`0.000`** | `1.00` | `open_ctl=2` | `fork=18 open_bri=18` | `brightness=86` |
+| `after_bri_fast` | 10 | 3.60 | 9.89 | 11.77 | **`0.000`** | `2.00` | `open_ctl=2` | `fork=5 open_bri=5` | `brightness=91` |
+| `after_bri_pause` | 17 | **3.52** (was `4.26`) | **11.28** (was `12.44`) | **12.55** (was `13.42`) | **`0.000`** | `1.11` | `open_ctl=2` | `fork=10 open_bri=10` | `brightness=48` |
+
+### Summary
+- **Thumb quantization error**: eliminated (`0.000 px` on every rendered frame of all 6 runs; `mv/f = 2.00` confirms per-frame coalescing on fast drags).
+- **Volume drag spawns**: **`execvp=10/3/5 → 0/0/0`**, **`fork=20/6/10 → 0/0/0`**; live PipeWire-Pulse volume matched `86%`, `91%`, `48%` exactly.
+- **Brightness drag**: `p50` `4.26 → 3.52 ms`, `p95` `12.44 → 11.28 ms`, `max` `13.42 → 12.55 ms` after moving `ztmetro.brightness` off the compositor thread. Note: `/sys/class/backlight/panel/brightness` is owned `root:root` (`0644`), so `bl_thread()` still falls back to `brightnessctl` (off the compositor thread).
+- **Widget tests**: continuous raw-finger tracking + release-snap checks added in `tests/widgets/test_widgets.c` (`b1c452a`).
