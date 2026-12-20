@@ -299,23 +299,55 @@ static void *bl_thread(void *data) {
 			pthread_mutex_unlock(&bl.lock);
 			uint64_t one = 1;
 			if (write(bl.fd, &one, sizeof(one)) < 0) {}
-		} else if (percent >= 0) {	/* brightnessctl */
-			char arg[16];
-			snprintf(arg, sizeof(arg), "%d%%", percent);
-			pid_t child = fork();
-			if (child == 0) {
-				int null = open("/dev/null", O_RDWR);
-				if (null >= 0) {
-					dup2(null, 1);
-					dup2(null, 2);
+		} else if (percent >= 0) {	/* BL_CTL: publish runtime file + write sysfs directly (fallback brightnessctl) */
+			const char *runtime = getenv("XDG_RUNTIME_DIR");
+			if (runtime) {
+				char p[256], tmp[260], text[8];
+				snprintf(p, sizeof(p), "%s/ztmetro.brightness", runtime);
+				snprintf(tmp, sizeof(tmp), "%s.new", p);
+				int n = snprintf(text, sizeof(text), "%d\n", percent);
+				int rfd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+				if (rfd >= 0) {
+					if (write(rfd, text, n) == n) {
+						close(rfd);
+						if (rename(tmp, p) != 0) { unlink(tmp); }
+					} else {
+						close(rfd);
+						unlink(tmp);
+					}
 				}
-				execlp("brightnessctl", "brightnessctl", "-c", "backlight", "set", arg, (char *)NULL);
-				_exit(127);
 			}
-			if (child > 0) {
-				/* SIGCHLD is ignored, so this blocks until brightnessctl is
-				 * done and then returns ECHILD: exactly the serialising wanted */
-				while (waitpid(child, NULL, 0) >= 0) {}
+			bool wrote_sysfs = false;
+			if (bl.max > 0 && bl.path[0]) {
+				int bfd = open(bl.path, O_WRONLY | O_CLOEXEC);
+				if (bfd >= 0) {
+					int target_raw = (int)lround((double)percent * bl.max / 100.0);
+					if (target_raw < 1) target_raw = 1;
+					if (target_raw > bl.max) target_raw = bl.max;
+					char text[16];
+					int n = snprintf(text, sizeof(text), "%d\n", target_raw);
+					wrote_sysfs = (write(bfd, text, n) == n);
+					close(bfd);
+				}
+			}
+			if (!wrote_sysfs) {
+				char arg[16];
+				snprintf(arg, sizeof(arg), "%d%%", percent);
+				pid_t child = fork();
+				if (child == 0) {
+					int null = open("/dev/null", O_RDWR);
+					if (null >= 0) {
+						dup2(null, 1);
+						dup2(null, 2);
+					}
+					execlp("brightnessctl", "brightnessctl", "-c", "backlight", "set", arg, (char *)NULL);
+					_exit(127);
+				}
+				if (child > 0) {
+					/* SIGCHLD is ignored, so this blocks until brightnessctl is
+					 * done and then returns ECHILD: exactly the serialising wanted */
+					while (waitpid(child, NULL, 0) >= 0) {}
+				}
 			}
 		}
 	}
@@ -446,7 +478,20 @@ void backlight_init(struct zt_server *server) {
 			bl.land = wl_event_loop_add_timer(server->loop, bl_landed, NULL);
 		}
 	} else if (has_device && has_tool) {
-		/* any other panel: brightnessctl sets the exact level */
+		/* any other panel: direct sysfs when writable, else brightnessctl */
+		const char *slash = strrchr(bl.path, '/');
+		if (slash) {
+			char max_path[160], text[16] = "";
+			snprintf(max_path, sizeof(max_path), "%.*s/max_brightness",
+				(int)(slash - bl.path), bl.path);
+			int mfd = open(max_path, O_RDONLY | O_CLOEXEC);
+			if (mfd >= 0) {
+				if (read(mfd, text, sizeof(text) - 1) > 0) {
+					bl.max = atoi(text);
+				}
+				close(mfd);
+			}
+		}
 		backlight_start_thread();
 		if (bl.usable) {
 			bl.mode = BL_CTL;
@@ -472,27 +517,24 @@ void backlight_set(int percent) {
 		ramp_goal(percent, 0.0, false);
 		return;
 	}
-	/* Publish the effective brightness: on the S9 the panel sits at a band
-	 * level, so a reader of /sys sees 20/40/70/100, not what is wanted. The
-	 * settings slider follows this file instead, so it does not snap to a band. */
-	const char *runtime = getenv("XDG_RUNTIME_DIR");
-	if (runtime) {
-		char p[256], tmp[260], text[8];
-		snprintf(p, sizeof(p), "%s/ztmetro.brightness", runtime);
-		snprintf(tmp, sizeof(tmp), "%s.new", p);
-		int n = snprintf(text, sizeof(text), "%d\n", percent);
-		int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-		if (fd >= 0) {
-			if (write(fd, text, n) == n) {
-				close(fd);
-				if (rename(tmp, p) != 0) { unlink(tmp); }
-			} else {
-				close(fd);
-				unlink(tmp);
+	if (bl.mode == BL_S9) {
+		const char *runtime = getenv("XDG_RUNTIME_DIR");
+		if (runtime) {
+			char p[256], tmp[260], text[8];
+			snprintf(p, sizeof(p), "%s/ztmetro.brightness", runtime);
+			snprintf(tmp, sizeof(tmp), "%s.new", p);
+			int n = snprintf(text, sizeof(text), "%d\n", percent);
+			int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+			if (fd >= 0) {
+				if (write(fd, text, n) == n) {
+					close(fd);
+					if (rename(tmp, p) != 0) { unlink(tmp); }
+				} else {
+					close(fd);
+					unlink(tmp);
+				}
 			}
 		}
-	}
-	if (bl.mode == BL_S9) {
 		if (bl_band(percent) > bl.hw) {
 			bl_request(percent);	/* a higher band: only the panel can brighten */
 			wl_event_source_timer_update(bl.settle, 0);
