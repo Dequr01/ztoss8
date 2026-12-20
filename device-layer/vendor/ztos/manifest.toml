@@ -109,6 +109,7 @@ alsa_card = 0
 "HPOUT3 Digital Switch" = "on,on"
 "Speaker Volume" = "13"
 "ALC" = "on"
+"Output" = "Speaker"
 
 [memory]
 swap_size_mb = 2048
