@@ -1,0 +1,12 @@
+[Unit]
+Description=Configure Bluetooth controller public BD address from EFS
+After=local-fs.target
+Before=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ztos-bt-set-addr
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

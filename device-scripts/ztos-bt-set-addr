@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Set Bluetooth controller public address at runtime via Linux HCI MGMT.
+
+Reads the factory BD address from EFS (read-only) without logging it.
+If missing/zero, generates and persists a random static address under /var/lib/ztos.
+"""
+import ctypes
+import os
+import re
+import socket
+import struct
+import sys
+import time
+
+AF_BLUETOOTH = 31
+BTPROTO_HCI = 1
+HCI_DEV_NONE = 0xFFFF
+HCI_CHANNEL_CONTROL = 3
+
+MGMT_OP_READ_INDEX_LIST = 0x0003
+MGMT_OP_READ_UNCONF_INDEX_LIST = 0x0036
+MGMT_OP_SET_PUBLIC_ADDRESS = 0x0039
+
+EFS_PATHS = (
+    "/mnt/vendor/efs/bluetooth/bt_addr",
+    "/efs/bluetooth/bt_addr",
+)
+FALLBACK_PATH = "/var/lib/ztos/bt_addr"
+
+
+class SockaddrHCI(ctypes.Structure):
+    _fields_ = [
+        ("hci_family", ctypes.c_ushort),
+        ("hci_dev", ctypes.c_ushort),
+        ("hci_channel", ctypes.c_ushort),
+    ]
+
+
+def parse_addr(text):
+    text = text.strip()
+    if not re.fullmatch(r"(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}", text):
+        return None
+    parts = [int(p, 16) for p in re.split(r"[:-]", text)]
+    if all(b == 0 for b in parts) or all(b == 0xFF for b in parts):
+        return None
+    # MGMT bdaddr_t is little-endian byte order
+    return bytes(reversed(parts))
+
+
+def load_bdaddr():
+    for path in EFS_PATHS:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                bd = parse_addr(f.read())
+                if bd is not None:
+                    return bd, "efs"
+        except OSError:
+            continue
+    try:
+        with open(FALLBACK_PATH, "r", encoding="utf-8") as f:
+            bd = parse_addr(f.read())
+            if bd is not None:
+                return bd, "fallback-existing"
+    except OSError:
+        pass
+    rnd = bytearray(os.urandom(6))
+    # Static random address: two MSBs of most-significant byte must be 11
+    rnd[5] = (rnd[5] & 0x3F) | 0xC0
+    text = ":".join(f"{b:02X}" for b in reversed(rnd))
+    os.makedirs(os.path.dirname(FALLBACK_PATH), mode=0o700, exist_ok=True)
+    with open(FALLBACK_PATH, "w", encoding="utf-8") as f:
+        f.write(text + "\n")
+    os.chmod(FALLBACK_PATH, 0o600)
+    return bytes(rnd), "fallback-generated"
+
+
+def mgmt_cmd(libc, fd, op, idx, payload=b""):
+    hdr = struct.pack("<HHH", op, idx, len(payload))
+    msg = hdr + payload
+    sent = libc.send(fd, msg, len(msg), 0)
+    if sent != len(msg):
+        raise OSError("MGMT send failed")
+    deadline = time.monotonic() + 3.0
+    buf = ctypes.create_string_buffer(2048)
+    while time.monotonic() < deadline:
+        n = libc.recv(fd, buf, 2048, 0)
+        if n < 6:
+            raise OSError("MGMT short recv")
+        data = buf.raw[:n]
+        ev, ridx, _ = struct.unpack_from("<HHH", data, 0)
+        if ev in (0x0001, 0x0002) and n >= 9:
+            rop, status = struct.unpack_from("<HB", data, 6)
+            if rop == op and ridx == idx:
+                return ev, status, data[9:]
+    raise TimeoutError(f"MGMT timeout for op=0x{op:04x}")
+
+
+def main():
+    bd, source = load_bdaddr()
+    libc = ctypes.CDLL("libc.so.6", use_errno=True)
+    fd = libc.socket(AF_BLUETOOTH, socket.SOCK_RAW | socket.SOCK_CLOEXEC, BTPROTO_HCI)
+    if fd < 0:
+        raise OSError(ctypes.get_errno(), "socket(AF_BLUETOOTH) failed")
+    try:
+        addr = SockaddrHCI(AF_BLUETOOTH, HCI_DEV_NONE, HCI_CHANNEL_CONTROL)
+        if libc.bind(fd, ctypes.byref(addr), ctypes.sizeof(addr)) != 0:
+            raise OSError(ctypes.get_errno(), "bind(HCI_CHANNEL_CONTROL) failed")
+
+        for _ in range(20):
+            _, st_u, pay_u = mgmt_cmd(libc, fd, MGMT_OP_READ_UNCONF_INDEX_LIST, HCI_DEV_NONE)
+            unconf = []
+            if st_u == 0 and len(pay_u) >= 2:
+                cnt = struct.unpack_from("<H", pay_u, 0)[0]
+                if len(pay_u) >= 2 + 2 * cnt:
+                    unconf = list(struct.unpack_from(f"<{cnt}H", pay_u, 2))
+            if unconf:
+                for idx in unconf:
+                    ev, st, _ = mgmt_cmd(libc, fd, MGMT_OP_SET_PUBLIC_ADDRESS, idx, bd)
+                    if st != 0:
+                        print(f"ztos-bt-set-addr: hci{idx} failed ev=0x{ev:04x} status=0x{st:02x}", file=sys.stderr)
+                        return 1
+                    print(f"ztos-bt-set-addr: hci{idx} configured (source={source}, status=ok)")
+                return 0
+
+            _, st_c, pay_c = mgmt_cmd(libc, fd, MGMT_OP_READ_INDEX_LIST, HCI_DEV_NONE)
+            if st_c == 0 and len(pay_c) >= 2:
+                cnt = struct.unpack_from("<H", pay_c, 0)[0]
+                if cnt > 0:
+                    print(f"ztos-bt-set-addr: {cnt} controller(s) already configured")
+                    return 0
+            time.sleep(0.5)
+
+        print("ztos-bt-set-addr: no Bluetooth controller found", file=sys.stderr)
+        return 1
+    finally:
+        libc.close(fd)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

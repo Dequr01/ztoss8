@@ -15,3 +15,9 @@
 ## Phase 2 — `ztoscoru` (Report-Only)
 - **Finding**: **(a) Correct to be off on S8.** `restore-s8.sh:118,152` intentionally disables `ztoscoru.service` as S9-only.
 - **Modem stack**: `ztoscorenetworking.service` is `enabled` and `active (running)` (`/usr/local/sbin/ztoscorenetworkingd`); its `Wants=ztoscorenetworking-modem.service` keeps `cbd` `active (running)`. No changes made.
+
+## Phase 3 — Bluetooth (**FIXED**)
+- **Cause**: Firmware `brcm/BCM4347B0.hcd` (`sha256: 343fb252...`, byte-identical to `BCM.hcd` / `bcm4361B0_semco.hcd`, matching `HwPartInform` `semco_sem_r02j_e32_b0`) already loaded (`BCM4361B0 Great E32 ANT1 [Version: 0305.0405]`). However, `hci0` used Broadcom's default address, so kernel marked `MGMT_OP_READ_CONFIG_INFO` `missing=0x2` (`PUBLIC_ADDRESS`) and `bluetoothd` never exposed `/org/bluez/hci0`.
+- **Change**: Installed `/usr/local/sbin/ztos-bt-set-addr` and `/etc/systemd/system/ztos-bt-addr.service` (`Before=bluetooth.service`, `WantedBy=multi-user.target`; repo copies in `device-scripts/`). Reads `/mnt/vendor/efs/bluetooth/bt_addr` read-only at runtime via `AF_BLUETOOTH`/`HCI_CHANNEL_CONTROL` `MGMT_OP_SET_PUBLIC_ADDRESS (0x0039)` with random-static fallback in `/var/lib/ztos/bt_addr`. Never prints or stores the address.
+- **Dead-man / Rollback**: Armed `ztos-deadman-bt.timer` (5 min) with `/var/backups/ztos-fix/restore-bt.20261220-204041.sh`.
+- **Verification**: Fresh SSH succeeded; `ztos-bt-set-addr: hci0 configured (source=efs, status=ok)`; `/org/bluez/hci0` present; `READ_INFO status=0 bd_addr=set powered=True`; 4 s D-Bus `StartDiscovery` found `2` devices (`StopDiscovery` ok); `bluetooth.service` stayed `active`; dead-man timer stopped cleanly. Note: `bluetoothctl` / `btmgmt` / `hciconfig` (`bluez-utils`) are not installed, so `/usr/local/bin/ztos-bt-state` cannot query `bluetoothctl` yet.
