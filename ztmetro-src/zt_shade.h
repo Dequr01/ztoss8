@@ -4,6 +4,7 @@
 #define SHADE_MS	220	/* Lumia-snappy settling after the finger lets go */
 
 void shade_tile_rect(struct zt_server *server, int index, double *x, double *y, double *w, double *h);
+void shade_brightness_at(struct zt_server *server, double x);
 int shade_hit(struct zt_server *server, double x, double y);
 void notes_build(struct zt_server *server);
 uint64_t shade_tile_sig(struct zt_server *server, int i, double w, double h);

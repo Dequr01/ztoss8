@@ -26,18 +26,40 @@ void shade_tile_rect(struct zt_server *server, int index, double *x, double *y,
 	*y = SHADE_TOP + (index / 4) * (*h + SHADE_GAP);
 }
 
-static double shade_links_y(struct zt_server *server) {
+static double shade_bright_y(struct zt_server *server) {
 	double x, y, w, h;
 	shade_tile_rect(server, 4, &x, &y, &w, &h);
-	return y + h + 12;
+	return y + h + 10;
+}
+
+#define SHADE_BRIGHT_H	44.0
+
+static double shade_links_y(struct zt_server *server) {
+	return shade_bright_y(server) + SHADE_BRIGHT_H + 4;
 }
 
 #define SHADE_MEDIA_H 68.0
 #define SHADE_MEDIA_Y(server) (shade_links_y(server) + 28.0)
 
+void shade_brightness_at(struct zt_server *server, double x) {
+	double x0 = ZT_MARGIN_SHADE + 24.0;
+	double x1 = server->width - ZT_MARGIN_SHADE;
+	double f = (x - x0) / fmax(1.0, x1 - x0);
+	if (f < 0.0) f = 0.0;
+	if (f > 1.0) f = 1.0;
+	int pct = (int)round(5.0 + f * 95.0);
+	if (pct != server->shade_brightness) {
+		server->shade_brightness = pct;
+		backlight_set(pct);
+		backlight_manual();
+		draw_shade(server);
+		damage(server);
+	}
+}
+
 /* What is at (x, y) of the panel: 0..7 a quick action, 8 CLEAR ALL,
  * 9 ALL SETTINGS, 10 the bar along the bottom, 11..13 media buttons,
- * 20.. a notification, -1 nothing. */
+ * 14 inline brightness slider, 20.. a notification, -1 nothing. */
 int shade_hit(struct zt_server *server, double x, double y) {
 	for (int i = 0; i < 8; i++) {
 		double tx, ty, tw, th;
@@ -45,6 +67,10 @@ int shade_hit(struct zt_server *server, double x, double y) {
 		if (x >= tx && x < tx + tw && y >= ty && y < ty + th) {
 			return i;
 		}
+	}
+	double by = shade_bright_y(server);
+	if (y >= by && y < by + SHADE_BRIGHT_H && x >= ZT_MARGIN_SHADE && x < server->width - ZT_MARGIN_SHADE) {
+		return 14;
 	}
 	double links = shade_links_y(server);
 	if (y >= links - 8 && y < links + 26) {
@@ -103,17 +129,23 @@ static void shade_tile_draw(struct zt_server *server, cairo_t *cr, int i, double
 		q == Q_DATA ? server->cell_data_on : q == Q_VIBRATE ? server->haptics_enabled :
 		q == Q_FLASHLIGHT ? server->shade_torch : q == Q_BLUETOOTH ? server->shade_bt :
 		q == Q_ROTATION ? server->rotation_lock : q == Q_BRIGHTNESS;
-	/* on: the accent colour; off: a dark grey block (in light a light grey
-	 * one, with the theme's ink on it; on the accent the ink stays white) */
+	/* on: the accent colour; off: themed surface container with crisp 1px border */
 	if (on) {
 		set_rgb(cr, server->accent);
 	} else if (light) {
-		cairo_set_source_rgb(cr, ZT_RGB_LIGHT_CELL);
+		cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
 	} else {
-		cairo_set_source_rgb(cr, ZT_RGB_SHADE_TILE_DARK);
+		cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_DARK);
 	}
 	cairo_rectangle(cr, 0, 0, w, h);
 	cairo_fill(cr);
+	if (!on) {
+		if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
+		else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+		cairo_set_line_width(cr, 1.0);
+		cairo_rectangle(cr, 0.5, 0.5, w - 1.0, h - 1.0);
+		cairo_stroke(cr);
+	}
 	/* glyph in the top left corner, label along the bottom left */
 	double ink = light && !on ? 0 : 1;
 	cairo_set_source_rgba(cr, ink, ink, ink, missing ? ZT_ALPHA_TILE_MISSING : 1.0);
@@ -191,24 +223,38 @@ static void note_draw(struct zt_server *server, cairo_t *cr, int slot) {
 	localtime_r(&server->notes[i].at, &tm_at);
 	strftime(when, sizeof(when), tm_at.tm_yday == tm_now.tm_yday &&
 		tm_at.tm_year == tm_now.tm_year ? "%H:%M" : "%a", &tm_at);
+	bool light = shell_light(server);
 	double when_w = text_width(when, FONT_REGULAR, ZT_FONT_SHADE_NOTE_TIME);
+	double card_x = ZT_MARGIN_SHADE;
+	double card_w = server->width - 2 * ZT_MARGIN_SHADE;
+	double body_h = server->notes[i].expanded
+		? wrap_text(NULL, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, 0, 0, card_w - 24, false)
+		: 19.0;
+	double card_h = 21.0 + body_h + 16.0;
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_DARK);
+	cairo_rectangle(cr, card_x, y, card_w, card_h);
+	cairo_fill(cr);
+	set_rgb(cr, server->accent);
+	cairo_rectangle(cr, card_x, y, 2.0, card_h);
+	cairo_fill(cr);
 	set_rgb(cr, shell_fg_color(server));
-	draw_text(cr, server->notes[i].title, FONT_SEMIBOLD, ZT_FONT_SHADE_NOTE_TITLE, ZT_MARGIN_SHADE, y,
-		server->width - 28 - when_w - 12, 0, false);
+	draw_text(cr, server->notes[i].title, FONT_SEMIBOLD, ZT_FONT_SHADE_NOTE_TITLE, card_x + 12, y + 7,
+		card_w - 24 - when_w - 10, 0, false);
 	draw_text(cr, when, FONT_REGULAR, ZT_FONT_SHADE_NOTE_TIME,
-		server->width - ZT_MARGIN_SHADE - when_w, y + 1, 0, 0, false);
-	y += 21;
-	if (shell_light(server)) {
+		card_x + card_w - 12 - when_w, y + 8, 0, 0, false);
+	y += 28;
+	if (light) {
 		cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_LIGHT);	/* the secondary grey on white */
 	} else {
 		cairo_set_source_rgb(cr, ZT_RGB_NOTE_TEXT_DARK);
 	}
 	if (server->notes[i].expanded) {
 		/* all of it, on as many lines as it takes */
-		wrap_text(cr, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, ZT_MARGIN_SHADE, y, server->width - 28, false);
+		wrap_text(cr, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, card_x + 12, y, card_w - 24, false);
 	} else {
-		draw_text(cr, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, ZT_MARGIN_SHADE, y,
-			server->width - 28 - when_w - 12, 0, false);
+		draw_text(cr, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, card_x + 12, y,
+			card_w - 24, 0, false);
 	}
 }
 
@@ -235,13 +281,13 @@ static void notes_layout(struct zt_server *server) {
 			double text_h = 19;
 			if (server->notes[i].expanded) {
 				text_h = wrap_text(NULL, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, 0, 0,
-					server->width - 28, false);
+					server->width - 2 * ZT_MARGIN_SHADE - 24, false);
 			}
 			server->note_slot[at] = i;
 			server->note_head[at] = i == first;
 			server->note_last[at] = false;
 			server->note_ty[at] = (float)y;
-			server->note_th[at] = (float)((i == first ? NOTE_HEAD_H : 0) + 21 + text_h + 16);
+			server->note_th[at] = (float)((i == first ? NOTE_HEAD_H : 0) + 21 + text_h + 24);
 			y += server->note_th[at];
 			last = at++;
 		}
@@ -341,6 +387,7 @@ void draw_shade_tiles(struct zt_server *server) {
 uint64_t shade_panel_sig_gen(struct zt_server *server, uint64_t gen) {
 	uint64_t s = gen;
 	s = s * 31 + (uint64_t)server->accent;
+	s = s * 31 + (uint64_t)server->shade_brightness;
 	s = s * 31 + (uint64_t)(server->n_notes == 0);
 	s = s * 31 + (uint64_t)shell_light(server);
 	s = s * 31 + (uint64_t)server->orient;
@@ -447,10 +494,22 @@ void draw_shade(struct zt_server *server) {
 	server->shade_row_only = false;
 	draw_shade_tiles(server);
 
+	bool light = shell_light(server);
+	double links = shade_links_y(server);
+	double head_h = links + 26.0;
 	cairo_t *cr;
 	struct zt_buffer *buffer = zt_buffer_create(server, server->width, height, &cr);
 	set_rgb(cr, shell_bg_color(server));
 	cairo_paint(cr);
+	/* Stitch WP8 elevated control header (status + quick toggles + brightness + links) */
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_LOW_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_SURFACE_LOW_DARK);
+	cairo_rectangle(cr, 0, 0, server->width, head_h);
+	cairo_fill(cr);
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+	cairo_rectangle(cr, 0, head_h - 1.0, server->width, 1.0);
+	cairo_fill(cr);
 	status_row(server, cr, true, false, true, -1);
 	/* rendering to a file has no quads to put them on: draw them in place */
 	for (int i = 0; i < 8 && g_dump_dir; i++) {
@@ -462,7 +521,37 @@ void draw_shade(struct zt_server *server) {
 		cairo_restore(cr);
 	}
 
-	double links = shade_links_y(server);
+	/* Inline Metro brightness slider */
+	double by = shade_bright_y(server);
+	double sx = ZT_MARGIN_SHADE + 24.0;
+	double sw = server->width - ZT_MARGIN_SHADE - sx;
+	double br = server->shade_brightness < 0 ? 0 : server->shade_brightness > 100 ? 100 : server->shade_brightness;
+	set_rgb(cr, shell_fg_color(server));
+	cairo_set_line_width(cr, 1.5);
+	cairo_arc(cr, ZT_MARGIN_SHADE + 8, by + 22, 4.5, 0, 2 * M_PI);
+	cairo_stroke(cr);
+	for (int a = 0; a < 8; a++) {
+		double ang = a * M_PI / 4.0;
+		cairo_move_to(cr, ZT_MARGIN_SHADE + 8 + cos(ang) * 7.0, by + 22 + sin(ang) * 7.0);
+		cairo_line_to(cr, ZT_MARGIN_SHADE + 8 + cos(ang) * 9.0, by + 22 + sin(ang) * 9.0);
+	}
+	cairo_stroke(cr);
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_NOTE_TEXT_DARK);
+	draw_text(cr, "brightness", FONT_REGULAR, ZT_FONT_SHADE_LINK + 1.0, sx, by + 6, 0, 0, false);
+	char btxt[16];
+	snprintf(btxt, sizeof(btxt), "%d%%", (int)br);
+	double bw_t = text_width(btxt, FONT_REGULAR, ZT_FONT_SHADE_LINK + 1.0);
+	set_rgb(cr, server->accent);
+	draw_text(cr, btxt, FONT_SEMIBOLD, ZT_FONT_SHADE_LINK + 1.0, sx + sw - bw_t, by + 6, 0, 0, false);
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+	cairo_rectangle(cr, sx, by + 27, sw, 4.0);
+	cairo_fill(cr);
+	set_rgb(cr, server->accent);
+	cairo_rectangle(cr, sx, by + 27, sw * (br / 100.0), 4.0);
+	cairo_fill(cr);
+
 	set_rgb(cr, shell_fg_color(server));
 	draw_icon(cr, "close", ZT_MARGIN_SHADE + 5, links + 7, 10);
 	draw_text(cr, "CLEAR ALL", FONT_SEMIBOLD, ZT_FONT_SHADE_LINK, ZT_MARGIN_SHADE + 18, links, 0, 0, false);
@@ -475,18 +564,14 @@ void draw_shade(struct zt_server *server) {
 		draw_media_card(server, cr, 10.0, SHADE_MEDIA_Y(server), server->width - 20.0, SHADE_MEDIA_H, false);
 	}
 
-	/* What has been reported (`notify` on the control pipe), as the phone's
-	 * action centre lists it: under each app's name the notifications from
-	 * it, newest first, a title with the time beside it and a line of the
-	 * text under it. A tap opens one to all of its text, and shuts it. The
-	 * list scrolls: each is a texture of its own (notes_build), moved by the
-	 * GPU. Only a render to files draws them here. */
+	/* Compute layout (server->note_top) BEFORE drawing empty state so
+	 * "No notifications" never overlaps the header on first render. */
+	notes_build(server);
 	if (server->n_notes == 0) {
 		set_rgb(cr, shell_fg_color(server));
 		draw_text(cr, "No notifications", FONT_LIGHT, ZT_FONT_SHADE_EMPTY,
 			ZT_MARGIN_SHADE, server->note_top + 14.0, 0, 0, false);
 	}
-	notes_build(server);
 	if (g_dump_dir) {
 		cairo_save(cr);
 		cairo_rectangle(cr, 0, server->note_top, server->width, server->note_view);

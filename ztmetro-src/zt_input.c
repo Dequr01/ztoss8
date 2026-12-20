@@ -453,6 +453,8 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 		server->shade_pressed = p->index;
 		if (p->index >= 0 && p->index < 8) {
 			shade_tile_press(server, p->index, panel_x, panel_y);
+		} else if (p->index == 14) {
+			shade_brightness_at(server, panel_x);
 		}
 		p->scroll0 = server->shade_h;
 		/* a drag that starts over the notifications scrolls them (see
@@ -976,6 +978,11 @@ void touch_update(struct zt_server *server, int32_t id, double px, double py, ui
 			damage(server);
 			break;
 		}
+		if (p->index == 14) {
+			double bx = server->orient != 0 ? x - shade_sheet_x0(server) : px;
+			shade_brightness_at(server, bx);
+			break;
+		}
 		if (p->moved) {
 			if (server->peek > 0.0f && !server->shade_open) {
 				peek_show(server, false);	/* pulled after all: the whole panel */
@@ -1339,7 +1346,9 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 		if (p->index >= 0 && p->index < 8) {
 			shade_tile_release(server, p->index);
 		}
-		if (p->axis == 3) {
+		if (p->index == 14) {
+			config_keep("brightness", server->shade_brightness);
+		} else if (p->axis == 3) {
 			int ni = server->note_swipe_idx;
 			if (!cancelled && ni >= 0 && ni < server->n_notes &&
 			    (fabsf(server->note_swipe_x) > 85.0f || fabsf(p->vx) > 0.45f)) {
