@@ -9,6 +9,7 @@
  * for the Samsung Galaxy S9 (SM-G960N starlte, Exynos 9810, Mali-G72).
  */
 #define _GNU_SOURCE
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/input-event-codes.h>
@@ -4316,6 +4317,144 @@ static void brightness_tell(int permille) {
 	}
 }
 
+/* Coalesced, spawn-free sink volume worker via lazily loaded libpulse.so.0.
+ * Zero fork/exec during slider drag; falls back to one pactl ONLY on release
+ * if libpulse or the audio daemon is unavailable. */
+struct zt_pa_cvolume { uint8_t channels; uint32_t values[32]; };
+typedef void zt_pa_ml;
+typedef void zt_pa_api;
+typedef void zt_pa_ctx;
+typedef void zt_pa_op;
+typedef void (*zt_pa_notify_cb)(zt_pa_ctx *c, void *ud);
+typedef void (*zt_pa_ok_cb)(zt_pa_ctx *c, int ok, void *ud);
+
+static pthread_mutex_t vol_mu = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t vol_cv = PTHREAD_COND_INITIALIZER;
+static bool vol_started;
+static int vol_pending = -1;
+static bool vol_pending_done;
+
+static struct {
+	void *lib;
+	zt_pa_ml *(*ml_new)(void);
+	zt_pa_api *(*ml_get_api)(zt_pa_ml *);
+	int (*ml_start)(zt_pa_ml *);
+	void (*ml_lock)(zt_pa_ml *);
+	void (*ml_unlock)(zt_pa_ml *);
+	void (*ml_wait)(zt_pa_ml *);
+	void (*ml_signal)(zt_pa_ml *, int);
+	zt_pa_ctx *(*ctx_new)(zt_pa_api *, const char *);
+	void (*ctx_set_state_cb)(zt_pa_ctx *, zt_pa_notify_cb, void *);
+	int (*ctx_connect)(zt_pa_ctx *, const char *, int, const void *);
+	int (*ctx_get_state)(const zt_pa_ctx *);
+	zt_pa_op *(*ctx_set_sink_vol)(zt_pa_ctx *, const char *, const struct zt_pa_cvolume *, zt_pa_ok_cb, void *);
+	void (*op_unref)(zt_pa_op *);
+	zt_pa_ml *ml;
+	zt_pa_ctx *ctx;
+	int failed;
+} pa;
+
+static void pa_state_cb(zt_pa_ctx *c, void *ud) {
+	(void)c;
+	zt_pa_ml *ml = ud;
+	if (pa.ml_signal) pa.ml_signal(ml, 0);
+}
+
+static bool pa_ensure_ready(void) {
+	if (pa.failed) return false;
+	if (!pa.lib) {
+		pa.lib = dlopen("libpulse.so.0", RTLD_LAZY);
+		if (!pa.lib) { pa.failed = 1; return false; }
+		pa.ml_new = dlsym(pa.lib, "pa_threaded_mainloop_new");
+		pa.ml_get_api = dlsym(pa.lib, "pa_threaded_mainloop_get_api");
+		pa.ml_start = dlsym(pa.lib, "pa_threaded_mainloop_start");
+		pa.ml_lock = dlsym(pa.lib, "pa_threaded_mainloop_lock");
+		pa.ml_unlock = dlsym(pa.lib, "pa_threaded_mainloop_unlock");
+		pa.ml_wait = dlsym(pa.lib, "pa_threaded_mainloop_wait");
+		pa.ml_signal = dlsym(pa.lib, "pa_threaded_mainloop_signal");
+		pa.ctx_new = dlsym(pa.lib, "pa_context_new");
+		pa.ctx_set_state_cb = dlsym(pa.lib, "pa_context_set_state_callback");
+		pa.ctx_connect = dlsym(pa.lib, "pa_context_connect");
+		pa.ctx_get_state = dlsym(pa.lib, "pa_context_get_state");
+		pa.ctx_set_sink_vol = dlsym(pa.lib, "pa_context_set_sink_volume_by_name");
+		pa.op_unref = dlsym(pa.lib, "pa_operation_unref");
+		if (!pa.ml_new || !pa.ml_get_api || !pa.ml_start || !pa.ml_lock || !pa.ml_unlock ||
+		    !pa.ml_wait || !pa.ml_signal || !pa.ctx_new || !pa.ctx_set_state_cb ||
+		    !pa.ctx_connect || !pa.ctx_get_state || !pa.ctx_set_sink_vol || !pa.op_unref) {
+			pa.failed = 1;
+			return false;
+		}
+		pa.ml = pa.ml_new();
+		if (!pa.ml) { pa.failed = 1; return false; }
+		pa.ctx = pa.ctx_new(pa.ml_get_api(pa.ml), "ztsettings");
+		if (!pa.ctx) { pa.failed = 1; return false; }
+		pa.ctx_set_state_cb(pa.ctx, pa_state_cb, pa.ml);
+		if (pa.ctx_connect(pa.ctx, NULL, 0, NULL) < 0 || pa.ml_start(pa.ml) < 0) {
+			pa.failed = 1;
+			return false;
+		}
+	}
+	pa.ml_lock(pa.ml);
+	int st = pa.ctx_get_state(pa.ctx);
+	for (int tries = 0; st >= 0 && st < 4 && tries < 20; tries++) {
+		pa.ml_wait(pa.ml);
+		st = pa.ctx_get_state(pa.ctx);
+	}
+	pa.ml_unlock(pa.ml);
+	if (st != 4) {	/* PA_CONTEXT_READY == 4 */
+		return false;
+	}
+	return true;
+}
+
+static void *volume_worker(void *data) {
+	(void)data;
+	for (;;) {
+		pthread_mutex_lock(&vol_mu);
+		while (vol_pending < 0) {
+			pthread_cond_wait(&vol_cv, &vol_mu);
+		}
+		int pct = vol_pending;
+		bool done = vol_pending_done;
+		vol_pending = -1;
+		vol_pending_done = false;
+		pthread_mutex_unlock(&vol_mu);
+		if (pa_ensure_ready()) {
+			struct zt_pa_cvolume cv = { .channels = 1 };
+			double raw = (double)pct * (double)0x10000U / 100.0;
+			if (raw < 0.0) raw = 0.0;
+			cv.values[0] = (uint32_t)lround(raw);
+			pa.ml_lock(pa.ml);
+			zt_pa_op *op = pa.ctx_set_sink_vol(pa.ctx, "@DEFAULT_SINK@", &cv, NULL, NULL);
+			if (op) pa.op_unref(op);
+			pa.ml_unlock(pa.ml);
+		} else if (done) {
+			char arg[16];
+			snprintf(arg, sizeof(arg), "%d%%", pct);
+			char *argv[] = { "pactl", "set-sink-volume", "@DEFAULT_SINK@", arg, NULL };
+			spawn_bg_argv(argv);
+		}
+	}
+	return NULL;
+}
+
+static void volume_tell(int pct, bool done) {
+	if (pct < 0) pct = 0;
+	if (pct > 150) pct = 150;
+	pthread_mutex_lock(&vol_mu);
+	if (!vol_started) {
+		pthread_t th;
+		if (pthread_create(&th, NULL, volume_worker, NULL) == 0) {
+			pthread_detach(th);
+			vol_started = true;
+		}
+	}
+	vol_pending = pct;
+	if (done) vol_pending_done = true;
+	pthread_cond_signal(&vol_cv);
+	pthread_mutex_unlock(&vol_mu);
+}
+
 static void slide(int action, int value, bool done) {
 	static uint32_t saved;
 	if (action >= ACT_HAPTIC_GROUP && action % 1000 == ACT_HAPTIC_GROUP && action / 1000 < N_HAPTIC_GROUPS) {
@@ -4360,13 +4499,7 @@ static void slide(int action, int value, bool done) {
         break;
     case ACT_MEDIA_VOL_STEP:
         app.media_vol = value;
-		if (done || zmc_now_ms() - saved >= 60) {
-			saved = zmc_now_ms();
-			char pct[16];
-			snprintf(pct, sizeof(pct), "%d%%", value);
-			char *argv[] = { "pactl", "set-sink-volume", "@DEFAULT_SINK@", pct, NULL };
-			spawn_bg_argv(argv);
-		}
+		volume_tell(value, done);
 		if (done) {
 			config_save();
 		}
