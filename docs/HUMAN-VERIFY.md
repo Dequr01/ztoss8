@@ -1,6 +1,6 @@
 # Human Verification Checklist (`docs/HUMAN-VERIFY.md`)
 
-Hands-on verification for Galaxy S8 (`dreamlte`) running `release/verify` (`verify-20261220-0745bba`).
+Hands-on verification for Galaxy S8 (`dreamlte`) running `fix/lock-slider-modem` (`fix2`).
 Run interactively over SSH with: `./scripts/verify-run.sh`
 
 ## Start Screen & Navigation
@@ -10,10 +10,24 @@ Run interactively over SSH with: `./scripts/verify-run.sh`
 - [ ] **Tile rearrange & haptics** | Long-press tile, drag, resize S/M/W, unpin, re-pin from App List | Tactile haptic buzz works, layout saves across reopen | Pass / Fail / Notes
 - [ ] **Nav bar & hardware keys** | Tap & hold Back, Home, Search | Back exits app, Home returns to Start, Search opens Hyperscan | Pass / Fail / Notes
 
-## Lockscreen, Passcode & Action Center
-- [ ] **Lockscreen & real PIN unlock** | Press power to lock, wake, enter real PIN (plus wrong PIN test) | Correct PIN unlocks; wrong PIN shakes cleanly | Pass / Fail / Notes
+## Lockscreen, Passcode & Action Center (Fix2 Single-Strip)
+- [ ] **Lockscreen slow drag** | Drag the lock strip slowly past ~20% screen height and release | Single strip moves smoothly with finger, reveals opaque keypad underneath, snaps fully up off top, never slides back down | Pass / Fail / Notes
+- [ ] **Lockscreen upward flick** | Perform a quick short upward flick | Strip snaps fully off top to reveal the keypad | Pass / Fail / Notes
+- [ ] **Lockscreen release early / reverse** | Drag slightly up (<20%) and release, or drag past 20% then slowly back down | Strip springs/snaps smoothly back down to `LOCKED_IDLE` | Pass / Fail / Notes
+- [ ] **Lockscreen cancel from keypad** | Open keypad, press Back or swipe down on keypad | Strip slides smoothly back down once to `LOCKED_IDLE` | Pass / Fail / Notes
+- [ ] **Lockscreen wrong PIN** | Enter an incorrect PIN | Dots shake on keypad, failure message/cooldown works, stays on keypad | Pass / Fail / Notes
+- [ ] **Lockscreen correct PIN** | Enter the real PIN | Goes directly into shell with NO lock-page slide-down | Pass / Fail / Notes
+- [ ] **Lockscreen screen off mid-drag & partial PIN** | Press power mid-drag; also press power on keypad with 1 digit typed | Mid-drag wakes in `LOCKED_IDLE`; partial PIN wakes back on `KEYPAD` | Pass / Fail / Notes
 - [ ] **Action Center toggles** | Pull down shade; toggle Wi-Fi, Bluetooth, Flashlight, brightness | Toggles respond immediately; L* brightness ramps smoothly | Pass / Fail / Notes
 - [ ] **Proximity blanking** | During an active check or call state, cover proximity sensor | Screen blanks while covered and wakes when uncovered | Pass / Fail / Notes
+
+## Settings Sliders (Fix2)
+- [ ] **Volume slider (Media + Apps)** | Play audio and perform slow drag, fast drag, and drag with pause | Thumb tracks finger smoothly with no jumps; audible volume follows thumb continuously; no stutter | Pass / Fail / Notes
+- [ ] **Brightness slider** | Perform slow drag, fast drag, and drag with pause | Thumb tracks finger smoothly; brightness changes cleanly; no stutter | Pass / Fail / Notes
+- [ ] **Slider release exactness** | Release volume and brightness at several points, leave & reopen page | Saved/applied percentage matches the exact released value | Pass / Fail / Notes
+
+## HW Test App — Radios Tab (Fix2)
+- [ ] **Voice (CS) vs Data (PS/EPS) lines** | Open `ztos-hw-test` → `Radios` tab | Shows separate `Voice (CS):`, `Data (PS/EPS):`, `Tech:`, and `Pref mode:` lines (never ambiguous `reg=home`) | Pass / Fail / Notes
 
 ## Audio, Speaker & Media
 - [ ] **Speaker audibility & volume** | Play sound via `ztMusic` at normal volume (ALSA `Speaker` is 42%; very quiet levels may be inaudible) | Clear loudspeaker output with no pops/clipping | Pass / Fail / Notes
