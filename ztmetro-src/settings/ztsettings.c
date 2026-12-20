@@ -2204,26 +2204,86 @@ static void accent_board_open(void) {
 
 static double draw_theme(cairo_t *cr) {
 	double y = zmc_header(cr, "theme");
+	bool dots = zmc.style == ZMC_STYLE_DOTMATRIX;
+	double gap = 8;
+
+	/* Stitch WP8 intro line */
 	zmc_muted(cr);
-	zmc_text(cr, zmc.style == ZMC_STYLE_DOTMATRIX ? "Palette" : "Accent colour", FONT_REGULAR, 13.5, MARGIN, y, 0);
-	/* Windows Phone's list picker, collapsed: the box shows the choice and
-	 * opens the full-screen picker (UIXMobile!ListPicker in full mode) */
+	y += zmc_text(cr, "Change your phone's background and accent color to match your mood.",
+		FONT_REGULAR, 13.5, MARGIN, y, zmc.width - 2 * MARGIN) + 14;
+
+	/* Background selector box (Metro dark/light; toggles immediately on tap) */
+	if (!dots) {
+		zmc_muted(cr);
+		zmc_text(cr, "background", FONT_REGULAR, 12.5, MARGIN, y, 0);
+		y += 20;
+		zmc_surface_container(cr);
+		cairo_rectangle(cr, MARGIN, y, zmc.width - 2 * MARGIN, 42);
+		cairo_fill(cr);
+		zmc_fg(cr);
+		cairo_set_line_width(cr, 2);
+		cairo_rectangle(cr, MARGIN + 1, y + 1, zmc.width - 2 * MARGIN - 2, 40);
+		cairo_stroke(cr);
+		zmc_text(cr, app.theme == ZMC_THEME_LIGHT ? "light" : "dark",
+			FONT_REGULAR, 16, MARGIN + 12, y + 10, 0);
+		/* Down chevron */
+		double cx = zmc.width - MARGIN - 20, cy = y + 21;
+		cairo_set_line_width(cr, 1.8);
+		cairo_move_to(cr, cx - 5, cy - 2.5);
+		cairo_line_to(cr, cx, cy + 3);
+		cairo_line_to(cr, cx + 5, cy - 2.5);
+		cairo_stroke(cr);
+		zmc_add_hit(0, y - 2, zmc.width, 46, ACT_THEME, 0);
+		y += 56;
+	}
+
+	/* Inline 5-column accent color swatch grid (Stitch WP8) + Swivel picker trigger */
+	if (!dots) {
+		zmc_muted(cr);
+		zmc_text(cr, "accent color", FONT_REGULAR, 12.5, MARGIN, y, 0);
+		const char *aname = ACCENTS[app.accent].name;
+		double nw = zmc_text_width(aname, FONT_SEMIBOLD, 12.5);
+		zmc_set_rgb(cr, ACCENTS[app.accent].color);
+		zmc_text(cr, aname, FONT_SEMIBOLD, 12.5, zmc.width - MARGIN - nw, y, 0);
+		y += 22;
+		int shown = N_ACCENTS < 10 ? N_ACCENTS : 10;
+		double sgap = 8, side = (zmc.width - 2 * MARGIN - 4 * sgap) / 5.0;
+		int rows = (shown + 4) / 5;
+		for (int i = 0; i < shown; i++) {
+			double sx = MARGIN + (i % 5) * (side + sgap);
+			double sy = y + (i / 5) * (side + sgap);
+			zmc_set_rgb(cr, ACCENTS[i].color);
+			cairo_rectangle(cr, sx, sy, side, side);
+			cairo_fill(cr);
+			if (i == app.accent) {
+				zmc_fg(cr);
+				cairo_set_line_width(cr, 2.5);
+				cairo_rectangle(cr, sx + 1.25, sy + 1.25, side - 2.5, side - 2.5);
+				cairo_stroke(cr);
+			}
+			zmc_add_hit(sx, sy, side, side, ACT_ACCENT, i);
+		}
+		y += rows * (side + sgap) + 8;
+	}
+
+	zmc_muted(cr);
+	zmc_text(cr, dots ? "Palette" : "All accents (swivel picker)", FONT_REGULAR, 12.5, MARGIN, y, 0);
+	/* Collapsed list picker opening full-screen Swivel picker */
 	y += 20;
 	accent_box_y = y;
 	zmc_fg(cr);
 	cairo_set_line_width(cr, 2);
 	cairo_rectangle(cr, MARGIN + 1, y + 1, zmc.width - 2 * MARGIN - 2, 40);
 	cairo_stroke(cr);
-	if (zmc.style == ZMC_STYLE_DOTMATRIX) dm_map_raw++;
-	zmc_set_rgb(cr, zmc.style == ZMC_STYLE_DOTMATRIX ? dm_palettes[app.palette][0] : ACCENTS[app.accent].color);
+	if (dots) dm_map_raw++;
+	zmc_set_rgb(cr, dots ? dm_palettes[app.palette][0] : ACCENTS[app.accent].color);
 	cairo_rectangle(cr, MARGIN + 10, y + 10, 22, 22);
 	cairo_fill(cr);
-	if (zmc.style == ZMC_STYLE_DOTMATRIX) dm_map_raw--;
+	if (dots) dm_map_raw--;
 	zmc_fg(cr);
-	zmc_text(cr, zmc.style == ZMC_STYLE_DOTMATRIX ? dm_palette_names[app.palette] : ACCENTS[app.accent].name, FONT_REGULAR, 16, MARGIN + 42, y + 10, 0);
+	zmc_text(cr, dots ? dm_palette_names[app.palette] : ACCENTS[app.accent].name, FONT_REGULAR, 16, MARGIN + 42, y + 10, 0);
 	zmc_add_hit(0, y - 4, zmc.width, 50, ACT_ACCENT_OPEN, 0);
-	y += 62;
-	double gap = 8;
+	y += 60;
 
 	zmc_muted(cr);
 	zmc_text(cr, "Start screen columns", FONT_REGULAR, 13.5, MARGIN, y, 0);
@@ -2235,25 +2295,22 @@ static double draw_theme(cairo_t *cr) {
 			zmc_set_rgb(cr, ACCENTS[app.accent].color);
 			cairo_rectangle(cr, bx, y, btn_w, 36);
 			cairo_fill(cr);
+			cairo_set_source_rgb(cr, 1, 1, 1);
 		} else {
-			cairo_set_source_rgb(cr, 0.18, 0.18, 0.18);
+			zmc_surface_container(cr);
 			cairo_rectangle(cr, bx, y, btn_w, 36);
 			cairo_fill(cr);
+			zmc_fg(cr);
 		}
-		cairo_set_source_rgb(cr, 1, 1, 1);
 		char label[16];
 		snprintf(label, sizeof(label), "%d columns", c);
 		zmc_text(cr, label, FONT_REGULAR, 13, bx + 10, y + 9, 0);
 		zmc_add_hit(bx, y, btn_w, 36, ACT_COLUMNS, c);
 	}
-	y += 60;
+	y += 58;
 
-	/* Metro's light or dark theme (the SDK's Z_THEME_DARK / Z_THEME_LIGHT):
-	 * the background and the text swap, the accent stays. DotMatrix has its own
-	 * palette and ignores this, so the row is shown only under Metro. */
-	if (zmc.style != ZMC_STYLE_DOTMATRIX) {
-		y = zmc_switch(cr, y, "Light mode", app.theme == ZMC_THEME_LIGHT, ACT_THEME);
-		/* the blur behind the shell's bars and the apps' (zrn-frosted-diffusion); off saves the GPU work */
+	/* Frosted diffusion toggle (Metro only) */
+	if (!dots) {
 		zmc_muted(cr);
 		zmc_text(cr, "bars show what is under them, blurred", FONT_REGULAR, 13.5, MARGIN, y, 0);
 		y += 22;
@@ -2270,12 +2327,15 @@ static double draw_theme(cairo_t *cr) {
 		double bx = MARGIN + k * (btn_w + gap);
 		if (app.style == k) {
 			zmc_set_rgb(cr, ACCENTS[app.accent].color);
+			cairo_rectangle(cr, bx, y, btn_w, 36);
+			cairo_fill(cr);
+			cairo_set_source_rgb(cr, 1, 1, 1);
 		} else {
-			cairo_set_source_rgb(cr, 0.18, 0.18, 0.18);
+			zmc_surface_container(cr);
+			cairo_rectangle(cr, bx, y, btn_w, 36);
+			cairo_fill(cr);
+			zmc_fg(cr);
 		}
-		cairo_rectangle(cr, bx, y, btn_w, 36);
-		cairo_fill(cr);
-		cairo_set_source_rgb(cr, 1, 1, 1);
 		zmc_text(cr, styles[k], FONT_REGULAR, 13, bx + 10, y + 9, 0);
 		zmc_add_hit(bx, y, btn_w, 36, ACT_STYLE, k);
 	}
