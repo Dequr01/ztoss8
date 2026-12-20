@@ -27,7 +27,11 @@ lock = $lock
 nav_bar = on
 frost = 1
 CFG
-  [ -f /tmp/s8-render-home/.config/ztmetro/tiles ] && cp /tmp/s8-render-home/.config/ztmetro/tiles "$BH/.config/ztmetro/tiles"
+  if [ -f /tmp/s8-render-home/.config/ztmetro/tiles ]; then
+    cp /tmp/s8-render-home/.config/ztmetro/tiles "$BH/.config/ztmetro/tiles"
+  elif [ -f /tmp/ztos-rel-render-home/.config/ztmetro/tiles ]; then
+    cp /tmp/ztos-rel-render-home/.config/ztmetro/tiles "$BH/.config/ztmetro/tiles"
+  fi
 }
 
 start_comp() {
