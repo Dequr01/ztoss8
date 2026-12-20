@@ -9,3 +9,8 @@
   - `fix/s8-system` (`76cf558`): `GATE PASS (rel-sysfix): warnings=7 (0 new), symbols ok, 22/22 PNGs AE=0`.
 - Scrubbed Tailscale IP from 4 merged `fix/s8-system` docs (`SYSFIX-STATE.md`, `SYSFIX-LOG.md`, `sysfix/baseline.txt`, `perf/launch-breakdown.md`).
 - Documented deployed SHA-256 table in `docs/RELEASE-INVENTORY.md` and all flags (default OFF) in `docs/RELEASE-FLAGS.md`.
+
+## Phase 1 — Repo Parity & `restore-s8.sh`
+- Added missing live units/drop-ins to `device-scripts/`: `systemd-networkd-wait-online-10-any.conf`, `ztos-memory-policy.service`, `ztos-memory-policy.timer`.
+- Updated `restore-s8.sh` (`7.3.0-exynos8895`, `ztos-hw-apply` rules, `BCM4347B0.hcd` + `BCM.hcd`, `ztos-bt-addr.service`, `10-any.conf`, `ztos-memory-policy.{service,timer}`, user units `ztos-zygote.service` + `ztos-usb-watch.service`, `ztoscoru.service` disabled, `10-default-charge.conf` intact, stripped hardcoded passwords). Verified `bash -n`.
+- `scripts/parity-check.sh` caught `ztos-usb-watch.service` under `/etc/systemd/user/`; fixed both `restore-s8.sh` and `parity-check.sh` → **`mismatches=0 total=18`**.
