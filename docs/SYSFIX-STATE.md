@@ -1,0 +1,17 @@
+# S8 (`dreamlte`) System Fix State
+
+- **Branch**: `fix/s8-system` (from `feature/smooth-base` `f8b8eea`)
+- **S8 Target**: `zerone@100.68.216.16` (Tailscale machine name: `ztos`, kernel `7.3.0-exynos8895`, `aarch64`)
+- **Protected**: `tailscaled`, `sshd`, NetworkManager Wi-Fi config, kernel, bootloader, partitions, `/efs` & `/mnt/vendor/efs` (read-only), `10-default-charge.conf`, lockscreen PIN, user data, firmware/modem flashing
+- **Reboot-Fallback Readiness**: `tailscaled=enabled`, `sshd=enabled`, `NetworkManager=enabled`, Wi-Fi `obsidian` `AUTOCONNECT=yes` (no reboot performed)
+
+## Phase Checklist
+- [x] Phase 0: Baseline captured (`docs/sysfix/baseline.txt`) & fallback readiness verified
+- [ ] Phase 1: `systemd-networkd-wait-online.service` (dead-man's switch + drop-in)
+- [ ] Phase 2: `ztoscoru` (report-only verification)
+- [ ] Phase 3: Bluetooth (`BCM4347B0` + runtime BD address from `/mnt/vendor/efs/bluetooth/bt_addr`, dead-man's switch)
+- [ ] Phase 4: Charging / CPU idle status (report-only)
+- [ ] Phase 5: Display self-refresh (report-only)
+- [ ] Phase 6: Speaker diagnosis & quiet playback test
+- [ ] Phase 7: Modem / calls diagnosis (diagnose-only, no test calls)
+- [ ] Phase 8: `ztfiles` launch-time breakdown (5 cold + 5 warm, no fix)
