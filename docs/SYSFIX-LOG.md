@@ -48,3 +48,9 @@
   2. `cs_reg=none`: modem is registered on LTE PS/EPS only, with no circuit-switched voice registration (and no VoLTE IMS stack).
   3. Missing call-audio blob `CP_AUDIO_SLSI_SWA.bin` (absent from `/usr/lib/firmware` and `/lib/firmware`); `ztoscorenetworkingd` logs `rfs: request 0x11 ... CP_AUDIO_SLSI_SWA.bin -> not served` and `rfs: request 0x02 ... -> not served` (no `reply-rfs` flag in `/etc/ztoscorenetworking/`).
 - **Note**: `mmcli` is not installed (`ModemManager` not used; `ztoscorenetworkingd` talks directly to `/dev/umts_*`). No changes made; no test calls placed.
+
+## Phase 8 — `ztfiles` Launch-Time Breakdown (`docs/perf/launch-breakdown.md`, No Fix)
+- Measured 5 cold (`drop_caches`) and 5 warm launches via `ZMC_TRACE=1 ZTMETRO_PERFLOG=1` on isolated headless Mali-GLES2 S8 `ztmetro`.
+- **Cold median**: `gpu ready=273.80 ms`, `configured=281.60 ms`, `page0_draw=224.00 ms`, `first frame=517.40 ms` (p95 `524.90 ms`).
+- **Warm median**: `gpu ready=226.60 ms`, `configured=236.30 ms`, `page0_draw=175.00 ms`, `first frame=423.30 ms` (p95 `427.30 ms`).
+- **Fixed cost (~95%)**: `zmg_init()` EGL/Panfrost context init (`core/zrnmetrocore.c:5567` → `core/zrnmetrogpu.c:89-101`, `226–274 ms`) + Pango/Cairo first-page render (`core/zrnmetrocore.c:2152`, `175–224 ms`) re-run on every fresh `vfork`+`exec` (`zt_windows.c:639-650`). No changes made.

@@ -14,4 +14,4 @@
 - [x] Phase 5: Display self-refresh (report-only; not supported by driver)
 - [x] Phase 6: Speaker diagnosis & quiet playback test (fixed `Output` `Headphones -> Speaker`, dead-man canceled)
 - [x] Phase 7: Modem / calls diagnosis (diagnose-only, no test calls)
-- [ ] Phase 8: `ztfiles` launch-time breakdown (5 cold + 5 warm, no fix)
+- [x] Phase 8: `ztfiles` launch-time breakdown (`docs/perf/launch-breakdown.md`; 5 cold + 5 warm, no fix)
