@@ -165,9 +165,11 @@ extern int nav_h;
 #define MENU_H		62
 #define MAX_TOUCH	10
 #define MAX_CARDS	8	/* apps in the switcher */
-#define VOLUME_H	58
+#define VOLUME_H	52
+#define VOLUME_DUAL_H	108	/* ringer + media dual sliders (Stitch WP8.1) */
+#define VOLUME_CTRL_H	44	/* vibrate pill + compact transport row */
 #define MEDIA_H		74	/* what is playing, and its buttons, under the volume */
-#define OUTPUT_H	44	/* where the sound goes, at the banner's foot: tap for the next */
+#define OUTPUT_H	40	/* where the sound goes, at the banner's foot: tap for the next */
 #define TOAST_H		58	/* a notification's banner, where the volume's goes */
 #define TOAST_MS	4500
 #define MAX_NOTES	12

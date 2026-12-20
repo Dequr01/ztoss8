@@ -83,65 +83,148 @@ void output_next(struct zt_server *server) {
 }
 
 double banner_h(struct zt_server *server) {
-	return VOLUME_H + (server->media ? MEDIA_H : 0) + OUTPUT_H;
+	return VOLUME_DUAL_H + VOLUME_CTRL_H + OUTPUT_H + 2.0;
+}
+
+static void draw_vol_row(struct zt_server *server, cairo_t *cr, double w, double y,
+		const char *label, const char *icon, int level, bool active, bool light) {
+	double ink = light ? 0.0 : 1.0;
+	double sub = light ? 0.36 : 0.65;
+	double tr = light ? 0.74 : 0.24;
+	cairo_set_source_rgb(cr, active ? ink : sub, active ? ink : sub, active ? ink : sub);
+	draw_icon(cr, icon, ZT_MARGIN_VOL + 7, y + 14, 14);
+	draw_text(cr, label, active ? FONT_SEMIBOLD : FONT_REGULAR, ZT_FONT_VOL_SUB,
+		ZT_MARGIN_VOL + 22, y + 5, w - 120, 0, false);
+	char num[24];
+	snprintf(num, sizeof(num), "%02d / %d", level, VOLUME_MAX);
+	double nw = text_width(num, FONT_REGULAR, ZT_FONT_VOL_SUB);
+	if (active) set_rgb(cr, server->accent);
+	else cairo_set_source_rgb(cr, sub, sub, sub);
+	draw_text(cr, num, FONT_SEMIBOLD, ZT_FONT_VOL_SUB, w - ZT_MARGIN_VOL - nw, y + 5, 0, 0, false);
+	cairo_set_source_rgb(cr, tr, tr, tr);
+	cairo_rectangle(cr, ZT_MARGIN_VOL, y + 30, w - 2 * ZT_MARGIN_VOL, 4.0);
+	cairo_fill(cr);
+	if (active) set_rgb(cr, server->accent);
+	else cairo_set_source_rgb(cr, sub, sub, sub);
+	double frac = level < 0 ? 0.0 : level > VOLUME_MAX ? 1.0 : (double)level / (double)VOLUME_MAX;
+	cairo_rectangle(cr, ZT_MARGIN_VOL, y + 30, (w - 2 * ZT_MARGIN_VOL) * frac, 4.0);
+	cairo_fill(cr);
 }
 
 /* (the volume and notification banners span the apps' area of the view) */
 void draw_volume(struct zt_server *server) {
 	cairo_t *cr;
+	double w = area_w(server);
 	double height = banner_h(server);
-	struct zt_buffer *buffer = zt_buffer_create(server, area_w(server), height, &cr);
-	/* dark: a near-black panel with white and grey on it; light: a light grey
-	 * panel with the theme's ink and darker greys (the accent in both) */
+	struct zt_buffer *buffer = zt_buffer_create(server, w, height, &cr);
 	bool light = shell_light(server);
-	double panel = light ? 0.90 : 0.12, ink = light ? 0.0 : 1.0;
-	double grey = light ? 0.40 : 0.6, grey2 = light ? 0.40 : 0.62;
-	double track = light ? 0.72 : 0.25, rule = light ? 0.78 : 0.2;
-	cairo_set_source_rgb(cr, panel, panel, panel);
+	double ink = light ? 0.0 : 1.0;
+	double grey2 = light ? 0.40 : 0.65;
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_LOW_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_SURFACE_LOW_DARK);
 	cairo_paint(cr);
-	char text[16];
-	int level = server->volume_is_media ? server->volume : server->ring_volume;
-	snprintf(text, sizeof(text), "%02d/%d", level, VOLUME_MAX);
-	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_text(cr, text, FONT_SEMILIGHT, ZT_FONT_VOL_LEVEL, ZT_MARGIN_VOL, 8, 0, 0, false);
-	cairo_set_source_rgb(cr, grey, grey, grey);
-	draw_text(cr, server->volume_is_media ? "media + apps" : (level ? "ringer + notifications" : "vibrate"), FONT_REGULAR, ZT_FONT_VOL_SUB, 108, 20, 0, 0, false);
-	cairo_set_source_rgb(cr, track, track, track);
-	cairo_rectangle(cr, ZT_MARGIN_VOL, VOLUME_H - 9, area_w(server) - 2 * ZT_MARGIN_VOL, 3);
+
+	/* Row 1: Ringer + Notifications slider */
+	draw_vol_row(server, cr, w, 6.0,
+		server->ring_volume ? "ringer + notifications" : "vibrate only",
+		"bell", server->ring_volume, !server->volume_is_media, light);
+	/* Row 2: Media + Apps slider */
+	draw_vol_row(server, cr, w, 58.0,
+		"media + apps", "music", server->volume, server->volume_is_media, light);
+
+	/* Row 3: Vibrate toggle pill + compact Now Playing circular transport */
+	double cy_row = VOLUME_DUAL_H;
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+	cairo_rectangle(cr, ZT_MARGIN_VOL, cy_row, w - 2 * ZT_MARGIN_VOL, 1.0);
 	cairo_fill(cr);
-	set_rgb(cr, server->accent);
-	cairo_rectangle(cr, ZT_MARGIN_VOL, VOLUME_H - 9, (area_w(server) - 2 * ZT_MARGIN_VOL) * level / (double)VOLUME_MAX, 3);
-	cairo_fill(cr);
-	if (server->media) {
-		/* What is playing, as the phone has it under the volume: the track
-		 * and who it is by, and to the right back, play or pause, on. */
-		double y = VOLUME_H, bw = 46, bx = area_w(server) - ZT_MARGIN_VOL - 3 * bw, cy = y + 30;
+	const char *vlabel = server->haptics_enabled ? "vibrate on" : "vibrate off";
+	double vw = text_width(vlabel, FONT_SEMIBOLD, ZT_FONT_VOL_SUB) + 22.0;
+	double vx = ZT_MARGIN_VOL, vy = cy_row + 8.0, vh = 28.0;
+	if (server->haptics_enabled) {
+		set_rgb(cr, server->accent);
+		cairo_rectangle(cr, vx, vy, vw, vh);
+		cairo_fill(cr);
+		cairo_set_source_rgb(cr, 1, 1, 1);
+	} else {
+		if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
+		else cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_DARK);
+		cairo_rectangle(cr, vx, vy, vw, vh);
+		cairo_fill(cr);
 		cairo_set_source_rgb(cr, ink, ink, ink);
-		draw_text(cr, server->media_title[0] ? server->media_title : "Unknown", FONT_SEMIBOLD, ZT_FONT_MEDIA_TITLE,
-			ZT_MARGIN_VOL, y + 10, bx - 28, 0, false);
-		cairo_set_source_rgb(cr, grey2, grey2, grey2);
-		draw_text(cr, server->media_artist, FONT_REGULAR, ZT_FONT_MEDIA_ARTIST, ZT_MARGIN_VOL, y + 31, bx - 28, 0, false);
-		zmc_media_controls_draw(cr, bx, bw, cy, server->media_playing, ink);
 	}
-	/* where it plays: the output's name, and the way to the next one */
+	draw_text(cr, vlabel, FONT_SEMIBOLD, ZT_FONT_VOL_SUB, vx, vy, vw, vh, true);
+
+	if (server->media) {
+		double bw = 36.0, bx = w - ZT_MARGIN_VOL - 2.0 * bw, cym = cy_row + VOLUME_CTRL_H / 2.0;
+		double tx = vx + vw + 10.0, tw = bx - tx - 8.0;
+		if (tw > 28.0) {
+			cairo_set_source_rgb(cr, ink, ink, ink);
+			draw_text(cr, server->media_title[0] ? server->media_title : "Playing",
+				FONT_SEMIBOLD, ZT_FONT_VOL_SUB, tx, cy_row + 5.0, tw, 0, false);
+			cairo_set_source_rgb(cr, grey2, grey2, grey2);
+			draw_text(cr, server->media_artist, FONT_REGULAR, ZT_FONT_VOL_SUB - 1.0,
+				tx, cy_row + 22.0, tw, 0, false);
+		}
+		for (int k = 0; k < 2; k++) {
+			double cx = bx + bw * k + bw / 2.0;
+			if (k == 0) {
+				set_rgb(cr, server->accent);
+				cairo_arc(cr, cx, cym, 14.0, 0, 2 * M_PI);
+				cairo_fill(cr);
+			}
+			cairo_set_source_rgb(cr, ink, ink, ink);
+			cairo_set_line_width(cr, 1.6);
+			cairo_arc(cr, cx, cym, 14.0, 0, 2 * M_PI);
+			cairo_stroke(cr);
+			cairo_set_source_rgb(cr, k == 0 ? 1.0 : ink, k == 0 ? 1.0 : ink, k == 0 ? 1.0 : ink);
+			if (k == 0 && server->media_playing) {
+				cairo_rectangle(cr, cx - 4, cym - 5.5, 2.8, 11);
+				cairo_rectangle(cr, cx + 1.2, cym - 5.5, 2.8, 11);
+			} else if (k == 0) {
+				cairo_move_to(cr, cx - 3.5, cym - 6);
+				cairo_line_to(cr, cx + 5.5, cym);
+				cairo_line_to(cr, cx - 3.5, cym + 6);
+				cairo_close_path(cr);
+			} else {
+				cairo_move_to(cr, cx - 4.5, cym - 5);
+				cairo_line_to(cr, cx + 2.5, cym);
+				cairo_line_to(cr, cx - 4.5, cym + 5);
+				cairo_close_path(cr);
+				cairo_rectangle(cr, cx + 3, cym - 5, 2, 10);
+			}
+			cairo_fill(cr);
+		}
+	}
+
+	/* Row 4: audio output switcher + subtle hide affordance */
 	struct output_entry out[MAX_OUTPUTS];
 	int n_out = outputs_read(out);
 	const char *where = "phone";
 	for (int i = 0; i < n_out; i++) {
 		if (out[i].current) where = out[i].desc;
 	}
-	double oy = height - OUTPUT_H;
-	cairo_set_source_rgb(cr, rule, rule, rule);
-	cairo_rectangle(cr, ZT_MARGIN_VOL, oy, area_w(server) - 2 * ZT_MARGIN_VOL, 1);
+	double oy = VOLUME_DUAL_H + VOLUME_CTRL_H;
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+	cairo_rectangle(cr, ZT_MARGIN_VOL, oy, w - 2 * ZT_MARGIN_VOL, 1.0);
 	cairo_fill(cr);
 	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_icon(cr, "music", ZT_MARGIN_VOL + 9, oy + OUTPUT_H / 2, 16);
-	draw_text(cr, where, FONT_REGULAR, ZT_FONT_VOL_OUTPUT, 40, oy + 13, area_w(server) - 40 - 96, 0, false);
+	draw_icon(cr, "music", ZT_MARGIN_VOL + 9, oy + OUTPUT_H / 2, 15);
+	draw_text(cr, where, FONT_REGULAR, ZT_FONT_VOL_OUTPUT, 40, oy + 11, w - 40 - 118, 0, false);
 	if (n_out > 1) {
 		set_rgb(cr, server->accent);
-		draw_text(cr, "change ›", FONT_SEMIBOLD, ZT_FONT_VOL_OUTPUT, area_w(server) - ZT_MARGIN_VOL - 70, oy + 13, 70, 0, false);
+		draw_text(cr, "change ›", FONT_SEMIBOLD, ZT_FONT_VOL_OUTPUT, w - ZT_MARGIN_VOL - 108, oy + 11, 66, 0, false);
 	}
-	zt_buffer_show(server, &server->volume_layer, buffer, cr, area_w(server), height);
+	cairo_set_source_rgb(cr, grey2, grey2, grey2);
+	draw_text(cr, "^ hide", FONT_REGULAR, ZT_FONT_VOL_SUB, w - ZT_MARGIN_VOL - 44, oy + 12, 44, 0, false);
+
+	/* 2pt bottom accent rule (Stitch WP8.1) */
+	set_rgb(cr, server->accent);
+	cairo_rectangle(cr, 0, height - 2.0, w, 2.0);
+	cairo_fill(cr);
+
+	zt_buffer_show(server, &server->volume_layer, buffer, cr, w, height);
 }
 
 /* A notification: a banner in the accent colour drops from the top, as the

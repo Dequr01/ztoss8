@@ -319,24 +319,50 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 	 * keep their own touches) */
 	bool in_area = server->orient == 0 || (x >= area_x(server) && x < area_x(server) + area_w(server));
 	if (server->volume_y > -10.0f && y < banner_h(server) && !server->locked && in_area) {
-		/* the volume banner: its three buttons work the player */
-		if (server->media && y >= VOLUME_H && y < VOLUME_H + MEDIA_H) {
-			/* (the banner spans the apps' area: draw_volume) */
-			double bw = 46, bx = area_w(server) - 16 - 3 * bw, bxv = x - area_x(server);
-			int k = bxv < bx ? -1 : (int)((bxv - bx) / bw);
-			if (k >= 0 && k <= 2) {
-				static const char *const what[] = { "previous", "play-pause", "next" };
+		double bxv = x - area_x(server), vw = area_w(server);
+		if (y < VOLUME_DUAL_H) {
+			bool is_media = (y >= 54.0);
+			double f = (bxv - ZT_MARGIN_VOL) / fmax(1.0, vw - 2.0 * ZT_MARGIN_VOL);
+			if (f < 0.0) f = 0.0;
+			if (f > 1.0) f = 1.0;
+			int lv = (int)round(f * VOLUME_MAX);
+			server->volume_is_media = is_media;
+			if (is_media) {
+				server->volume = lv;
+				config_keep("media_volume", (lv * 100 + VOLUME_MAX - 1) / VOLUME_MAX);
+				char pct[16];
+				snprintf(pct, sizeof(pct), "%d%%", lv * 100 / VOLUME_MAX);
+				run_detached("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", pct);
+			} else {
+				server->ring_volume = lv;
+				config_keep("ring_volume", (lv * 100 + VOLUME_MAX - 1) / VOLUME_MAX);
+			}
+			hap(server, HAP_TICK, HG_SYSTEM);
+			draw_volume(server);
+			damage(server);
+		} else if (y < VOLUME_DUAL_H + VOLUME_CTRL_H) {
+			double bw = 36.0, bx = vw - ZT_MARGIN_VOL - 2.0 * bw;
+			if (bxv < vw * 0.45) {
+				server->haptics_enabled = !server->haptics_enabled;
+				config_keep("haptics", server->haptics_enabled ? 1 : 0);
 				hap(server, HAP_TAP, HG_SYSTEM);
-				run_detached("playerctl", what[k], NULL, NULL);
-				if (k == 1) {
-					server->media_playing = !server->media_playing;	/* until it says so itself */
+				draw_volume(server);
+				damage(server);
+			} else if (server->media && bxv >= bx) {
+				int k = (int)((bxv - bx) / bw);
+				hap(server, HAP_TAP, HG_SYSTEM);
+				run_detached("playerctl", k == 0 ? "play-pause" : "next", NULL, NULL);
+				if (k == 0) {
+					server->media_playing = !server->media_playing;
 					draw_volume(server);
 					damage(server);
 				}
 			}
-		}
-		if (y >= banner_h(server) - OUTPUT_H) {
-			/* the output row: on to the next one */
+		} else if (bxv >= vw - ZT_MARGIN_VOL - 52.0) {
+			volume_hide(server);
+			p->role = ROLE_NONE;
+			return;
+		} else {
 			hap(server, HAP_TAP, HG_SYSTEM);
 			output_next(server);
 			draw_volume(server);
