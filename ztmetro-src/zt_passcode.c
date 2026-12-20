@@ -233,31 +233,42 @@ static void pc_submit(struct zt_server *server) {
 	draw_pc(server);
 }
 
-/* the pad's geometry, in screen points (exact Windows Phone 8.1 layout) */
-struct pc_geo { double top, box_y, note_y, keys_y, kw, kh, gap, em_y; };
+/* the pad's geometry, in screen points (Stitch WP8 passcode pad layout) */
+struct pc_geo { double peek_h, pad_x, top, box_y, note_y, keys_y, kw, kh, gap, em_y; };
 static struct pc_geo pc_geo(struct zt_server *server) {
 	struct pc_geo g;
-	g.gap = 3;
-	g.kh = 60;
-	g.kw = (server->width - 2 * g.gap) / 3.0;
-	double em_h = 44;
+	g.gap = ZT_PC_KEY_GAP;
+	g.pad_x = ZT_PC_PAD_X;
+	g.kh = 58;
+	g.kw = (server->width - 2.0 * g.pad_x - 2.0 * g.gap) / 3.0;
+	double em_h = 40;
 	g.em_y = server->height - NAV_H - em_h - 10;
 	g.keys_y = g.em_y - 4 * g.kh - 3 * g.gap - 12;
-	g.box_y = g.keys_y - 54;
-	g.top = g.box_y - 10;
-	g.note_y = g.top + 2;
+	double max_peek = g.keys_y - ZT_PC_BOX_H - 16;
+	double want_peek = round(server->height * ZT_PC_PEEK_FRAC);
+	g.peek_h = want_peek < max_peek ? want_peek : (max_peek > 40 ? max_peek : 40);
+	if (g.keys_y < g.peek_h + ZT_PC_BOX_H + 8) {
+		g.kh = fmax(44, floor((g.em_y - g.peek_h - ZT_PC_BOX_H - 20 - 3 * g.gap) / 4.0));
+		g.keys_y = g.em_y - 4 * g.kh - 3 * g.gap - 12;
+	}
+	g.box_y = g.peek_h + (g.keys_y - g.peek_h - ZT_PC_BOX_H) / 2.0;
+	if (g.box_y < g.peek_h + 4) g.box_y = g.peek_h + 4;
+	g.top = g.peek_h;
+	g.note_y = g.box_y;
 	return g;
 }
 
 /* which key (0..11), PC_EMERGENCY, or -1 */
 static int pc_hit(struct zt_server *server, double x, double y) {
 	struct pc_geo g = pc_geo(server);
-	if (y >= g.em_y && y < g.em_y + 44 && x >= 10 && x < server->width * 0.55) return PC_EMERGENCY;
-	if (y < g.keys_y || y >= g.keys_y + 4 * (g.kh + g.gap) || x < 0 || x >= server->width) return -1;
-	int row = (int)((y - g.keys_y) / (g.kh + g.gap)), col = (int)(x / (g.kw + g.gap));
-	if (row > 3 || col > 2) return -1;
+	if (y >= g.em_y && y < g.em_y + 42 && x >= g.pad_x && x < server->width * 0.6) return PC_EMERGENCY;
+	if (y < g.keys_y || y >= g.keys_y + 4 * g.kh + 3 * g.gap ||
+			x < g.pad_x || x >= server->width - g.pad_x) return -1;
+	int row = (int)((y - g.keys_y) / (g.kh + g.gap));
+	int col = (int)((x - g.pad_x) / (g.kw + g.gap));
+	if (row < 0 || row > 3 || col < 0 || col > 2) return -1;
 	int k = row * 3 + col;
-	if (k == 9) return -1; /* blank bottom-left tile */
+	if (k == 9) return -1; /* blank bottom-left cell */
 	return k;
 }
 
@@ -265,81 +276,161 @@ void draw_pc(struct zt_server *server) {
 	if (!server->width) return;
 	struct pc_geo g = pc_geo(server);
 	double W = server->width, H = server->height;
+	bool light = shell_light(server);
 	double ar = ((server->accent >> 16) & 0xff) / 255.0, ag = ((server->accent >> 8) & 0xff) / 255.0,
 		ab = (server->accent & 0xff) / 255.0;
 	bool waiting = pc_wait_left(server) > 0, off = waiting || server->pc_checking;
 	cairo_t *cr;
 	struct zt_buffer *buffer = zt_buffer_create(server, W, H, &cr);
-	/* Opaque charcoal backdrop across the whole screen: the keypad sits
-	 * underneath the lock strip and is revealed as the strip slides up,
-	 * never exposing Start or an app behind it. */
+
+	/* Opaque base: top peeking lock wallpaper + themed passcode sheet below.
+	 * Sits underneath the lock strip so Start/app never shows through. */
 	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-	cairo_set_source_rgb(cr, ZT_RGB_PC_PANEL);
+	cairo_set_source_rgb(cr, 0, 0, 0);
 	cairo_paint(cr);
 	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+
+	/* Top peeking lockscreen wallpaper band with system tray */
+	cairo_save(cr);
+	cairo_rectangle(cr, 0, 0, W, g.peek_h);
+	cairo_clip(cr);
+	if (server->lock_wall) {
+		double s = server->scale > 0 ? server->scale : 1.0;
+		double wh = cairo_image_surface_get_height(server->lock_wall) / s;
+		cairo_scale(cr, 1.0 / s, 1.0 / s);
+		cairo_set_source_surface(cr, server->lock_wall, 0, -(wh - g.peek_h) * s);
+		cairo_paint(cr);
+	} else {
+		cairo_pattern_t *fade = cairo_pattern_create_linear(0, 0, 0, g.peek_h);
+		cairo_pattern_add_color_stop_rgb(fade, 0.0, 0.04, 0.05, 0.06);
+		cairo_pattern_add_color_stop_rgb(fade, 1.0, ar * 0.42, ag * 0.42, ab * 0.42);
+		cairo_set_source(cr, fade);
+		cairo_paint(cr);
+		cairo_pattern_destroy(fade);
+	}
+	cairo_restore(cr);
+	cairo_pattern_t *scrim = cairo_pattern_create_linear(0, 0, 0, g.peek_h);
+	cairo_pattern_add_color_stop_rgba(scrim, 0.0, 0.04, 0.05, 0.06, 0.72);
+	cairo_pattern_add_color_stop_rgba(scrim, 0.5, 0.0, 0.0, 0.0, 0.05);
+	cairo_pattern_add_color_stop_rgba(scrim, 1.0, 0.04, 0.05, 0.06, 0.40);
+	cairo_set_source(cr, scrim);
+	cairo_rectangle(cr, 0, 0, W, g.peek_h);
+	cairo_fill(cr);
+	cairo_pattern_destroy(scrim);
+	status_row(server, cr, false, false, false, 1);
+
+	/* Themed passcode sheet (dark surface in dark mode, light in light mode) */
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_PC_SHEET_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_PC_SHEET_DARK);
+	cairo_rectangle(cr, 0, g.peek_h, W, H - g.peek_h - NAV_H);
+	cairo_fill(cr);
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+	cairo_rectangle(cr, 0, g.peek_h, W, 1.0);
+	cairo_fill(cr);
+
+	/* Bottom hardware nav bar strip (opaque theme background + border) */
+	if (NAV_H > 0) {
+		set_rgb(cr, shell_bg_color(server));
+		cairo_rectangle(cr, 0, H - NAV_H, W, NAV_H);
+		cairo_fill(cr);
+		if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
+		else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+		cairo_rectangle(cr, 0, H - NAV_H, W, 1.0);
+		cairo_fill(cr);
+	}
+
+	/* Classic WP8 3x4 keypad grid (empty bottom-left cell at index 9) */
 	static const char *labels[PC_KEYS] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "" };
 	for (int i = 0; i < PC_KEYS; i++) {
-		double x = (i % 3) * (g.kw + g.gap), y = g.keys_y + (i / 3) * (g.kh + g.gap);
-		bool down = (i != 9) && server->pc_pressed == i && !off;
-		if (down) cairo_set_source_rgb(cr, ar, ag, ab);
-		else cairo_set_source_rgba(cr, ZT_RGB_PC_KEY_RGB, off ? ZT_ALPHA_PC_DISABLED_KEY : 1.0);
+		if (i == 9) continue; /* authentic empty bottom-left cell */
+		double x = g.pad_x + (i % 3) * (g.kw + g.gap);
+		double y = g.keys_y + (i / 3) * (g.kh + g.gap);
+		bool down = server->pc_pressed == i && !off;
+		if (down) {
+			cairo_set_source_rgb(cr, ar, ag, ab);
+		} else if (light) {
+			cairo_set_source_rgba(cr, ZT_RGB_PC_KEY_LIGHT, off ? ZT_ALPHA_PC_DISABLED_KEY : 1.0);
+		} else {
+			cairo_set_source_rgba(cr, ZT_RGB_PC_KEY_DARK, off ? ZT_ALPHA_PC_DISABLED_KEY : 1.0);
+		}
 		cairo_rectangle(cr, x, y, g.kw, g.kh);
 		cairo_fill(cr);
+		double ink_a = off ? ZT_ALPHA_PC_DISABLED_INK : 1.0;
+		if (down || !light) cairo_set_source_rgba(cr, 1, 1, 1, ink_a);
+		else cairo_set_source_rgba(cr, ZT_RGB_PC_INK_LIGHT, ink_a);
 		if (i == 11) {
-			/* Crisp vector backspace icon (pentagon + X) like WP 8.1 */
+			/* Crisp vector backspace icon (pentagon + X) like WP8 */
 			double cx = x + g.kw / 2.0, cy = y + g.kh / 2.0;
-			cairo_set_source_rgba(cr, 1, 1, 1, off ? ZT_ALPHA_PC_DISABLED_INK : 1.0);
 			cairo_set_line_width(cr, 2.0);
-			cairo_move_to(cr, cx - 15, cy);
-			cairo_line_to(cr, cx - 7, cy - 9);
-			cairo_line_to(cr, cx + 14, cy - 9);
-			cairo_line_to(cr, cx + 14, cy + 9);
-			cairo_line_to(cr, cx - 7, cy + 9);
+			cairo_move_to(cr, cx - 14, cy);
+			cairo_line_to(cr, cx - 6, cy - 8.5);
+			cairo_line_to(cr, cx + 13, cy - 8.5);
+			cairo_line_to(cr, cx + 13, cy + 8.5);
+			cairo_line_to(cr, cx - 6, cy + 8.5);
 			cairo_close_path(cr);
 			cairo_stroke(cr);
-			cairo_move_to(cr, cx - 1, cy - 4);
-			cairo_line_to(cr, cx + 7, cy + 4);
-			cairo_move_to(cr, cx + 7, cy - 4);
-			cairo_line_to(cr, cx - 1, cy + 4);
+			cairo_move_to(cr, cx - 0.5, cy - 3.5);
+			cairo_line_to(cr, cx + 6.5, cy + 3.5);
+			cairo_move_to(cr, cx + 6.5, cy - 3.5);
+			cairo_line_to(cr, cx - 0.5, cy + 3.5);
 			cairo_stroke(cr);
-		} else if (labels[i][0]) {
-			cairo_set_source_rgba(cr, 1, 1, 1, off ? ZT_ALPHA_PC_DISABLED_INK : 1.0);
+		} else {
 			draw_text(cr, labels[i], FONT_SEMILIGHT, ZT_FONT_PC_DIGIT, x, y, g.kw, g.kh, true);
 		}
 	}
-	/* Bottom-left white-bordered "emergency call" button */
+
+	/* Bottom-left sharp 2pt-bordered "emergency call" button */
 	double ew = text_width("emergency call", FONT_REGULAR, ZT_FONT_PC_EMERGENCY) + 26;
-	double ex = 12, ey = g.em_y + 3, eh = 36;
-	cairo_set_source_rgb(cr, 1, 1, 1);
+	double ex = g.pad_x + 2, ey = g.em_y + 2, eh = 36;
+	bool em_down = server->pc_pressed == PC_EMERGENCY;
+	if (!em_down) {
+		if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
+		else cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_DARK);
+		cairo_rectangle(cr, ex, ey, ew, eh);
+		cairo_fill(cr);
+	}
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_PC_INK_LIGHT);
+	else cairo_set_source_rgb(cr, 1, 1, 1);
 	cairo_set_line_width(cr, 2.0);
 	cairo_rectangle(cr, ex, ey, ew, eh);
-	if (server->pc_pressed == PC_EMERGENCY) cairo_fill(cr); else cairo_stroke(cr);
-	if (server->pc_pressed == PC_EMERGENCY) cairo_set_source_rgb(cr, 0, 0, 0);
+	if (em_down) cairo_fill(cr); else cairo_stroke(cr);
+	if (em_down) {
+		if (light) cairo_set_source_rgb(cr, 1, 1, 1);
+		else cairo_set_source_rgb(cr, 0, 0, 0);
+	}
 	draw_text(cr, "emergency call", FONT_REGULAR, ZT_FONT_PC_EMERGENCY, ex, ey, ew, eh, true);
 	if (g_dump_name && !strcmp(g_dump_name, "raw-pc")) g_dump_name = "pc-bg";
 	zt_buffer_show(server, &server->pc_layer, buffer, cr, W, H);
-	/* Centered header/dots layer (shakes on wrong PIN, stays filled while checking!) */
-	struct zt_buffer *bb = zt_buffer_create(server, W, 52, &cr);
+
+	/* Centered prompt + masked dots layer (both visible; shakes on wrong PIN) */
+	struct zt_buffer *bb = zt_buffer_create(server, W, ZT_PC_BOX_H, &cr);
 	int n = server->pc_length > 0 ? server->pc_length : 4;
 	int typed = server->pc_checking ? n : (int)strlen(server->pc_typed);
+	const char *prompt = server->pc_note[0] ? server->pc_note : "enter your password";
+	if (server->pc_note[0] && server->pc_note_err) {
+		cairo_set_source_rgb(cr, ar, ag, ab);
+	} else if (server->pc_note[0]) {
+		if (light) cairo_set_source_rgb(cr, ZT_RGB_PC_NOTE_LIGHT);
+		else cairo_set_source_rgb(cr, ZT_RGB_PC_NOTE);
+	} else {
+		if (light) cairo_set_source_rgb(cr, ZT_RGB_PC_INK_LIGHT);
+		else cairo_set_source_rgb(cr, 1, 1, 1);
+	}
+	draw_text(cr, prompt, FONT_REGULAR, server->pc_note[0] ? ZT_FONT_PC_NOTE : ZT_FONT_PC_PROMPT,
+		0, typed > 0 ? 4 : 0, W, typed > 0 ? 28 : ZT_PC_BOX_H, true);
 	if (typed > 0) {
 		double spacing = 22.0, total_w = (typed - 1) * spacing;
 		double sx = (W - total_w) / 2.0;
-		cairo_set_source_rgb(cr, 1, 1, 1);
+		if (light) cairo_set_source_rgb(cr, ZT_RGB_PC_INK_LIGHT);
+		else cairo_set_source_rgb(cr, 1, 1, 1);
 		for (int i = 0; i < typed; i++) {
-			cairo_arc(cr, sx + i * spacing, 26, 5.5, 0, 2 * M_PI);
+			cairo_arc(cr, sx + i * spacing, 46, 5.2, 0, 2 * M_PI);
 			cairo_fill(cr);
 		}
-	} else if (server->pc_note[0]) {
-		if (server->pc_note_err) cairo_set_source_rgb(cr, ar, ag, ab);
-		else cairo_set_source_rgb(cr, ZT_RGB_PC_NOTE);
-		draw_text(cr, server->pc_note, FONT_REGULAR, ZT_FONT_PC_NOTE, 0, 0, W, 52, true);
-	} else {
-		cairo_set_source_rgb(cr, 1, 1, 1);
-		draw_text(cr, "enter your password", FONT_REGULAR, ZT_FONT_PC_PROMPT, 0, 0, W, 52, true);
 	}
 	if (g_dump_name && !strcmp(g_dump_name, "pc-bg")) g_dump_name = "pc-box";
-	zt_buffer_show(server, &server->pc_box_layer, bb, cr, W, 52);
+	zt_buffer_show(server, &server->pc_box_layer, bb, cr, W, ZT_PC_BOX_H);
 	if (g_dump_name && !strcmp(g_dump_name, "pc-box")) g_dump_name = "raw-pc";
 	damage(server);
 }

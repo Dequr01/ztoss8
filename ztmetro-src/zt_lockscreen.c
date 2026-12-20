@@ -177,21 +177,22 @@ static void retro_paint_lock(struct zt_server *server, cairo_t *cr) {
 void draw_media_card(struct zt_server *server, cairo_t *cr, double x, double y,
 		double w, double h, bool glass) {
 	bool light = !glass && shell_light(server);
-	double bg = glass ? 0.08 : (light ? 0.94 : 0.14);
 	double ink = light ? 0.0 : 1.0;
 	double grey = light ? 0.38 : 0.68;
 	if (glass) {
-		cairo_set_source_rgba(cr, bg, bg, bg, ZT_ALPHA_MEDIA_GLASS);
+		cairo_set_source_rgba(cr, 0.04, 0.05, 0.06, 0.85);
+	} else if (light) {
+		cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
 	} else {
-		cairo_set_source_rgb(cr, bg, bg, bg);
+		cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_DARK);
 	}
 	cairo_rectangle(cr, x, y, w, h);
 	cairo_fill(cr);
 	set_rgb(cr, server->accent);
-	cairo_rectangle(cr, x, y, 4.0, h);
+	cairo_rectangle(cr, x, y, 2.0, h);
 	cairo_fill(cr);
 
-	double bw = 44.0, bx = x + w - 8.0 - 3.0 * bw, cy = y + h / 2.0;
+	double bw = 44.0, bx = x + w - 8.0 - 3.0 * bw, cy = y + (h - 4.0) / 2.0;
 	double tw = bx - (x + 14.0) - 8.0;
 	if (tw < 40.0) tw = 40.0;
 	cairo_set_source_rgb(cr, ink, ink, ink);
@@ -199,9 +200,51 @@ void draw_media_card(struct zt_server *server, cairo_t *cr, double x, double y,
 		FONT_SEMIBOLD, ZT_FONT_MEDIA_TITLE, x + 14.0, y + 11.0, tw, 0, false);
 	cairo_set_source_rgb(cr, grey, grey, grey);
 	draw_text(cr, server->media_artist[0] ? server->media_artist : "Media",
-		FONT_REGULAR, ZT_FONT_MEDIA_ARTIST, x + 14.0, y + 34.0, tw, 0, false);
+		FONT_REGULAR, ZT_FONT_MEDIA_ARTIST, x + 14.0, y + 33.0, tw, 0, false);
 
-	zmc_media_controls_draw(cr, bx, bw, cy, server->media_playing, ink);
+	/* Circular 2pt-bordered WP8 transport controls (hitboxes match bw=44) */
+	double r = 16.0;
+	for (int k = 0; k < 3; k++) {
+		double cx = bx + bw * k + bw / 2.0;
+		if (k == 1) {
+			set_rgb(cr, server->accent);
+			cairo_arc(cr, cx, cy, r, 0, 2 * M_PI);
+			cairo_fill(cr);
+		}
+		cairo_set_source_rgb(cr, ink, ink, ink);
+		cairo_set_line_width(cr, 1.8);
+		cairo_arc(cr, cx, cy, r, 0, 2 * M_PI);
+		cairo_stroke(cr);
+		double gink = (k == 1) ? 1.0 : ink;
+		cairo_set_source_rgb(cr, gink, gink, gink);
+		if (k == 1 && server->media_playing) {
+			cairo_rectangle(cr, cx - 4.5, cy - 6, 3.2, 12);
+			cairo_rectangle(cr, cx + 1.3, cy - 6, 3.2, 12);
+			cairo_fill(cr);
+		} else if (k == 1) {
+			cairo_move_to(cr, cx - 4, cy - 6.5);
+			cairo_line_to(cr, cx + 6, cy);
+			cairo_line_to(cr, cx - 4, cy + 6.5);
+			cairo_close_path(cr);
+			cairo_fill(cr);
+		} else {
+			double d = k == 0 ? -1.0 : 1.0;
+			cairo_move_to(cr, cx - d * 5, cy - 5.5);
+			cairo_line_to(cr, cx + d * 3, cy);
+			cairo_line_to(cr, cx - d * 5, cy + 5.5);
+			cairo_close_path(cr);
+			cairo_rectangle(cr, cx + d * 3 - (d > 0 ? 0 : 2), cy - 5.5, 2, 11);
+			cairo_fill(cr);
+		}
+	}
+	/* Flat 2pt bottom progress track */
+	if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
+	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+	cairo_rectangle(cr, x + 2.0, y + h - 2.0, w - 2.0, 2.0);
+	cairo_fill(cr);
+	set_rgb(cr, server->accent);
+	cairo_rectangle(cr, x + 2.0, y + h - 2.0, (w - 2.0) * (server->media_playing ? 0.42 : 0.15), 2.0);
+	cairo_fill(cr);
 }
 
 static void draw_lock_clock(struct zt_server *server) {
@@ -358,10 +401,11 @@ void draw_lock(struct zt_server *server) {
 		cairo_paint(cr);
 		cairo_restore(cr);
 		cairo_pattern_t *shade = cairo_pattern_create_linear(0, 0, 0, server->height);
-		cairo_pattern_add_color_stop_rgba(shade, 0.0, 0, 0, 0, 0.25);
-		cairo_pattern_add_color_stop_rgba(shade, 0.15, 0, 0, 0, 0.0);
-		cairo_pattern_add_color_stop_rgba(shade, 0.55, 0, 0, 0, 0.0);
-		cairo_pattern_add_color_stop_rgba(shade, 1.0, 0, 0, 0, 0.5);
+		cairo_pattern_add_color_stop_rgba(shade, 0.0, 0.04, 0.05, 0.06, 0.34);
+		cairo_pattern_add_color_stop_rgba(shade, 0.16, 0.0, 0.0, 0.0, 0.0);
+		cairo_pattern_add_color_stop_rgba(shade, 0.50, 0.04, 0.05, 0.06, 0.18);
+		cairo_pattern_add_color_stop_rgba(shade, 0.80, 0.04, 0.05, 0.06, 0.55);
+		cairo_pattern_add_color_stop_rgba(shade, 1.0, 0.04, 0.05, 0.06, 0.82);
 		cairo_set_source(cr, shade);
 		cairo_paint(cr);
 		cairo_pattern_destroy(shade);

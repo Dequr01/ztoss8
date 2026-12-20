@@ -1037,6 +1037,9 @@ void render_frame(struct zt_server *server) {
 			draw_pc(server);
 		}
 		pc_render(server);	/* opaque keypad underneath the sliding lock strip */
+		if (server->lock_state == LOCK_KEYPAD && !retro_on(server) && NAV_H > 0) {
+			nav_bar_draw(server, 0.0f);
+		}
 	}
 	if (server->lock_layer.tex && server->lock_y > 1.0f - server->height && !retro_on(server)) {
 		layer_draw(server, &server->lock_layer, 0, server->lock_y, 1.0f);
