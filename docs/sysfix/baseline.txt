@@ -57,7 +57,7 @@ Ran/AI_5G     wifi      yes
 TP-Link_607A  wifi      yes         
 lemondep      wifi      yes         
 
-100.68.216.16  ztos  hehisitfuun@  linux  -  
+<tailscale-ip>  ztos  hehisitfuun@  linux  -  
 
 # Health check:
 #     - setting up filter/ts-input: running [/usr/bin/iptables -t filter -N ts-input --wait]: exit status 4: iptables v1.8.13 (nf_tables):  TABLE_ADD failed (Operation not supported): table filter

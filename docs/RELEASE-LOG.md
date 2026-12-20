@@ -1,0 +1,11 @@
+# ztOS S8 (`dreamlte`) Release Log
+
+## Phase 0 & Phase 2 — Inventory & `release/verify` Assembly
+- Single workspace: `/home/defey/work/ztos-s8` (`/home/defey/ztos-s8` absent).
+- S8 (`zerone@ztos`) health: `7.3.0-exynos8895`, `22G` free on `/`, `1823 MiB` available RAM, `0` failed units.
+- Merged cleanly into `release/verify` (from `main` `efcc547`):
+  - `cleanup/split-2` (`46fd65e`): `GATE PASS (rel-split2): warnings=7 (0 new), symbols ok, 22/22 PNGs AE=0`.
+  - `feature/smooth-base` (`f8b8eea`): `GATE PASS (rel-smooth): warnings=7 (0 new), symbols ok, 22/22 PNGs AE=0`; `test_widgets` PASS + replay PASS.
+  - `fix/s8-system` (`76cf558`): `GATE PASS (rel-sysfix): warnings=7 (0 new), symbols ok, 22/22 PNGs AE=0`.
+- Scrubbed Tailscale IP from 4 merged `fix/s8-system` docs (`SYSFIX-STATE.md`, `SYSFIX-LOG.md`, `sysfix/baseline.txt`, `perf/launch-breakdown.md`).
+- Documented deployed SHA-256 table in `docs/RELEASE-INVENTORY.md` and all flags (default OFF) in `docs/RELEASE-FLAGS.md`.

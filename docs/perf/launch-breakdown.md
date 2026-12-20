@@ -1,6 +1,6 @@
 # `ztfiles` Launch-Time Breakdown (`docs/perf/launch-breakdown.md`)
 
-Measured on Galaxy S8 (`zerone@100.68.216.16`, `aarch64`, Mali-G71 MC20 Panfrost) with isolated headless `ztmetro` (`/usr/local/bin/ztmetro`, `ZTMETRO_SCALE=2`, `WLR_RENDERER=gles2`, `ZTMETRO_PERF=1`, `ZMC_TRACE=1`, `ZTMETRO_PERFLOG=1`). No production code was modified.
+Measured on Galaxy S8 (`zerone@<tailscale-ip>`, `aarch64`, Mali-G71 MC20 Panfrost) with isolated headless `ztmetro` (`/usr/local/bin/ztmetro`, `ZTMETRO_SCALE=2`, `WLR_RENDERER=gles2`, `ZTMETRO_PERF=1`, `ZMC_TRACE=1`, `ZTMETRO_PERFLOG=1`). No production code was modified.
 
 - **Cold runs (`n=5`)**: `pkill -x ztfiles` + `sync && echo 3 > /proc/sys/vm/drop_caches` before each launch.
 - **Warm runs (`n=5`)**: `pkill -x ztfiles` + immediate relaunch without dropping caches.

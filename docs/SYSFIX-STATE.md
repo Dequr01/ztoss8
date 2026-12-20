@@ -1,7 +1,7 @@
 # S8 (`dreamlte`) System Fix State
 
 - **Branch**: `fix/s8-system` (from `feature/smooth-base` `f8b8eea`)
-- **S8 Target**: `zerone@100.68.216.16` (Tailscale machine name: `ztos`, kernel `7.3.0-exynos8895`, `aarch64`)
+- **S8 Target**: `zerone@<tailscale-ip>` (Tailscale machine name: `ztos`, kernel `7.3.0-exynos8895`, `aarch64`)
 - **Protected**: `tailscaled`, `sshd`, NetworkManager Wi-Fi config, kernel, bootloader, partitions, `/efs` & `/mnt/vendor/efs` (read-only), `10-default-charge.conf`, lockscreen PIN, user data, firmware/modem flashing
 - **Reboot-Fallback Readiness**: `tailscaled=enabled`, `sshd=enabled`, `NetworkManager=enabled`, Wi-Fi `obsidian` `AUTOCONNECT=yes` (no reboot performed)
 
