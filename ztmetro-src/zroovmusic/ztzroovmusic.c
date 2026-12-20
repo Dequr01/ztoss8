@@ -45,7 +45,7 @@
 
 enum { P_LIB, P_LISTS, P_FAV, P_NOW, P_SEARCH, P_OFFER, P_NEWLIST };
 enum { A_NONE, A_ROW, A_PLAY_TOGGLE, A_PREV, A_NEXT, A_ART, A_LIST_OPEN, A_LIST_ROW, A_FAV_ROW,
-	A_SEARCH_BOX, A_RESULT, A_OFFER_PLAY, A_OFFER_NO, A_MENU, A_MENU_CANCEL, A_NAME_BOX, A_NAME_OK, A_CONSENT, A_VERIFY };
+	A_SEARCH_BOX, A_RESULT, A_OFFER_PLAY, A_OFFER_NO, A_MENU, A_MENU_CANCEL, A_NAME_BOX, A_NAME_OK, A_CONSENT, A_VERIFY, A_NOW };
 
 struct track {
 	char *uri, *title, *artist, *album, *art;
@@ -557,10 +557,20 @@ static bool is_fav(void) { return st.has_track && tracks_find(&favs, st.track.ur
 /* Everything is drawn with y from the top of the panel; 0..215 px is the bar. */
 static bool bar_only;	/* the shut bar alone: no menu and no queue to draw */
 static void bar_paint(cairo_t *cr, int page) {
-	zmc_set_rgb(cr, dots() ? 0 : PANEL);
+	if (dots()) {
+		zmc_set_rgb(cr, 0);
+	} else {
+		zmc_surface_container(cr);
+	}
 	cairo_rectangle(cr, 0, 0, zmc.width, X(PANEL_PX) + 8);
 	cairo_fill(cr);
-	cairo_set_source_rgb(cr, 1, 1, 1);
+	if (!dots()) {
+		zmc_outline_variant(cr);
+		cairo_rectangle(cr, 0, 0, zmc.width, 1);
+		cairo_fill(cr);
+	}
+	if (dots()) cairo_set_source_rgb(cr, 1, 1, 1);
+	else zmc_fg(cr);
 	for (int i = 0; i < 3; i++) {
 		cairo_new_sub_path(cr);
 		cairo_arc(cr, X(1316.5 + 30 * i), X(35.5), X(7.5), 0, 2 * M_PI);
@@ -957,19 +967,52 @@ static double section(cairo_t *cr, const char *s, double base_px) {
 static double page_songs(cairo_t *cr, int page, const struct rows *rows, const struct tracks *l,
 		void (*draw)(cairo_t *, int), bool (*hit)(int, double, double, struct zmc_hit *), bool (*head)(int)) {
 	zv_pivot(cr, page);
-	char s[48];
-	snprintf(s, sizeof(s), "ALL %d SONGS", l->n);
-	section(cr, s, 674.5);
+	double list_y = Y(767);
+	if (page == P_LIB && st.has_track) {
+		/* Stitch WP8 Now Playing Hero Card on collection view */
+		double hx = X(56), hy = Y(620), hw = zmc.width - X(112), hh = 76;
+		zmc_surface_container(cr);
+		cairo_rectangle(cr, hx, hy, hw, hh);
+		cairo_fill(cr);
+		double art_s = hh - 16;
+		thumb(cr, st.track.art, hx + 8, hy + 8, art_s, 172);
+		double tx = hx + art_s + 18, tw = hw - art_s - 28;
+		zmc_accent(cr);
+		zmc_text(cr, !strcmp(st.state, "playing") ? "NOW PLAYING" : "PAUSED", FONT_SEMIBOLD, 10.5, tx, hy + 10, 0);
+		zmc_fg(cr);
+		zmc_text_line(cr, st.track.title ? st.track.title : "Now Playing", FONT_SEMILIGHT, 17, tx, hy + 24, tw);
+		zmc_muted(cr);
+		zmc_text_line(cr, st.track.artist ? st.track.artist : "", FONT_REGULAR, 12, tx, hy + 46, tw);
+		/* Flat 3pt bottom progress line */
+		zmc_outline_variant(cr);
+		cairo_rectangle(cr, hx, hy + hh - 3, hw, 3);
+		cairo_fill(cr);
+		double dur = st.duration > 0 ? st.duration : st.track.duration;
+		double frac = dur > 0 ? fmin(1.0, fmax(0.0, st.pos / dur)) : 0.0;
+		zmc_accent(cr);
+		cairo_rectangle(cr, hx, hy + hh - 3, hw * frac, 3);
+		cairo_fill(cr);
+		zmc_add_hit(hx, hy, hw, hh, A_NOW, 0);
+		list_y = hy + hh + 34;
+		char s[48];
+		snprintf(s, sizeof(s), "ALL %d SONGS", l->n);
+		zmc_muted(cr);
+		zmc_text(cr, s, FONT_SEMIBOLD, 11.5, X(56), hy + hh + 12, 0);
+	} else {
+		char s[48];
+		snprintf(s, sizeof(s), "ALL %d SONGS", l->n);
+		section(cr, s, 674.5);
+	}
 	if (!l->n) {
-		zmc_set_rgb(cr, GREY);
+		zmc_muted(cr);
 		zmc_text(cr, page == P_FAV ? "No favourites yet. Hold a song to add it." : "Nothing here yet. Search for a song, or save one for offline.",
-			FONT_REGULAR, 14, X(56), Y(760), zmc.width - X(112));
+			FONT_REGULAR, 14, X(56), list_y, zmc.width - X(112));
 		bar_in_page(cr, page);
 		return zmc.height;
 	}
 	struct zmc_list list = { .count = rows->n, .row_h = X(ROW_PX), .revision = rows->rev * 8 + (uint64_t)page,
 		.draw_row = draw, .row_hit = hit, .is_head = head, .pin_x = 0, .pin_y = 0, .pin_w = zmc.width, .pin_h = X(170) };
-	double end = zmc_list(cr, Y(767), &list);
+	double end = zmc_list(cr, list_y, &list);
 	bar_in_page(cr, page);
 	return end + X(BAR_PX);
 }
@@ -1458,6 +1501,7 @@ static void activate(int action, int arg) {
 	case A_PLAY_TOGGLE: eng_cmd("{\"cmd\":\"toggle\"}"); break;
 	case A_PREV: eng_cmd("{\"cmd\":\"previous\"}"); break;
 	case A_NEXT: eng_cmd("{\"cmd\":\"next\"}"); break;
+	case A_NOW: zmc_go(P_NOW, 1); break;
 	case A_ART:
 		if (!dots()) { plain_layout = !plain_layout; lib_save(); zmc_redraw(); }
 		break;
