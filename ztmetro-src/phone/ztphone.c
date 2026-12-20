@@ -435,28 +435,43 @@ static double draw_history(cairo_t *cr) {
 	for (int i = 0; i < n_calls; i++) {
 		struct call_item *c = &calls[i];
 		bool missed = !strcmp(c->type, "missed");
-		char detail[80], when[24];
+		const char *nm = name_of(c->number);
+		char detail[80], when[24], sub[112];
 		describe(c, detail, sizeof(detail));
 		when_text(c->at, when, sizeof(when));
-		/* the round button rings back; the rest opens the call */
-		zmc_fg(cr);
-		zmc_round_button(cr, MARGIN + 22, y + 2, "call", "", ACT_REDIAL, i);
-		double tw = zmc_text_width(when, FONT_REGULAR, 13);
-		cairo_set_source_rgb(cr, 0.6, 0.6, 0.6);
-		zmc_text(cr, when, FONT_REGULAR, 13, zmc.width - MARGIN - tw, y + 6, 0);
-		zmc_fg(cr);
-		zmc_text_line(cr, name_of(c->number), FONT_SEMILIGHT, 24, MARGIN + 58, y, zmc.width - MARGIN - 58 - tw - 14);
-		if (missed) {
-			zmc_accent(cr);
-		} else {
-			cairo_set_source_rgb(cr, 0.6, 0.6, 0.6);
+		snprintf(sub, sizeof(sub), "%s · %s", detail, when);
+		/* Stitch WP8: 48x48 sharp square contact tile */
+		if (missed) zmc_error_color(cr);
+		else zmc_accent(cr);
+		cairo_rectangle(cr, MARGIN, y + 6, 48, 48);
+		cairo_fill(cr);
+		char init[4] = "#";
+		if (nm[0] && ((unsigned char)nm[0] >= 0x41)) {
+			init[0] = (char)toupper((unsigned char)nm[0]);
+			init[1] = 0;
 		}
-		zmc_text_line(cr, detail, FONT_REGULAR, 12.5, MARGIN + 58, y + 31, zmc.width - MARGIN - 58 - 10);
-		zmc_add_hit(MARGIN + 52, y - 2, zmc.width - MARGIN - 52, 54, ACT_OPEN, i);
+		cairo_set_source_rgb(cr, 1, 1, 1);
+		zmc_text_centred(cr, init, FONT_SEMILIGHT, 22, MARGIN + 24, y + 17);
+		/* Name (error color on missed) + 2-line subtitle */
+		if (missed) zmc_error_color(cr);
+		else zmc_fg(cr);
+		zmc_text_line(cr, nm, FONT_SEMILIGHT, 21, MARGIN + 60, y + 6, zmc.width - 2 * MARGIN - 110);
+		zmc_muted(cr);
+		zmc_text_line(cr, sub, FONT_REGULAR, 12.5, MARGIN + 60, y + 34, zmc.width - 2 * MARGIN - 110);
+		/* Right-aligned call action icon (redial hitbox) */
+		double rx = zmc.width - MARGIN - 22;
+		if (missed) zmc_accent(cr);
+		else zmc_muted(cr);
+		zmc_round_button(cr, rx, y + 8, "call", "", ACT_REDIAL, i);
+		/* Subtle 1px outline-variant divider */
+		zmc_outline_variant(cr);
+		cairo_rectangle(cr, MARGIN, y + 62, zmc.width - 2 * MARGIN, 1);
+		cairo_fill(cr);
+		zmc_add_hit(MARGIN, y, zmc.width - MARGIN - 54, 60, ACT_OPEN, i);
 		if (i == menu_for) {
-			menu_at = y + 52;
+			menu_at = y + 58;
 		}
-		y += 62;
+		y += 66;
 	}
 	y += 20;
 	if (menu_for >= 0 && menu_at >= 0) {
@@ -703,11 +718,14 @@ static double draw_keypad(cairo_t *cr) {
 			zmc_text(cr, name, FONT_REGULAR, 13.5, MARGIN, y + 42, zmc.width - 2 * MARGIN);
 		}
 	}
+	/* 2pt accent underline beneath the dialed number display (Stitch WP8) */
+	zmc_accent(cr);
+	cairo_rectangle(cr, MARGIN, y + 40, zmc.width - 2 * MARGIN, 2);
+	cairo_fill(cr);
 	y += 64;
 	suggest_y = y;
-	/* the keys, as the phone's: a 3 by 4 grid of dark tiles that run to the
-	 * buttons at the foot, the digit with its letters beside it */
-	const double gap = 2, kw = (zmc.width - 2 * gap) / 3, kh = 84;
+	/* the keys: themed flat 3x4 Metro grid (digit over lowercase T9 letters) */
+	const double gap = 4, pad_x = MARGIN, kw = (zmc.width - 2 * pad_x - 2 * gap) / 3.0, kh = 76;
 	const double btn_h = 46, btn_y = zmc.height - btn_h - 14;
 	double keys_top = btn_y - 12 - 4 * kh - 3 * gap;
 	if (keys_top < y) {
@@ -715,32 +733,42 @@ static double draw_keypad(cairo_t *cr) {
 	}
 	if (!emergency) draw_suggestions(cr, suggest_y, keys_top);
 	for (int i = 0; i < 12; i++) {
-		double x = (i % 3) * (kw + gap), ky = keys_top + (i / 3) * (kh + gap);
+		double x = pad_x + (i % 3) * (kw + gap), ky = keys_top + (i / 3) * (kh + gap);
 		char label[2] = { KEYS[i].key, 0 };
-		bool letters = KEYS[i].letters[0] != 0;
-		cairo_set_source_rgb(cr, 0.2, 0.2, 0.2);
+		char low_letters[12] = "";
+		for (size_t li = 0; KEYS[i].letters[li] && li + 1 < sizeof(low_letters); li++) {
+			low_letters[li] = (char)tolower((unsigned char)KEYS[i].letters[li]);
+		}
+		bool has_letters = low_letters[0] != 0;
+		zmc_surface_container(cr);
 		cairo_rectangle(cr, x, ky, kw, kh);
 		cairo_fill(cr);
-		cairo_set_source_rgb(cr, 1, 1, 1);
-		double dx = letters ? x + kw * 0.34 : x + kw / 2;
-		zmc_text_centred(cr, label, FONT_LIGHT, 40, dx, ky + kh / 2 - 26);
-		if (letters) {
-			cairo_set_source_rgb(cr, 0.85, 0.85, 0.85);
-			zmc_text(cr, KEYS[i].letters, FONT_SEMIBOLD, 12, x + kw * 0.56, ky + kh / 2 - 8, 0);
+		zmc_fg(cr);
+		zmc_text_centred(cr, label, FONT_SEMILIGHT, 30, x + kw / 2, ky + (has_letters ? kh * 0.16 : kh * 0.25));
+		if (has_letters) {
+			zmc_muted(cr);
+			zmc_text_centred(cr, low_letters, FONT_REGULAR, 11.5, x + kw / 2, ky + kh * 0.64);
 		}
 		zmc_add_hit(x, ky, kw, kh, ACT_KEY, KEYS[i].key);
 	}
-	/* call and save, outlined, along the foot */
+	/* Primary filled accent "call" button + bordered "save"/"close" button */
 	double bw = (zmc.width - 2 * MARGIN - 10) / 2.0;
 	static const char *const words[2] = { "call", "save" }, *const em_words[2] = { "call", "close" };
 	int actions[2] = { ACT_DIAL, emergency ? ACT_CANCEL : ACT_SAVE };
 	for (int i = 0; i < 2; i++) {
 		double x = MARGIN + i * (bw + 10);
-		cairo_set_source_rgb(cr, 0.4, 0.4, 0.4);	/* a muted grey outline, visible on either theme */
-		cairo_set_line_width(cr, 1.5);
-		cairo_rectangle(cr, x + 0.75, btn_y + 0.75, bw - 1.5, btn_h - 1.5);
-		cairo_stroke(cr);
-		zmc_fg(cr);	/* the label follows the theme: black in light, white in dark (was near-white, invisible in light) */
+		if (i == 0) {
+			zmc_accent(cr);
+			cairo_rectangle(cr, x, btn_y, bw, btn_h);
+			cairo_fill(cr);
+			cairo_set_source_rgb(cr, 1, 1, 1);
+		} else {
+			zmc_outline_variant(cr);
+			cairo_set_line_width(cr, 1.5);
+			cairo_rectangle(cr, x + 0.75, btn_y + 0.75, bw - 1.5, btn_h - 1.5);
+			cairo_stroke(cr);
+			zmc_fg(cr);
+		}
 		zmc_text_centred(cr, emergency ? em_words[i] : words[i], FONT_REGULAR, 16, x + bw / 2, btn_y + 12);
 		zmc_add_hit(x, btn_y, bw, btn_h, actions[i], 0);
 	}
