@@ -1398,8 +1398,8 @@ static void net_configure(void)
 	memcpy(attach + 159, apn_cfg.password, strlen(apn_cfg.password));
 	attach[191] = (unsigned char)apn_cfg.auth;
 	attach[192] = 2;
-	unsigned char networks = 0x0b, domain = 1;	/* 0x03 = GSM|WCDMA (CS voice + 3G/2G data) */
-	fprintf(stderr, "ztoscorenetworkingd: network %s: attach APN %s, WCDMA/GSM (0x03), calls and data\n",
+	unsigned char networks = 0x0b, domain = 1;	/* 0x0b = GSM|WCDMA|LTE, domain 1 = CS+PS */
+	fprintf(stderr, "ztoscorenetworkingd: network %s: attach APN %s, LTE/WCDMA/GSM (0x0b), calls and data\n",
 		sim_mccmnc, apn_cfg.apn[0] ? apn_cfg.apn : "(none)");
 	ipc_send(0x0d, 0x14, 3, attach, sizeof(attach));
 	ipc_send(0x08, 0x0a, 3, &networks, 1);
