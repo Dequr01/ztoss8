@@ -18,5 +18,20 @@ void lock_notes_changed(struct zt_server *server);
 void lock_status_redraw(struct zt_server *server);
 void draw_lock(struct zt_server *server);
 void lock(struct zt_server *server);
+const char *lock_state_name(enum zt_lock_state s);
+void lock_enter_idle(struct zt_server *server);
+void lock_boot_drop(struct zt_server *server);
+void lock_drag_begin(struct zt_server *server, struct touch_point *p, double py);
+void lock_drag_move(struct zt_server *server, struct touch_point *p, double py, uint32_t time);
+void lock_drag_end(struct zt_server *server, struct touch_point *p, bool cancelled);
+void lock_enter_keypad(struct zt_server *server);
+void lock_snap_down(struct zt_server *server);
+void lock_enter_unlocking(struct zt_server *server);
+void lock_anim_step(struct zt_server *server);
+void lock_screen_off(struct zt_server *server);
+void lock_screen_on(struct zt_server *server);
+void lock_pc_idle_arm(struct zt_server *server);
+int lock_pc_idle_fired(void *data);
+bool lock_keypad_under(struct zt_server *server);
 
 #endif /* ZT_LOCKSCREEN_H */

@@ -376,13 +376,13 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 		/* (the lock is upright on the glass in every orientation) */
 		p->role = ROLE_LOCK;	/* nothing under it can be reached */
 		p->index = -1;
-		if (server->pc_pad && !retro_on(server)) {
-			pc_touch_down(server, p, px, py);
-			return;
-		}
 		if (!retro_on(server)) {
-			pc_status_refresh(server);	/* fresh by the time the swipe ends */
-			if (server->media && py >= LOCK_MEDIA_Y && py < LOCK_MEDIA_Y + LOCK_MEDIA_H) {
+			if (server->lock_state == LOCK_KEYPAD) {
+				pc_touch_down(server, p, px, py);
+				return;
+			}
+			if (server->lock_state == LOCK_LOCKED_IDLE && server->media &&
+					py >= LOCK_MEDIA_Y && py < LOCK_MEDIA_Y + LOCK_MEDIA_H) {
 				double bw = 44.0, bx = (server->width - 12.0) - 8.0 - 3.0 * bw;
 				if (px >= bx && px < bx + 3.0 * bw) {
 					int k = (int)((px - bx) / bw);
@@ -392,6 +392,8 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 					}
 				}
 			}
+			lock_drag_begin(server, p, py);
+			return;
 		}
 		if (retro_on(server)) {
 			/* the DotMatrix lock: only its box unlocks, swiped across */
@@ -891,18 +893,16 @@ void touch_update(struct zt_server *server, int32_t id, double px, double py, ui
 			}
 			break;
 		}
-		if (p->moved && server->locked && server->pc_pad) {
+		if (p->moved && server->locked && server->lock_state == LOCK_KEYPAD) {
 			if (server->pc_pressed >= 0) {	/* a key slid off: not pressed */
 				server->pc_pressed = -1;
 				draw_pc(server);
 			}
 			break;
 		}
-		if (p->moved && server->locked) {
-			/* it goes up with the finger, and no lower than where it sits
-			 * (the lock is upright on the glass: the glass's points) */
-			server->lock_y = py < p->py0 ? (float)(py - p->py0) : 0.0f;
-			damage(server);
+		if (p->moved && server->locked && server->lock_state == LOCK_DRAGGING) {
+			/* single strip follows the finger vertically, clamped to [-height, 0] */
+			lock_drag_move(server, p, py, time);
 		}
 		break;
 	case ROLE_SHADE: {	/* (pulled on the glass; its list scrolls down the glass upright, down the view turned) */
@@ -1283,7 +1283,7 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 		if (!server->locked) {
 			break;
 		}
-		if (server->pc_pad && !retro_on(server)) {
+		if (server->lock_state == LOCK_KEYPAD && !retro_on(server)) {
 			pc_touch_up(server, p, cancelled);
 			break;
 		}
@@ -1297,8 +1297,10 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 				damage(server);
 				break;
 			}
+			lock_enter_unlocking(server);
+			break;
 		}
-		if (!p->moved && !cancelled && !retro_on(server) && p->index >= 200 && p->index <= 202) {
+		if (!p->moved && !cancelled && p->index >= 200 && p->index <= 202) {
 			static const char *const what[] = { "previous", "play-pause", "next" };
 			hap(server, HAP_TAP, HG_SYSTEM);
 			run_detached("playerctl", what[p->index - 200], NULL, NULL);
@@ -1310,20 +1312,7 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 			}
 			break;
 		}
-		if (dm_swiped || (!retro_on(server) && !cancelled && p->py - p->py0 < -server->height / 5.0)) {
-			if (pc_needed(server) && !retro_on(server)) {
-				pc_pad_open(server);	/* the lock rises and the pad comes up */
-				break;
-			}
-			if (server->pc_required) wlr_log(WLR_ERROR, "passcode: status stale, falling back to swipe");
-			lock_open(server);
-		} else if (!p->moved) {
-			/* a tap: it lifts a little and drops, to show which way it goes */
-			server->lock_y = -26.0f;
-			animate(server, &server->lock_y, 0.0f, ZT_ANIM_LOCK_RETURN_MS, 0, false);
-		} else {
-			animate(server, &server->lock_y, 0.0f, ZT_ANIM_LOCK_SNAP_MS, 0, false);
-		}
+		lock_drag_end(server, p, cancelled);
 		break;
 	case ROLE_SHADE:
 		wl_event_source_timer_update(server->long_press_timer, 0);
@@ -1805,6 +1794,10 @@ static void keyboard_handle_key(struct wl_listener *listener, void *data) {
 				hap(server, HAP_TAP, HG_NAV);
 			}
 			if (server->locked || server->auth_active) {
+				if (server->locked && nav == NAV_BACK &&
+						server->lock_state == LOCK_KEYPAD && !retro_on(server)) {
+					lock_snap_down(server);
+				}
 				return;
 			}
 			server->hwkey_held = nav;

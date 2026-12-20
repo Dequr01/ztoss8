@@ -118,6 +118,7 @@ void render_frame(struct zt_server *server) {
 	struct wlr_output *output = server->output->wlr_output;
 	uint32_t now = now_ms();
 	bool running = anims_step(server, now);
+	lock_anim_step(server);
 	boot_logo_tick(server, now);
 	running = running || server->boot_logo_stage != 0;
 	rot_step(server);	/* the turn: on its way, finished, or due (see "the turn") */
@@ -309,10 +310,11 @@ void render_frame(struct zt_server *server) {
 	 * J5's Adreno 306 about 3 ms, and Start, an app and the panel under a
 	 * resting lock screen were 4.5 screens a frame. */
 	/* (the DotMatrix style's lock is a screen of its home, not this picture) */
+	bool lock_pc_under = lock_keypad_under(server);
 	bool lock_shown = server->lock_layer.tex && (server->locked || server->lock_y > 1.0f - server->height) &&
 		!retro_on(server);
 	float under = lock_shown ? server->lock_y + server->height : 0.0f;	/* the first row it leaves */
-	bool lock_covers = lock_shown && under >= server->height - 0.5f;
+	bool lock_covers = (lock_shown && under >= server->height - 0.5f) || lock_pc_under;
 	int under_top = lock_shown && under > 0.5f ? (int)floorf(under * server->scale) : 0;
 	/* The action centre's panel and the nav bar are opaque black as well, and
 	 * what the panel uncovers below its bar goes dim: that dim is folded
@@ -1030,7 +1032,13 @@ void render_frame(struct zt_server *server) {
 		layer_draw(server, &server->keypop_layer, server->keypop_x, server->keypop_y, 1.0f);
 		view_end(server);
 	}
-	if (server->lock_layer.tex && (server->locked || server->lock_y > 1.0f - server->height) && !retro_on(server)) {
+	if (lock_pc_under) {
+		if (!server->pc_layer.tex) {
+			draw_pc(server);
+		}
+		pc_render(server);	/* opaque keypad underneath the sliding lock strip */
+	}
+	if (server->lock_layer.tex && server->lock_y > 1.0f - server->height && !retro_on(server)) {
 		layer_draw(server, &server->lock_layer, 0, server->lock_y, 1.0f);
 		if (server->lock_status_layer.tex) {
 			layer_draw(server, &server->lock_status_layer, 0, server->lock_y, 1.0f);
@@ -1040,21 +1048,20 @@ void render_frame(struct zt_server *server) {
 		float lift = server->lock_lift < 0.0f ? 0.0f : server->lock_lift > 1.0f ? 1.0f : server->lock_lift;
 		float lp = fminf(1.0f, fmaxf(0.0f, -server->lock_y / (float)server->height));
 		float lalpha = fmaxf(0.0f, 1.0f - lp * 1.6f);
-		if (server->lock_clock_layer.tex && !server->pc_pad) {
+		if (server->lock_clock_layer.tex) {
 			layer_draw(server, &server->lock_clock_layer, 0,
 				server->lock_y * 1.32f + (float)LOCK_CLOCK_Y(server) - LOCK_LIFT * lift, lalpha);
 		}
-		if (server->lock_note_layer.tex && lift > 0.0f && !server->pc_pad) {
+		if (server->lock_note_layer.tex && lift > 0.0f) {
 			layer_draw(server, &server->lock_note_layer, 0,
 				server->lock_y * 1.24f + (float)LOCK_NOTE_Y(server) + LOCK_LIFT * (1.0f - lift), lift * lalpha);
 		}
-		if (server->lock_media_layer.tex && server->media && !server->pc_pad) {
+		if (server->lock_media_layer.tex && server->media) {
 			float malpha = fmaxf(0.0f, 1.0f - lp * 1.5f);
 			layer_draw(server, &server->lock_media_layer, 0,
 				(float)LOCK_MEDIA_Y + server->lock_y * 1.18f, malpha);
 		}
 		plug_over(server, server->lock_y, true);
-		pc_render(server);
 	}
 	/* The call: its backdrop over the whole screen, the nav bar's strip
 	 * included, as one picture, from the call's first frame to its last; then

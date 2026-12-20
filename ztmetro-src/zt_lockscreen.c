@@ -368,17 +368,212 @@ void draw_lock(struct zt_server *server) {
 	}
 	/* over the wallpaper/accent: white by default, or the ink the wallpaper's
 	 * brightness chose (lock_status_ink; -1 until computed falls back to white) */
+	if (g_dump_name && !strcmp(g_dump_name, "raw-lock")) g_dump_name = "lock-bg";
 	zt_buffer_show(server, &server->lock_layer, buffer, cr, server->width, server->height);
 	/* the status row is a layer of its own over the photo: a signal bar
 	 * stepping or an icon coming in redraws that strip, not the whole
 	 * screen (a full lock redraw every 320 ms stuttered the boot drop) */
+	if (g_dump_name && !strcmp(g_dump_name, "lock-bg")) g_dump_name = "lock-status";
 	draw_lock_status(server);
 	/* the clock block and the notification row are layers of their own, so
 	 * that a notification arriving moves them without redrawing the photo */
+	if (g_dump_name && !strcmp(g_dump_name, "lock-status")) g_dump_name = "lock-clock";
 	draw_lock_clock(server);
+	if (g_dump_name && !strcmp(g_dump_name, "lock-clock")) g_dump_name = "lock-notes";
 	draw_lock_notes(server);
+	if (g_dump_name && !strcmp(g_dump_name, "lock-notes")) g_dump_name = "lock-media";
 	draw_lock_media(server);
+	if (g_dump_name && !strcmp(g_dump_name, "lock-media")) g_dump_name = "raw-lock";
 	lock_lift_sync(server, false);
+}
+
+const char *lock_state_name(enum zt_lock_state s) {
+	switch (s) {
+	case LOCK_LOCKED_IDLE: return "LOCKED_IDLE";
+	case LOCK_DRAGGING:    return "DRAGGING";
+	case LOCK_SNAP_UP:     return "SNAP_UP";
+	case LOCK_KEYPAD:      return "KEYPAD";
+	case LOCK_SNAP_DOWN:   return "SNAP_DOWN";
+	case LOCK_UNLOCKING:   return "UNLOCKING";
+	}
+	return "UNKNOWN";
+}
+
+bool lock_keypad_under(struct zt_server *server) {
+	if (!server->locked || retro_on(server)) return false;
+	return server->lock_state == LOCK_KEYPAD ||
+		((pc_needed(server) || server->pc_layer.tex) && server->lock_y < -0.5f &&
+		 server->pc_required);
+}
+
+void lock_pc_idle_arm(struct zt_server *server) {
+	if (!server->pc_idle_timer) return;
+	wl_event_source_timer_update(server->pc_idle_timer,
+		server->lock_state == LOCK_KEYPAD ? ZT_TIMER_PC_IDLE_MS : 0);
+}
+
+int lock_pc_idle_fired(void *data) {
+	struct zt_server *server = data;
+	if (server->locked && server->lock_state == LOCK_KEYPAD && !retro_on(server)) {
+		wlr_log(WLR_INFO, "lock: keypad idle timeout -> snap down");
+		lock_snap_down(server);
+	}
+	return 0;
+}
+
+void lock_enter_idle(struct zt_server *server) {
+	anim_stop(server, &server->lock_y);
+	server->lock_y = 0.0f;
+	server->lock_drag_start_y = 0.0f;
+	server->lock_state = LOCK_LOCKED_IDLE;
+	pc_pad_reset(server);
+	damage(server);
+}
+
+void lock_boot_drop(struct zt_server *server) {
+	anim_stop(server, &server->lock_y);
+	server->lock_state = LOCK_SNAP_DOWN;
+	animate(server, &server->lock_y, 0.0f, ZT_ANIM_BOOT_UNLOCK_MS, 2200, false);
+}
+
+void lock_drag_begin(struct zt_server *server, struct touch_point *p, double py) {
+	anim_stop(server, &server->lock_y);
+	server->lock_drag_start_y = server->lock_y;
+	server->lock_state = LOCK_DRAGGING;
+	p->ly = py;
+	p->vy = 0.0f;
+	p->t_last = now_ms();
+	pc_status_refresh(server);
+	if (pc_needed(server) && !server->pc_layer.tex) {
+		draw_pc(server);
+	}
+}
+
+void lock_drag_move(struct zt_server *server, struct touch_point *p, double py, uint32_t time) {
+	if (server->lock_state != LOCK_DRAGGING) return;
+	int32_t dt = (int32_t)(time - p->t_last);
+	if (dt > 0) {
+		float keep = dt > 50 ? 0.0f : 0.45f;
+		p->vy = p->vy * keep + (float)(py - p->ly) / (float)dt * (1.0f - keep);
+		p->ly = py;
+		p->t_last = time;
+	}
+	float target = server->lock_drag_start_y + (float)(py - p->py0);
+	float min_y = -(float)server->height;
+	if (target < min_y) target = min_y;
+	if (target > 0.0f) target = 0.0f;
+	server->lock_y = target;
+	damage(server);
+}
+
+void lock_drag_end(struct zt_server *server, struct touch_point *p, bool cancelled) {
+	if (!server->locked || server->lock_state != LOCK_DRAGGING) return;
+	float h = (float)server->height;
+	bool past = server->lock_y < -h / ZT_LOCK_THRESHOLD_FRAC;
+	bool flick = p->vy < -ZT_LOCK_FLICK_VY && server->lock_y < -ZT_LOCK_FLICK_MIN_PX;
+	anim_stop(server, &server->lock_y);
+	if (!cancelled && (past || flick)) {
+		server->lock_state = LOCK_SNAP_UP;
+		animate(server, &server->lock_y, -h, ZT_ANIM_LOCK_SNAP_MS, 0, false);
+	} else if (!p->moved && server->lock_drag_start_y > -1.0f) {
+		/* a tap at rest: brief upward hint and smooth return */
+		server->lock_y = -ZT_LOCK_TAP_NUDGE_PX;
+		server->lock_state = LOCK_SNAP_DOWN;
+		animate(server, &server->lock_y, 0.0f, ZT_ANIM_LOCK_RETURN_MS, 0, false);
+	} else {
+		server->lock_state = LOCK_SNAP_DOWN;
+		animate(server, &server->lock_y, 0.0f, ZT_ANIM_LOCK_SNAP_MS, 0, false);
+	}
+	damage(server);
+}
+
+void lock_enter_keypad(struct zt_server *server) {
+	bool was_keypad = server->lock_state == LOCK_KEYPAD;
+	anim_stop(server, &server->lock_y);
+	server->lock_y = -(float)server->height;
+	server->lock_state = LOCK_KEYPAD;
+	server->pc_pad = true;
+	server->pc_slide = 1.0f;
+	if (!was_keypad) {
+		explicit_bzero(server->pc_typed, sizeof(server->pc_typed));
+		server->pc_note[0] = 0;
+		server->pc_pressed = -1;
+	}
+	draw_pc(server);
+	pc_status_refresh(server);
+	lock_pc_idle_arm(server);
+	damage(server);
+	wlr_log(WLR_INFO, "passcode: pad up (strip off top)");
+}
+
+void lock_snap_down(struct zt_server *server) {
+	pc_pad_reset(server);
+	anim_stop(server, &server->lock_y);
+	server->lock_state = LOCK_SNAP_DOWN;
+	animate(server, &server->lock_y, 0.0f, ZT_ANIM_LOCK_SNAP_MS, 0, false);
+	damage(server);
+}
+
+void lock_enter_unlocking(struct zt_server *server) {
+	if (server->pc_idle_timer) {
+		wl_event_source_timer_update(server->pc_idle_timer, 0);
+	}
+	anim_stop(server, &server->lock_y);
+	server->lock_state = LOCK_UNLOCKING;
+	lock_open(server);
+}
+
+void lock_anim_step(struct zt_server *server) {
+	if (!server->locked || retro_on(server) || animating(server, &server->lock_y)) {
+		return;
+	}
+	if (server->lock_state == LOCK_SNAP_UP && server->lock_y <= -(float)server->height + 0.5f) {
+		if (pc_needed(server)) {
+			lock_enter_keypad(server);
+		} else {
+			if (server->pc_required) {
+				wlr_log(WLR_ERROR, "passcode: status stale, falling back to swipe");
+			}
+			lock_enter_unlocking(server);
+		}
+	} else if (server->lock_state == LOCK_SNAP_DOWN && server->lock_y >= -0.5f) {
+		server->lock_y = 0.0f;
+		server->lock_state = LOCK_LOCKED_IDLE;
+	}
+}
+
+void lock_screen_off(struct zt_server *server) {
+	anim_stop(server, &server->lock_y);
+	for (int i = 0; i < MAX_TOUCH; i++) {
+		if (server->touches[i].used && server->touches[i].role == ROLE_LOCK) {
+			server->touches[i].used = false;
+			server->touches[i].role = ROLE_NONE;
+		}
+	}
+	if (server->locked && server->lock_state == LOCK_KEYPAD && server->pc_typed[0] != '\0') {
+		server->lock_y = -(float)server->height;
+		server->pc_pad = true;
+		if (server->pc_idle_timer) {
+			wl_event_source_timer_update(server->pc_idle_timer, 0);
+		}
+		return;
+	}
+	if (server->lock_enabled) {
+		lock_enter_idle(server);
+	}
+}
+
+void lock_screen_on(struct zt_server *server) {
+	if (server->locked && server->lock_state == LOCK_KEYPAD && server->pc_typed[0] != '\0') {
+		server->lock_y = -(float)server->height;
+		server->pc_pad = true;
+		pc_status_refresh(server);
+		draw_pc(server);
+		lock_pc_idle_arm(server);
+		damage(server);
+		return;
+	}
+	lock(server);
 }
 
 void lock(struct zt_server *server) {
@@ -389,9 +584,7 @@ void lock(struct zt_server *server) {
 	server->switcher = false;
 	server->switch_t = 0.0f;
 	animate(server, &server->switch_t, 0.0f, ZT_ANIM_SNAP_MS, 0, true);
-	animate(server, &server->lock_y, 0.0f, ZT_ANIM_SNAP_MS, 0, true);
-	server->lock_y = 0.0f;
-	server->pc_pad = false;
+	lock_enter_idle(server);
 	draw_lock(server);
 	pc_status_refresh(server);	/* whether a passcode is to be asked for */
 	wlr_log(WLR_INFO, "locked");

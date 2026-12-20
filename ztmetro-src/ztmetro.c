@@ -306,6 +306,7 @@ static void server_new_output(struct wl_listener *listener, void *data) {
 
 	/* Lockscreen starts above the screen, off the top */
 	server->locked = server->lock_enabled;
+	server->lock_state = server->lock_enabled ? LOCK_SNAP_DOWN : LOCK_UNLOCKING;
 	server->switcher = false;
 	server->switch_t = 0.0f;
 	server->lock_y = (float)-server->height;
@@ -631,6 +632,21 @@ static int render_to_files(struct zt_server *server, const char *dir) {
 	}
 	g_dump_name = "lock";
 	draw_lock(server);
+	const char *lsdir = getenv("ZTMETRO_LOCK_STATES_DIR");
+	if (lsdir && lsdir[0]) {
+		const char *prev_dir = g_dump_dir;
+		g_dump_dir = lsdir;
+		server->pc_required = true;
+		server->pc_length = 4;
+		server->pc_typed[0] = 0;
+		server->pc_note[0] = 0;
+		server->pc_pressed = -1;
+		g_dump_name = "raw-pc";
+		draw_pc(server);
+		g_dump_name = "raw-lock";
+		draw_lock(server);
+		g_dump_dir = prev_dir;
+	}
 	load_apps(server);
 	hyper_open(server);	/* saved as hyperscan.png: empty, then a query */
 	snprintf(server->hyper_q, sizeof(server->hyper_q), "%s", getenv("ZTMETRO_HYPER") ? getenv("ZTMETRO_HYPER") : "th");
@@ -911,6 +927,7 @@ int main(int argc, char *argv[]) {
 	server.pc_verify_timer = wl_event_loop_add_timer(server.loop, pc_verify_late, &server);
 	server.pc_status_timer = wl_event_loop_add_timer(server.loop, pc_status_late, &server);
 	server.pc_tick_timer = wl_event_loop_add_timer(server.loop, pc_tick, &server);
+	server.pc_idle_timer = wl_event_loop_add_timer(server.loop, lock_pc_idle_fired, &server);
 	server.home_flip_timer = wl_event_loop_add_timer(server.loop, home_flip_fired, &server);
 	server.signal_sweep_timer = wl_event_loop_add_timer(server.loop, signal_sweep_fired, &server);
 	server.bars_step_timer = wl_event_loop_add_timer(server.loop, bars_step_fired, &server);

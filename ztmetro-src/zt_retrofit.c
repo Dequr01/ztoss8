@@ -474,11 +474,9 @@ void card_close(struct zt_server *server, struct zt_toplevel *gone) {
 /* The lock opens: the swipe, or a right passcode. The only place the lock
  * is let go. */
 void lock_open(struct zt_server *server) {
-	server->pc_pad = false;
-	server->pc_checking = false;
-	explicit_bzero(server->pc_typed, sizeof(server->pc_typed));
-	wl_event_source_timer_update(server->pc_tick_timer, 0);
+	pc_pad_reset(server);
 	server->locked = false;
+	server->lock_state = LOCK_UNLOCKING;
 	server->unlock_ms = now_ms() | 1;
 	if (!server->boot_logo_done) {
 		char marker[256];
@@ -487,7 +485,12 @@ void lock_open(struct zt_server *server) {
 	}
 	hap(server, HAP_TAP, HG_SLIDE);
 	ui_sound(server, UIS_UNLOCK);
-	animate(server, &server->lock_y, (float)-server->height, ZT_ANIM_RETRO_LOCK_MS, 0, false);
+	anim_stop(server, &server->lock_y);
+	if (retro_on(server)) {
+		animate(server, &server->lock_y, (float)-server->height, ZT_ANIM_RETRO_LOCK_MS, 0, false);
+	} else {
+		server->lock_y = (float)-server->height;
+	}
 	if (retro_on(server) && server->shown) {
 		/* the app that was open lights up again, dot by dot */
 		server->app_angle = TURN_IN_DEG;

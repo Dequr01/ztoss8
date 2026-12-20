@@ -118,10 +118,7 @@ static int pc_cb_status(int fd, uint32_t mask, void *data) {
 	server->pc_status_ms = now_ms() | 1;
 	pc_take_wait(server, reply);
 	if (!enabled && server->pc_pad) {
-		server->pc_pad = false;	/* turned off meanwhile: the plain lock again */
-		explicit_bzero(server->pc_typed, sizeof(server->pc_typed));
-		animate(server, &server->lock_y, 0.0f, ZT_ANIM_PC_LOCK_MS, 0, false);
-		damage(server);
+		lock_snap_down(server);	/* turned off meanwhile: the plain lock again */
 	} else if (server->pc_pad && pc_wait_left(server) > 0) {
 		pc_note_wait(server);
 		draw_pc(server);
@@ -129,31 +126,24 @@ static int pc_cb_status(int fd, uint32_t mask, void *data) {
 	return 0;
 }
 
-void pc_pad_open(struct zt_server *server) {
-	server->pc_pad = true;
-	explicit_bzero(server->pc_typed, sizeof(server->pc_typed));
-	server->pc_note[0] = 0;
-	server->pc_pressed = -1;
-	pc_note_wait(server);
-	/* the lock settles back (the finger lifted it): only the photo shows
-	 * round the pad, never what is under the lock; the clock and the
-	 * notification row go while the pad is up */
-	server->pc_slide = 0.0f;
-	animate(server, &server->lock_y, 0.0f, ZT_ANIM_PC_LOCK_MS, 0, false);
-	animate_wplog(server, &server->pc_slide, 1.0f, ZT_ANIM_PC_SLIDE_MS, 0, 5.0f);
-	draw_pc(server);
-	pc_status_refresh(server);	/* (a wait set meanwhile shows) */
-	wlr_log(WLR_INFO, "passcode: pad up");
-}
-
-void pc_pad_close(struct zt_server *server) {
-	if (!server->pc_pad) return;
+void pc_pad_reset(struct zt_server *server) {
 	server->pc_pad = false;
 	explicit_bzero(server->pc_typed, sizeof(server->pc_typed));
 	pc_drop(server, true);
 	server->pc_checking = false;
-	animate(server, &server->lock_y, 0.0f, ZT_ANIM_PC_LOCK_MS, 0, false);
-	damage(server);
+	server->pc_pressed = -1;
+	if (server->pc_tick_timer) wl_event_source_timer_update(server->pc_tick_timer, 0);
+	if (server->pc_idle_timer) wl_event_source_timer_update(server->pc_idle_timer, 0);
+}
+
+void pc_pad_open(struct zt_server *server) {
+	lock_enter_keypad(server);
+	pc_note_wait(server);
+}
+
+void pc_pad_close(struct zt_server *server) {
+	if (!server->pc_pad && server->lock_state != LOCK_KEYPAD) return;
+	lock_snap_down(server);
 }
 
 /* the answer to a check: in, a shake, a wait, or (anything odd) the swipe */
@@ -164,7 +154,7 @@ static void pc_verdict(struct zt_server *server, const char *reply) {
 		wlr_log(WLR_INFO, "passcode ok");
 		server->pc_failures = 0;
 		server->pc_locked_until = 0;
-		lock_open(server);
+		lock_enter_unlocking(server);
 		return;
 	}
 	if (reply) pc_get(reply, "code", code, sizeof(code));
@@ -183,11 +173,12 @@ static void pc_verdict(struct zt_server *server, const char *reply) {
 		} else {
 			snprintf(server->pc_note, sizeof(server->pc_note), "wrong PIN");
 		}
+		lock_pc_idle_arm(server);
 		draw_pc(server);
 		return;
 	}
 	wlr_log(WLR_ERROR, "passcode fallback: %s, falling back to swipe", reply ? (code[0] ? code : "bad reply") : "no reply");
-	lock_open(server);
+	lock_enter_unlocking(server);
 }
 
 static int pc_cb_verify(int fd, uint32_t mask, void *data) {
@@ -277,15 +268,13 @@ void draw_pc(struct zt_server *server) {
 	bool waiting = pc_wait_left(server) > 0, off = waiting || server->pc_checking;
 	cairo_t *cr;
 	struct zt_buffer *buffer = zt_buffer_create(server, W, H, &cr);
-	/* Transparent upper half so the lockscreen wallpaper shows above the pad */
+	/* Opaque charcoal backdrop across the whole screen: the keypad sits
+	 * underneath the lock strip and is revealed as the strip slides up,
+	 * never exposing Start or an app behind it. */
 	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-	cairo_set_source_rgba(cr, 0, 0, 0, 0);
+	cairo_set_source_rgb(cr, ZT_RGB_PC_PANEL);
 	cairo_paint(cr);
 	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-	/* Solid dark charcoal panel below wallpaper (exact WP 8.1 look) */
-	cairo_set_source_rgb(cr, ZT_RGB_PC_PANEL);
-	cairo_rectangle(cr, 0, g.top, W, H - g.top);
-	cairo_fill(cr);
 	static const char *labels[PC_KEYS] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "" };
 	for (int i = 0; i < PC_KEYS; i++) {
 		double x = (i % 3) * (g.kw + g.gap), y = g.keys_y + (i / 3) * (g.kh + g.gap);
@@ -325,6 +314,7 @@ void draw_pc(struct zt_server *server) {
 	if (server->pc_pressed == PC_EMERGENCY) cairo_fill(cr); else cairo_stroke(cr);
 	if (server->pc_pressed == PC_EMERGENCY) cairo_set_source_rgb(cr, 0, 0, 0);
 	draw_text(cr, "emergency call", FONT_REGULAR, ZT_FONT_PC_EMERGENCY, ex, ey, ew, eh, true);
+	if (g_dump_name && !strcmp(g_dump_name, "raw-pc")) g_dump_name = "pc-bg";
 	zt_buffer_show(server, &server->pc_layer, buffer, cr, W, H);
 	/* Centered header/dots layer (shakes on wrong PIN, stays filled while checking!) */
 	struct zt_buffer *bb = zt_buffer_create(server, W, 52, &cr);
@@ -346,20 +336,20 @@ void draw_pc(struct zt_server *server) {
 		cairo_set_source_rgb(cr, 1, 1, 1);
 		draw_text(cr, "enter your password", FONT_REGULAR, ZT_FONT_PC_PROMPT, 0, 0, W, 52, true);
 	}
+	if (g_dump_name && !strcmp(g_dump_name, "pc-bg")) g_dump_name = "pc-box";
 	zt_buffer_show(server, &server->pc_box_layer, bb, cr, W, 52);
+	if (g_dump_name && !strcmp(g_dump_name, "pc-box")) g_dump_name = "raw-pc";
 	damage(server);
 }
 
-/* the pad drawn over the lock (render): the boxes shaken by pc_shake */
+/* the pad drawn underneath the lock strip (revealed by lock_y moving up) */
 void pc_render(struct zt_server *server) {
-	if (!server->pc_pad || !server->locked || !server->pc_layer.tex) return;
-	float s_slide = server->pc_slide < 0.0f ? 0.0f : (server->pc_slide > 1.0f ? 1.0f : server->pc_slide);
-	float pad_off = (1.0f - s_slide) * (float)(server->height - pc_geo(server).top);
-	layer_draw(server, &server->pc_layer, 0, pad_off, 1.0f);
+	if (!lock_keypad_under(server) || !server->pc_layer.tex) return;
+	layer_draw(server, &server->pc_layer, 0, 0, 1.0f);
 	if (server->pc_box_layer.tex) {
 		float s = server->pc_shake;
 		float dx = s > 0 ? 14.0f * s * sinf(s * 6.0f * (float)M_PI) : 0;
-		layer_draw(server, &server->pc_box_layer, dx, (float)pc_geo(server).box_y + pad_off, 1.0f);
+		layer_draw(server, &server->pc_box_layer, dx, (float)pc_geo(server).box_y, 1.0f);
 	}
 }
 
@@ -387,8 +377,8 @@ void pc_touch_up(struct zt_server *server, struct touch_point *p, bool cancelled
 	int k = p->index >= 100 ? p->index - 100 : -1;
 	bool was = server->pc_pressed >= 0;
 	server->pc_pressed = -1;
-	if (!cancelled && p->moved && p->py - p->py0 > server->height / 6.0) {
-		pc_pad_close(server);
+	if (!cancelled && p->moved && p->py - p->py0 > server->height / ZT_LOCK_KEYPAD_CLOSE_FRAC) {
+		lock_snap_down(server);
 		return;
 	}
 	if (cancelled || k < 0 || p->moved) {
@@ -401,6 +391,7 @@ void pc_touch_up(struct zt_server *server, struct touch_point *p, bool cancelled
 		return;
 	}
 	if (pc_wait_left(server) > 0 || server->pc_checking) return;
+	lock_pc_idle_arm(server);
 	size_t len = strlen(server->pc_typed);
 	if (k == 11) {
 		if (len) server->pc_typed[len - 1] = 0;

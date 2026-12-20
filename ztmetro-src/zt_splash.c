@@ -491,7 +491,7 @@ static void boot_anim_start(struct zt_server *server) {
 
 	/* 2. Pause to let the full nav bar settle, then gracefully drop the lockscreen from top */
 	if (server->lock_enabled) {
-		animate(server, &server->lock_y, 0.0f, ZT_ANIM_BOOT_UNLOCK_MS, 2200, false);
+		lock_boot_drop(server);
 	}
 	damage(server);
 }

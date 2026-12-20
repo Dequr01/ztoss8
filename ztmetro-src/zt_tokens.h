@@ -121,6 +121,14 @@
 #define ZT_TIMER_VOL_HIDE_MS		4000
 #define ZT_TIMER_WD_SETTLE_MS		5100
 #define ZT_TIMER_IDLE_DIM_MS		15000
+#define ZT_TIMER_PC_IDLE_MS		30000
+
+/* ---- Lockscreen Strip Geometry & Gesture Thresholds ---------------------- */
+#define ZT_LOCK_THRESHOLD_FRAC		5.0f	/* release past -H/5 snaps up */
+#define ZT_LOCK_FLICK_VY		0.45f	/* upward flick speed, pt/ms */
+#define ZT_LOCK_FLICK_MIN_PX		20.0f	/* minimum travel before flick counts */
+#define ZT_LOCK_TAP_NUDGE_PX		26.0f	/* tap bounce hint height */
+#define ZT_LOCK_KEYPAD_CLOSE_FRAC	6.0f	/* downward swipe > H/6 closes keypad */
 
 /* ---- Spacing & Margins (points) ------------------------------------------ */
 #define ZT_MARGIN_STATUS		14

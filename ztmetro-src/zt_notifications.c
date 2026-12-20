@@ -693,8 +693,8 @@ void screen_set(struct zt_server *server, bool on) {
 	}
 	wlr_log(WLR_INFO, "screen %s", on ? "on" : "off");
 	if (!on) {
-		/* locked as it goes dark (lock() itself runs as it comes back on,
-		 * and waking is silent) */
+		/* locked as it goes dark (lock_screen_off preserves KEYPAD with a partial PIN) */
+		lock_screen_off(server);
 		ui_sound(server, UIS_LOCK);
 		perf_tell("screen off\n");
 		pin_file_pages();	/* (what Start and its libraries use, kept through the idle) */
@@ -715,7 +715,7 @@ void screen_set(struct zt_server *server, bool on) {
 		wl_event_source_timer_update(server->net_timer, ZT_TIMER_NET_TICK_MS);
 		draw_status(server);	/* the clock moved on while it slept */
 		shade_set_open(server, false);
-		lock(server);
+		lock_screen_on(server);
 		damage(server);
 	}
 }

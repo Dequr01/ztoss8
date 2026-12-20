@@ -6,6 +6,7 @@ void pc_status_refresh(struct zt_server *server);
 int pc_status_late(void *data);
 void pc_pad_open(struct zt_server *server);
 void pc_pad_close(struct zt_server *server);
+void pc_pad_reset(struct zt_server *server);
 int pc_verify_late(void *data);
 int pc_tick(void *data);
 void draw_pc(struct zt_server *server);

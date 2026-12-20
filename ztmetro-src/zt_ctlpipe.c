@@ -467,9 +467,11 @@ static void ctl_command(struct zt_server *server, char *line) {
 	} else if (sscanf(line, "volume %d", &id) == 1) {
 		volume_step(server, id);
 	} else if (strcmp(line, "back") == 0) {
-		/* what the nav bar's back does to an app in front (for testing
+		/* what the nav bar's back does to an app in front or keypad (for testing
 		 * transitions without a finger on the glass) */
-		if (server->shown) {
+		if (server->locked && server->lock_state == LOCK_KEYPAD && !retro_on(server)) {
+			lock_snap_down(server);
+		} else if (server->shown) {
 			vkbd_send(server, KEY_ESC, false);
 		}
 	} else if (strcmp(line, "restart") == 0) {
@@ -615,6 +617,9 @@ static void ctl_command(struct zt_server *server, char *line) {
 			server->rotation_enabled, server->rotation_lock, server->rot_phase,
 			view_w(server), view_h(server), area_x(server), area_y(server),
 			area_w(server), area_h(server));
+		wlr_log(WLR_INFO, "state: lock_state=%s lock_y=%.1f pc_pad=%d locked=%d pc_typed_len=%zu pc_failures=%d",
+			lock_state_name(server->lock_state), server->lock_y, server->pc_pad,
+			server->locked, strlen(server->pc_typed), server->pc_failures);
 	}
 }
 

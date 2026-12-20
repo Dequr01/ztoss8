@@ -790,7 +790,7 @@ struct zt_server {
 	int pc_pressed;			/* the key lit, -1 none */
 	int pc_fd, pc_status_fd;	/* a verify / a status in flight, -1 none */
 	struct wl_event_source *pc_watch, *pc_status_watch;
-	struct wl_event_source *pc_verify_timer, *pc_status_timer, *pc_tick_timer;
+	struct wl_event_source *pc_verify_timer, *pc_status_timer, *pc_tick_timer, *pc_idle_timer;
 	long pc_locked_until, pc_skew;	/* the daemon's wait and clock skew */
 	int pc_failures;
 	char pc_note[96];		/* "wrong PIN", "try again in 0:30" */
@@ -835,7 +835,16 @@ struct zt_server {
 	uint32_t wifi_read_ms;
 	bool wifi_suspend;
 	bool wifi_suspended_by_sleep;
+	enum zt_lock_state {
+		LOCK_LOCKED_IDLE = 0,
+		LOCK_DRAGGING,
+		LOCK_SNAP_UP,
+		LOCK_KEYPAD,
+		LOCK_SNAP_DOWN,
+		LOCK_UNLOCKING
+	} lock_state;
 	float lock_y;			/* 0 covering the screen, -height pushed off the top */
+	float lock_drag_start_y;	/* strip offset where the active drag began */
 	float lock_lift;		/* the Metro lock's clock block: 0 low, 1 raised with the notification row shown */
 	bool keypop;			/* the pressed key shown enlarged above the finger */
 	float keypop_x, keypop_y;
