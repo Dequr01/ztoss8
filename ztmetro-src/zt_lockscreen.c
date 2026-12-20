@@ -206,10 +206,12 @@ void draw_media_card(struct zt_server *server, cairo_t *cr, double x, double y,
 	double r = 16.0;
 	for (int k = 0; k < 3; k++) {
 		double cx = bx + bw * k + bw / 2.0;
+		cairo_new_path(cr);
 		if (k == 1) {
 			set_rgb(cr, server->accent);
 			cairo_arc(cr, cx, cy, r, 0, 2 * M_PI);
 			cairo_fill(cr);
+			cairo_new_path(cr);
 		}
 		cairo_set_source_rgb(cr, ink, ink, ink);
 		cairo_set_line_width(cr, 1.8);

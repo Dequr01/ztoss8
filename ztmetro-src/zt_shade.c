@@ -527,6 +527,7 @@ void draw_shade(struct zt_server *server) {
 	double sw = server->width - ZT_MARGIN_SHADE - sx;
 	double br = server->shade_brightness < 0 ? 0 : server->shade_brightness > 100 ? 100 : server->shade_brightness;
 	set_rgb(cr, shell_fg_color(server));
+	cairo_new_path(cr);
 	cairo_set_line_width(cr, 1.5);
 	cairo_arc(cr, ZT_MARGIN_SHADE + 8, by + 22, 4.5, 0, 2 * M_PI);
 	cairo_stroke(cr);

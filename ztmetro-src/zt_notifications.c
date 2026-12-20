@@ -168,10 +168,12 @@ void draw_volume(struct zt_server *server) {
 		}
 		for (int k = 0; k < 2; k++) {
 			double cx = bx + bw * k + bw / 2.0;
+			cairo_new_path(cr);
 			if (k == 0) {
 				set_rgb(cr, server->accent);
 				cairo_arc(cr, cx, cym, 14.0, 0, 2 * M_PI);
 				cairo_fill(cr);
+				cairo_new_path(cr);
 			}
 			cairo_set_source_rgb(cr, ink, ink, ink);
 			cairo_set_line_width(cr, 1.6);

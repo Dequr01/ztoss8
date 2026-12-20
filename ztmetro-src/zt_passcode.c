@@ -425,6 +425,7 @@ void draw_pc(struct zt_server *server) {
 		if (light) cairo_set_source_rgb(cr, ZT_RGB_PC_INK_LIGHT);
 		else cairo_set_source_rgb(cr, 1, 1, 1);
 		for (int i = 0; i < typed; i++) {
+			cairo_new_path(cr);
 			cairo_arc(cr, sx + i * spacing, 46, 5.2, 0, 2 * M_PI);
 			cairo_fill(cr);
 		}
