@@ -31,6 +31,8 @@
  */
 #define _GNU_SOURCE
 #include "core/zrnboard.h"
+#include "core/zrn_shared_tokens.h"
+#include "zt_tokens.h"
 #include "passcoded/passcode-proto.h"
 #ifdef HAVE_ZTOS_IAL
 #include <ztos-ial.h>
@@ -129,18 +131,12 @@
 #define NAV_BAR_H	40
 extern int nav_h;
 #define NAV_H		nav_h
-#define DEFAULT_KEY_HEIGHT 56
 #define KEY_GAP		3	/* between keys: the gap is the border */
-#define TERM_ROW_H	38	/* the Esc / Tab / Ctrl / arrows row for terminals */
 /* The action centre comes down over everything but the nav bar. */
 #define SHADE_HANDLE	16	/* the bar along the bottom */
 #define SHADE_MAX_H	(shade_travel(server))	/* (how far it is pulled: shade_travel) */
-#define SHADE_MS	220	/* Lumia-snappy settling after the finger lets go */
 #define SCREEN_TIMEOUT_S 60	/* idle time before the screen sleeps, by default */
 #define TOP_PAD		14	/* Start: above the first row */
-#define MAX_UNITS	8	/* Start: the most small tiles a row can hold */
-#define EDGE		18	/* how close to the glass edge a system gesture starts */
-#define SWIPE		56	/* how far a system gesture has to travel */
 #define SLOP		8	/* movement that turns a tap into a drag */
 #define LONG_PRESS_MS	450
 /* A tile or row leans in only once the finger has stayed put this long: shown
@@ -148,13 +144,9 @@ extern int nav_h;
 #define PRESS_DELAY_MS	80
 #define PEEK_H		(STATUS_H + 22)	/* the status bar held: its second line too */
 #define PEEK_HOLD_MS	320	/* how long a finger rests on it first */
-#define PEEK_STAY_MS	3000	/* and how long it stays after the finger lifts */
 #define MAX_TILES	64
 #define BOARD_MARGIN	16
-#define MAX_ITEMS	640	/* the app list: every application, and the letters between */
-#define MAX_GLYPHS	640
 #define MAX_STARTED	48
-#define GLYPH_PX	192	/* a glyph made by ztapps, pixels each way */
 /* The app list, as measured on the Lumia (0:175 of the capture, 506 px of
  * screen to our 360 points): the column starts 80 points in, each square is
  * 45, one row to the next 55, the first square's top 17 below the status bar;
@@ -162,23 +154,13 @@ extern int nav_h;
 #define LIST_ICON	45
 #define LIST_ROW_H	55
 #define LIST_LEFT	80
-#define LIST_TOP	17
 #define ROUND		31	/* the round buttons: search on the list, the arrow on Start */
 #define SEARCH_X	51	/* the search button's middle, from the left */
 #define SEARCH_BOX_H	40	/* the box typed into while searching the list */
-#define SEARCH_BOX_Y	(STATUS_H + 12)
-#define LIST_SPAN	110.0f	/* a row turns in and out as a tile this wide would */
 /* Scrolling with weight. Let go, a list coasts and loses its speed by e every
  * SCROLL_TAU_MS; past either end it follows the finger at a third of the
  * finger's speed and is drawn back by a spring that does not bounce. */
 #define SCROLL_TAU_MS	380.0f
-#define SCROLL_RESIST	0.35
-#define SCROLL_MAX_V	7.0f	/* points per ms */
-#define SCROLL_EDGE_V	1.4f	/* the most it may carry past an end */
-#define SPRING_W	0.016f	/* per ms: back in place in about a quarter of a second */
-#define PAGE_MS		300	/* Start and the app list changing places */
-#define PAGE_FLICK_V	0.35f	/* points per ms across: a flick, whatever the distance */
-#define EDIT_MS		180
 #define BADGE		32	/* the round buttons on a tile being edited */
 #define MENU_H		62
 #define MAX_TOUCH	10
@@ -189,32 +171,23 @@ extern int nav_h;
 #define TOAST_H		58	/* a notification's banner, where the volume's goes */
 #define TOAST_MS	4500
 #define MAX_NOTES	12
-#define STATUS_IN_MS	150	/* a status icon growing from its middle */
-#define STATUS_OUT_MS	70	/* and going: a frame or two, as on the phone */
 #define VOLUME_MAX	30
 #define CARD_SCALE	0.6f	/* a card against the app at full size */
 #define CARD_GAP	18
-#define SWITCH_MS	260
 #define MAX_KEYS	48
 #define MAX_ANIMS	96
 
 /* Motion, in milliseconds and degrees. Starting values, to be tuned by eye. */
-#define FOV_DEG		34	/* vertical field of view of the one projection */
 /* the press, as everywhere (ZMC_TILT_* in core/zrnmetrocore.h) */
-#define TILT_DEG	14	/* how far a pressed tile leans toward the finger */
+#define TILT_DEG	ZRN_TILT_DEG	/* how far a pressed tile leans toward the finger */
 const char *torch_sysfs_path(void);
-int torch_sysfs_level(void);
 #define TORCH_PATH	torch_sysfs_path()
-#define TORCH_LEVEL	torch_sysfs_level()
-#define TILT_IN_MS	70
-#define TILT_OUT_MS	200	/* back up on Log(10) (Windows Phone's TiltUp) */
-#define MAGNET_RANGE	188.0	/* points: WP's 250 px threshold on its 480-px-wide screen */
-#define MAGNET_SINK	0.12	/* how far a tile pressed at its middle shrinks (WP: 88 px deep) */
+#define TILT_IN_MS	ZRN_SHELL_TILT_IN_MS
+#define TILT_OUT_MS	ZRN_TILT_OUT_MS	/* back up on Log(10) (Windows Phone's TiltUp) */
 /* Turns round the screen's left edge; positive takes the right-hand side
  * away from the viewer. As on a Lumia (screen capture, 60 fps): whatever
  * arrives comes from behind and swings forward into place; what leaves swings
  * toward the viewer going forward (launching) and away going back (closing). */
-#define TURN_OUT_DEG	80	/* Start's tiles leaving, and an app closing */
 #define TURN_IN_DEG	80	/* an app arriving, from behind */
 /* Start's tiles turn on their own left edges, with depth (see render_frame) */
 /* Leaving (the Lumia's Office launch at 0:06.3, the same tiles tracked): a
@@ -223,31 +196,12 @@ int torch_sysfs_level(void);
  * left, some 24 px of the Lumia's 508 on the left of the screen and 50 on the
  * right; and is gone. Rows from the bottom up 50 ms apart, the left of two
  * neighbours 50 ms after the right, the tapped tile alone at the end. */
-#define TILE_OUT_DEG	88.0f	/* edge-on as it ends: it is seen to swing out, not to fade (was 45) */
-#define TILE_OUT_DEPTH	0.09f	/* this share of the eye's distance closer */
-/* A leaving tile's life: 85 ms swung it out about twice as fast as a returning
- * one turns flat (88 deg ease-in, peak 2.1 deg/ms, against ~1.1 coming back),
- * and with the pivot on the view's left edge the right column flew off; the
- * owner felt launches faster than closes (2026-11-21). 180 ms brings the peak
- * to ~1.0 deg/ms. The return is now this launch backwards, one life for
- * both: `tilems out N` (or `in`). */
 extern float g_tile_out_ms;
 #define TILE_OUT_LIFE_MS	g_tile_out_ms
-#define TILE_OUT_SWEEP_L	0.047f	/* swept left, shares of the screen's width: */
-#define TILE_OUT_SWEEP_R	0.098f	/* at its left edge, and at its right */
 #define TILE_TAPPED_WAIT_MS	80.0f	/* the tapped tile on its own before it goes */
 #define TILE_TAPPED_LIFE_MS	(g_tile_out_ms * (55.0f / 85.0f))	/* and its own, quicker, exit (scaled with the others) */
-#define TILE_IN_DEG	69.8f	/* arriving: turned this far away at first */
-#define TILE_IN_DEPTH	0.182f	/* and this share of the eye's distance behind the screen */
 #define TILE_ROW_MS	50.0f	/* each row after the one below */
-#define TILE_LAST_LATE_MS 70.0f	/* the top left tile, the last one: this much after its turn */
 #define TILE_LEFT_MS	51.0f	/* the left of two neighbours after the right */
-#define TILE_SMALL_EARLY_MS	33.0f	/* a small tile sets off this much sooner */
-/* imperfection, per tile and per return: when it sets off, its speed, and
- * how far it swings past its place */
-#define TILE_JITTER_MS	6.0f
-#define TILE_JITTER_SPEED	0.05f
-#define TILE_JITTER_TRAVEL	0.15f
 /* Off a 30 fps recording of the phone: Start is gone eight or nine frames
  * after it starts to leave, each tile taking three or four of them, and the
  * screen is black for a few frames before what comes next. */
@@ -259,16 +213,11 @@ extern float g_tile_out_ms;
  * whole launch ~1.4x: the gap 110 -> 170, the app's swing 350 -> 520; `tilems gap N`, `tilems app N` */
 extern float g_turn_gap_ms, g_app_in_ms;
 #define TURN_GAP_MS	((uint32_t)g_turn_gap_ms)	/* black between Start leaving and an app arriving */
-#define BACK_GAP_MS	TURN_GAP_MS	/* black between an app leaving and Start returning: the launch's gap (was 150) */
-#define APP_IN_MS	((uint32_t)g_app_in_ms)	/* an app swinging in from behind */
-#define APP_OUT_MS	250	/* and out, backward: away from the viewer */
-#define OSK_MS		200
-#define LAUNCH_WAIT_MS	30000	/* allow cold starts and D-Bus activation to map a window */
 
-#define FONT_LIGHT	"Segoe UI Light, Selawik Light, Open Sans Light, sans-serif"
-#define FONT_SEMILIGHT	"Segoe UI Semilight, Selawik Semilight, Open Sans, sans-serif"
-#define FONT_REGULAR	"Segoe UI, Selawik, Open Sans, Noto Sans, sans-serif"
-#define FONT_SEMIBOLD	"Segoe UI Semibold, Selawik Semibold, Open Sans Semibold, sans-serif"
+#define FONT_LIGHT	ZRN_SHELL_FONT_LIGHT
+#define FONT_SEMILIGHT	ZRN_SHELL_FONT_SEMILIGHT
+#define FONT_REGULAR	ZRN_SHELL_FONT_REGULAR
+#define FONT_SEMIBOLD	ZRN_SHELL_FONT_SEMIBOLD
 
 enum tile_size { TILE_SMALL, TILE_MEDIUM, TILE_WIDE };
 
@@ -386,24 +335,6 @@ struct zt_toplevel {
 	struct wl_listener map, unmap, commit, destroy;
 };
 
-struct zt_popup {
-	struct wlr_xdg_popup *xdg_popup;
-	struct wl_listener commit, destroy;
-};
-
-struct zt_decoration {
-	struct wl_list link;
-	struct wlr_xdg_toplevel_decoration_v1 *deco;
-	struct wl_listener request_mode, destroy;
-};
-
-/* Every wl_surface: told which output it is on, and watched for commits. */
-struct zt_surface {
-	struct zt_server *server;
-	struct wlr_surface *surface;
-	struct wl_listener commit, destroy;
-};
-
 struct zt_anim {
 	bool active;
 	float *value;
@@ -423,22 +354,8 @@ struct zt_text_input {
 	struct wl_listener enable, disable, destroy, commit;
 };
 
-struct zt_keyboard {
-	struct wl_list link;
-	struct zt_server *server;
-	struct wlr_keyboard *wlr_keyboard;
-	struct wl_listener modifiers, key, destroy;
-};
-
-struct zt_touch_device {
-	struct zt_server *server;
-	struct wlr_touch *touch;
-	struct wl_listener down, up, motion, cancel, destroy;
-};
-
 /* A mouse (or an emulator's pointer) taken as a finger: the left button
  * touches, moving drags, letting go lifts. Where it is, in points. */
-#define POINTER_TOUCH_ID	900
 struct zt_pointer_device {
 	struct zt_server *server;
 	struct wlr_pointer *pointer;
@@ -447,7 +364,6 @@ struct zt_pointer_device {
 
 enum shell_style { STYLE_METRO, STYLE_DOTMATRIX };
 enum shell_theme { THEME_DARK, THEME_LIGHT };	/* Metro's light/dark (SDK Z_THEME_*); DotMatrix ignores it */
-extern const int *g_style;
 extern const int *g_palette;
 bool dots(void);
 
@@ -1365,7 +1281,6 @@ void list_relayout(struct zt_server *server);
 void osk_show(struct zt_server *server, bool visible);
 #include "zt_hyperscan.h"
 
-void auth_init(struct zt_server *server);
 void auth_input(struct zt_server *server, uint32_t keycode, const char *text);
 void auth_submit(struct zt_server *server);
 void auth_finish(struct zt_server *server);
@@ -1386,9 +1301,7 @@ int tile_of(struct zt_server *server, const char *command);
 
 enum { ROT_IDLE, ROT_SNAP, ROT_FREEZE, ROT_TURN };
 enum { LF_TILE, LF_ITEM, LF_CARD, LF_ICON, LF_NONE };
-#define LAUNCH_SRC_PT		96.0f	/* with nothing tapped: the flip starts this big in the middle */
 #define ROT_FREEZE_MS	400
-#define ROT_INSTANT_MS	700
 
 
 /* cross-module prototypes needed by zt_applist */
@@ -1422,6 +1335,9 @@ bool call_backdrop_on(struct zt_server *server);
 struct zt_toplevel *call_front(struct zt_server *server);
 uint32_t menu_ms(struct zt_server *server, uint32_t ms);
 #include "zt_status.h"
+#include "zt_shade.h"
+#include "zt_lockscreen.h"
+#include "zt_navbar.h"
 
 
 /* cross-module prototypes needed by zt_switcher */
@@ -1477,6 +1393,7 @@ float smooth01(float x);
 #include "zt_frost.h"
 
 #include "zt_turn.h"
+#include "zt_coverflow.h"
 
 #include "zt_render_frame.h"
 

@@ -1,6 +1,6 @@
 # ztmetro UI Component Map, Design Tokens & State Flow
 
-Inventory of `ztmetro-src/` shell UI (compositor + shell chrome). Companion apps (`settings/`, `phone/`, `contacts/`, `messages/`, `zroovmusic/`, `browser/`, `camera/`, `store/`, `whatsapp/ui/`, `files/`, `power/`, `sound/`, `devices/`, `osial/`, `devtest/`) include `core/zrnmetrocore.h` directly; **the shell itself does not `#include "core/zrnmetrocore.h"`** — it only shares `core/zrnboard.h` (Swivel letter-board constants) and `retro/dotmatrix.h` (DotMatrix renderer).
+Inventory of `ztmetro-src/` shell UI (compositor + shell chrome). Companion apps (`settings/`, `phone/`, `contacts/`, `messages/`, `zroovmusic/`, `browser/`, `camera/`, `store/`, `whatsapp/ui/`, `files/`, `power/`, `sound/`, `devices/`, `osial/`, `devtest/`) include `core/zrnmetrocore.h` directly; **the shell shares `FONT_*`/`TILT_*` via `core/zrn_shared_tokens.h`**, uses `zt_tokens.h` for shell UI tokens, and uses `core/zrnboard.h` (Swivel letter-board constants) and `retro/dotmatrix.h` (DotMatrix renderer).
 
 ## Summary Counts
 
@@ -8,11 +8,12 @@ Inventory of `ztmetro-src/` shell UI (compositor + shell chrome). Companion apps
 |---|---:|---|
 | Top-level screens / surfaces mapped | 15 | 13 core surfaces + Landscape Cover-Flow/Rail & DotMatrix/In-call variants |
 | Total component nodes in tree | 58 | Screens + sub-components |
-| `core/zrnmetrocore` shared widgets used by shell | 0 | Shell uses `core/zrnboard.h` constants only (1 module: `zt_applist.c`) |
-| `retro/dotmatrix.h` components used by shell | 4 | Home dot field, lockscreen, status/nav strips, splash mark (`zt_retrofit.c`, `zt_status.c`) |
+| `core/zrnmetrocore` shared widgets used by shell | 0 | Shell shares `FONT_*`/`TILT_*` via `core/zrn_shared_tokens.h` and `core/zrnboard.h` constants (`zt_applist.c`) |
+| `retro/dotmatrix.h` components used by shell | 4 | Home dot field, lockscreen, status/nav strips, splash mark (`zt_retrofit.c`, `zt_status.c`, `zt_lockscreen.c`) |
 | Hand-drawn shell components | 54 | Cairo + GLES2 textured quads |
 | Repeated UI patterns identified | 9 | 8 should be shared in `core/zrnmetrocore` or a shared shell helper |
-| Hardcoded token bypasses (total sites) | 183 | 77 font-size literals + 46 literal `animate*` ms + 14 `timer_update` non-zero ms (31 total sites, 14 distinct wait intervals) + 46 decimal RGBA calls (note: spacing/coord literals also widespread, key sites listed) |
+| `zt_tokens.h` shell UI tokens | 162 | `271` usages across `ztmetro-src/*.c`, `0` unused (`31` near-matches vs `ZMC_*` tracked in `docs/TOKEN-DRIFT.md`) |
+| Remaining literal UI sites in scanned calls | 4 | Computed expressions only (`zt_tiles.c:135` `s * 0.9` proportional scale; `zt_cairo.c:263` hex unpack; `zt_splash.c:423` & `zt_status.c:593` `1.0 - ink` inversions); `0` anim/timer literals remain |
 
 ---
 
@@ -68,35 +69,35 @@ Legend:
 
 ### 3. Lockscreen (Metro + DotMatrix)
 ```text
-<LockScreen>  (zt_status.c:draw_lock L1308-1356)  [hand-drawn / retro/dotmatrix.h]
+<LockScreen>  (zt_lockscreen.c:draw_lock L356-404)  [hand-drawn / retro/dotmatrix.h]
   props: locked, lock_y, lock_lift, lock_wall, accent, lock_status_ink, media
-  ├── <LockWallpaper>  (zt_status.c:draw_lock L1318-1342; zt_wallpaper.c:lock_wall_ink L56-92)  [hand-drawn]
-  ├── <LockStatusRow>  (zt_status.c:draw_lock_status L1292-1297)  [hand-drawn]
+  ├── <LockWallpaper>  (zt_lockscreen.c:draw_lock L366-390; zt_wallpaper.c:lock_wall_ink L56-92)  [hand-drawn]
+  ├── <LockStatusRow>  (zt_lockscreen.c:draw_lock_status L340-345)  [hand-drawn]
   │     props: lock_status_ink (overridden white/black from wallpaper luminance)
-  ├── <LockClockBlock>  (zt_status.c:draw_lock_clock L1182-1199)  [hand-drawn]
+  ├── <LockClockBlock>  (zt_lockscreen.c:draw_lock_clock L229-246)  [hand-drawn]
   │     props: wall clock HH:MM / weekday / month-day, lock_lift
-  ├── <LockNotificationBadges>  (zt_status.c:draw_lock_notes L1204-1241)  [hand-drawn]
+  ├── <LockNotificationBadges>  (zt_lockscreen.c:draw_lock_notes L251-288)  [hand-drawn]
   │     props: notes[0..n_notes-1], top 5 app icons/initials + counts
-  ├── <LockMediaCard>  (zt_status.c:draw_lock_media L1245-1259 -> draw_media_card L1129-1180)  [hand-drawn]
+  ├── <LockMediaCard>  (zt_lockscreen.c:draw_lock_media L292-307 -> draw_media_card L176-227)  [hand-drawn]
   │     props: media, media_title, media_artist, media_playing, glass=true
-  └── <DotMatrixLock>  (zt_status.c:retro_paint_lock L1094-1117)  [retro/dotmatrix.h]
+  └── <DotMatrixLock>  (zt_lockscreen.c:retro_paint_lock L141-164)  [retro/dotmatrix.h]
         props: dm_st, dm_palette, dm_amoled, note_apps()
 ```
 
 ### 4. Action Center / Shade (Portrait & Landscape Side Sheet)
 ```text
-<ActionCenter>  (zt_status.c:draw_shade L1945-2047; zt_turn.c:shade_sheet_draw L1252-1311)  [hand-drawn]
+<ActionCenter>  (zt_shade.c:draw_shade L422-526; zt_turn.c:shade_sheet_draw L1252-1311)  [hand-drawn]
   props: shade_open, shade_h, orient, quick[8], notes[], media, note_scroll
-  ├── <ShadeStatusHeader>  (zt_status.c:status_row(..., details=true) L363-662; shade_row_paint L1881-1890)  [hand-drawn]
-  ├── <QuickActionsGrid>  (zt_status.c:draw_shade_tiles L1844-1860; shade_tile_draw L1607-1673)  [hand-drawn]
+  ├── <ShadeStatusHeader>  (zt_status.c:status_row(..., details=true) L363-662; zt_shade.c:shade_row_paint L358-367)  [hand-drawn]
+  ├── <QuickActionsGrid>  (zt_shade.c:draw_shade_tiles L321-337; shade_tile_draw L83-149)  [hand-drawn]
   │     props: quick[0..7], shade_wifi/airplane/torch/bt/brightness, cell_data_on, haptics_enabled, rotation_lock
-  ├── <ShadeLinkRow>  (zt_status.c:draw_shade L1988-1995)  [hand-drawn]
+  ├── <ShadeLinkRow>  (zt_shade.c:draw_shade L464-470)  [hand-drawn]
   │     props: "CLEAR ALL" (close icon), "ALL SETTINGS" (gear icon)
-  ├── <ShadeMediaCard>  (zt_status.c:draw_shade L1996-1998 -> draw_media_card L1129-1180)  [hand-drawn]
+  ├── <ShadeMediaCard>  (zt_shade.c:draw_shade L472-474 -> zt_lockscreen.c:draw_media_card L176-227)  [hand-drawn]
   │     props: media, media_title, media_artist, media_playing, glass=false
-  ├── <NotificationList>  (zt_status.c:notes_build L1788-1818; note_draw L1678-1736)  [hand-drawn]
+  ├── <NotificationList>  (zt_shade.c:notes_build L265-295; note_draw L154-213)  [hand-drawn]
   │     props: notes[], note_slot[], note_swipe_idx, note_swipe_x, note_scroll
-  └── <ShadeGrabHandle>  (zt_status.c:draw_shade L2025-2046)  [hand-drawn]
+  └── <ShadeGrabHandle>  (zt_shade.c:draw_shade L504-525)  [hand-drawn]
         props: orient==0 bottom bar (shade_layer) / orient!=0 side bar (shade_vhandle)
 ```
 
@@ -107,14 +108,14 @@ Legend:
   └── <SwitcherCard i>  (zt_switcher.c:switcher_open L63-85; zt_render_frame.c)  [hand-drawn]
         props: card_title[i], toplevel surface, CARD_SCALE=0.6
 
-<LandscapeSplitSwitcher>  (zt_turn.c:cf_stage_draw L1321-1347, cf_draw L1395-1502, rail_draw L1507-1558, cf_divider_draw L1561-1567)  [hand-drawn]
+<LandscapeSplitSwitcher>  (zt_coverflow.c:cf_stage_draw L12-38, cf_draw L86-193, rail_draw L198-249, cf_divider_draw L252-258)  [hand-drawn]
   props: start_land(orient), split_t, cf_n, cf_x, cf_rail, rail_t, cf_w_user
-  ├── <CoverFlowStage>  (zt_turn.c:cf_stage_draw L1321-1347)  [hand-drawn]
-  ├── <CoverFlowCard i>  (zt_turn.c:cf_draw L1395-1502; zt_switcher.c:cf_band_bake L359-387)  [hand-drawn]
+  ├── <CoverFlowStage>  (zt_coverflow.c:cf_stage_draw L12-38)  [hand-drawn]
+  ├── <CoverFlowCard i>  (zt_coverflow.c:cf_draw L86-193; zt_switcher.c:cf_band_bake L359-387)  [hand-drawn]
   │     props: surface crop, floor reflection, edge highlight, sheen, app title band
-  ├── <IconRail>  (zt_turn.c:rail_draw L1507-1558; zt_switcher.c:cf_icon_bake L392-423)  [hand-drawn]
+  ├── <IconRail>  (zt_coverflow.c:rail_draw L198-249; zt_switcher.c:cf_icon_bake L392-423)  [hand-drawn]
   │     props: cf_icon[i] (64pt mipmapped accent square + glyph + Waydroid badge)
-  └── <SplitDivider>  (zt_switcher.c:cf_divider_bake L983-1009; zt_turn.c:cf_divider_draw L1561-1567)  [hand-drawn]
+  └── <SplitDivider>  (zt_switcher.c:cf_divider_bake L983-1010; zt_coverflow.c:cf_divider_draw L252-258)  [hand-drawn]
 ```
 
 ### 6. On-Screen Keyboard (OSK)
@@ -181,11 +182,11 @@ Legend:
 ### 12. Splash, Boot Logo, Loading / Compiling & Sensorhub Failure
 ```text
 <BootSplashAndLoading>  [hand-drawn / retro/dotmatrix.h]
-  ├── <StaticSplash>  (zt_status.c:draw_splash L2194-2221)  [hand-drawn / retro/dotmatrix.h]
-  │     props: splash_layer ("ztOS" 56pt light or dm_chrome_logo("ALPHA"))
+  ├── <StaticSplash>  (zt_status.c:draw_splash L1149-1176)  [hand-drawn / retro/dotmatrix.h]
+  │     props: splash_layer ("ztOS" `ZT_FONT_SPLASH_LOGO` light or dm_chrome_logo("ALPHA"))
   ├── <BootProcessTree>  (zt_splash.c:splash_tree_bake L112-213, splash_tree_draw L330-334)  [hand-drawn]
   │     props: g_tree (/run/ztos-splash), tree_y, shell_light
-  ├── <UnlockBootLogo>  (zt_status.c:boot_logo_prepare L2160-2192; zt_turn.c:boot_logo_draw L350-387)  [hand-drawn]
+  ├── <UnlockBootLogo>  (zt_status.c:boot_logo_prepare L1115-1147; zt_turn.c:boot_logo_draw L350-387)  [hand-drawn]
   │     props: boot_logo_tiles[0..1], boot_logo_stage, shell_fg_color
   ├── <AppLoadingOverlay>  (zt_cairo.c:prepare_loading L165-179, draw_loading L204-255)  [hand-drawn]
   │     props: loading_since, android_compiling=false, 5 sliding accent dots
@@ -197,10 +198,10 @@ Legend:
 
 ### 13. Navigation Bar
 ```text
-<NavBar>  (zt_status.c:draw_nav L2091-2154; zt_render_frame.c:nav_bar_draw L75-115)  [hand-drawn / retro/dotmatrix.h]
+<NavBar>  (zt_navbar.c:draw_nav L41-104; zt_render_frame.c:nav_bar_draw L75-115)  [hand-drawn / retro/dotmatrix.h]
   props: nav_h, nav_pressed, nav_center_icon, osk_visible, nav_icon_y[0..2], angle (landscape cell rotation)
   ├── <BarFrostBackground>  (zt_frost.c:bar_layer L620-675, bar_back L873-879)  [hand-drawn]
-  ├── <NavBackButton> / <NavStartLogo> / <NavSearchOrDismissOSK>  (zt_status.c:draw_nav L2108-2152)  [hand-drawn]
+  ├── <NavBackButton> / <NavStartLogo> / <NavSearchOrDismissOSK>  (zt_navbar.c:draw_nav L69-103)  [hand-drawn]
   └── <DotMatrixNav>  (zt_retrofit.c:retro_paint_nav L415-432)  [retro/dotmatrix.h]
 ```
 
@@ -222,7 +223,7 @@ Legend:
 ```text
 <LandscapeAndStyleVariants>  [hand-drawn / retro/dotmatrix.h]
   ├── <OrientationTurnSnapshot>  (zt_turn.c:rot_snapshot_draw L752-780; zt_viewframe.c:frame_set L216-236)  [hand-drawn]
-  ├── <LandscapeLaunchFlip>  (zt_turn.c:lf_draw L1749-1883)  [hand-drawn]
+  ├── <LandscapeLaunchFlip>  (zt_turn.c:lf_draw L1493-1627)  [hand-drawn]
   ├── <InCallFrostedBackdrop>  (zt_frost.c:call_backdrop_draw L762-857)  [hand-drawn]
   └── <DotMatrixHomeField>  (zt_retrofit.c:retro_draw L321-383)  [retro/dotmatrix.h]
 ```
@@ -233,58 +234,31 @@ Legend:
 
 | Pattern | Occurrences (`file:line`) | Existing `core/zrnmetrocore` Equivalent | Recommend Shared in `zrnmetrocore` / Core Helper? |
 |---|---|---|---|
-| **Media transport card (title + artist + Prev/Play-Pause/Next)** | `zt_status.c:1129-1180` (`draw_media_card`, shared by lock + shade) **duplicated in** `zt_notifications.c:114-148` (`draw_volume`) | None | **Yes** — move `draw_media_card` (or `zmc_media_card`) into a shared component; `draw_volume` duplicates the exact Prev/Play-Pause/Next Cairo paths. |
-| **App accent icon square + glyph/initial badge** | `zt_applist.c:58-68`, `zt_hyperscan.c:249-253`, `zt_status.c:1688-1702`, `zt_switcher.c:369-383` (`cf_band_bake`), `zt_switcher.c:395-407` (`cf_icon_bake`) | `zmc_icon` (`zrnmetrocore.h:290`) | **Yes** — extract `zmc_app_badge` / shared shell helper for accent square + glyph + optional Waydroid badge. |
-| **Icon + title + subtitle list row** | `zt_applist.c:44-73` (`draw_item`), `zt_hyperscan.c:247-270` (`hyper_row`), `zt_status.c:1678-1736` (`note_draw`) | `zmc_entry` / `zmc_icon_entry` (`zrnmetrocore.h:285,291`) | **Yes** — unify spacing/font scale with `zmc_icon_entry` / `ZMC_ROW_H`. |
-| **Search box + placeholder + caret** | `zt_applist.c:303-336` (`draw_search`), `zt_hyperscan.c:292-312` (`draw_hyper`) | `zmc_textbox` (`zrnmetrocore.h:309`) | **Yes** — extract `zmc_searchbox` (or reuse `zmc_textbox`) for white box + light-theme 2px border + placeholder + caret. |
-| **2px white-bordered Metro button** | `zt_notifications.c:403-440` (`draw_dialog`), `zt_passcode.c:320-327` (`emergency call`), `zt_splash.c:463-482` (`Reboot` / `Continue Anyway`), `zt_cairo.c:194-196` (`Stop`) | `zmc_button` (`zrnmetrocore.h:326`) | **Yes** — `zmc_button` already implements the Metro outline button contract. |
-| **Tile card (solid/tinted fill + centered glyph + bottom-left label)** | `zt_tiles.c:243-263` (`draw_tile`), `zt_status.c:1632-1673` (`shade_tile_draw`), `zt_applist.c:126-144` (`board_open`) | None (Swivel board constants in `zrnboard.h`) | **Partial** — `shade_tile_draw` and `draw_tile` share color/press/tilt logic; keep Swivel in `zrnboard.h`, unify quick-tile/Start-tile press helpers. |
+| **Media transport card (title + artist + Prev/Play-Pause/Next)** | `zt_lockscreen.c:176-227` (`draw_media_card`, shared by lock + shade) **duplicated in** `zt_notifications.c:114-148` (`draw_volume`) | None | **Yes** — move `draw_media_card` (or `zmc_media_card`) into a shared component; `draw_volume` duplicates the exact Prev/Play-Pause/Next Cairo paths. |
+| **App accent icon square + glyph/initial badge** | `zt_applist.c:58-68`, `zt_hyperscan.c:249-253`, `zt_shade.c:164-178`, `zt_switcher.c:369-383` (`cf_band_bake`), `zt_switcher.c:395-407` (`cf_icon_bake`) | `zmc_icon` (`zrnmetrocore.h:290`) | **Yes** — extract `zmc_app_badge` / shared shell helper for accent square + glyph + optional Waydroid badge. |
+| **Icon + title + subtitle list row** | `zt_applist.c:44-73` (`draw_item`), `zt_hyperscan.c:247-271` (`hyper_row`), `zt_shade.c:154-213` (`note_draw`) | `zmc_entry` / `zmc_icon_entry` (`zrnmetrocore.h:285,291`) | **Yes** — unify spacing/font scale with `zmc_icon_entry` / `ZMC_ROW_H`. |
+| **Search box + placeholder + caret** | `zt_applist.c:303-336` (`draw_search`), `zt_hyperscan.c:294-314` (`draw_hyper`) | `zmc_textbox` (`zrnmetrocore.h:309`) | **Yes** — extract `zmc_searchbox` (or reuse `zmc_textbox`) for white box + light-theme 2px border + placeholder + caret. |
+| **2px white-bordered Metro button** | `zt_notifications.c:406-443` (`draw_dialog`), `zt_passcode.c:320-327` (`emergency call`), `zt_splash.c:463-482` (`Reboot` / `Continue Anyway`), `zt_cairo.c:194-196` (`Stop`) | `zmc_button` (`zrnmetrocore.h:326`) | **Yes** — `zmc_button` already implements the Metro outline button contract. |
+| **Tile card (solid/tinted fill + centered glyph + bottom-left label)** | `zt_tiles.c:243-281` (`draw_tile`), `zt_shade.c:108-149` (`shade_tile_draw`), `zt_applist.c:126-144` (`board_open`) | None (Swivel board constants in `zrnboard.h`) | **Partial** — `shade_tile_draw` and `draw_tile` share color/press/tilt logic; keep Swivel in `zrnboard.h`, unify quick-tile/Start-tile press helpers. |
 | **Circular outline button / badge** | `zt_applist.c:274-298` (`draw_rounds`), `zt_rearrange.c:8-52` (`draw_badges`) | `zmc_round_button` (`zrnmetrocore.h:322`) | **Yes** — `zmc_round_button` already exists for circular glyph buttons. |
-| **Hairline / full-width divider** | `zt_notifications.c:157-159` (`draw_volume`), `zt_switcher.c:983-1009` (`cf_divider_bake`) | `zmc_divider` (`zrnmetrocore.h:289`) | **Low priority** — 1px `draw_volume` separator can use `zmc_divider`; `cf_divider_bake` is an interactive 3-dot GL grip. |
-| **Duplicated design constants (`FONT_*`, `TILT_*`, `PRESS_*`)** | `ztmetro_internal.h:204,209-210,268-271` vs `core/zrnmetrocore.h:32-36,47-51` | `core/zrnmetrocore.h` | **Yes** — shell defines its own `FONT_*` and `TILT_*` instead of including shared tokens (note `TILT_IN_MS=70` in shell vs `ZMC_TILT_IN_MS=90` in core, `FONT_REGULAR` adds `Noto Sans` in shell). |
+| **Hairline / full-width divider** | `zt_notifications.c:157-159` (`draw_volume`), `zt_switcher.c:983-1010` (`cf_divider_bake`) | `zmc_divider` (`zrnmetrocore.h:289`) | **Low priority** — 1px `draw_volume` separator can use `zmc_divider`; `cf_divider_bake` is an interactive 3-dot GL grip. |
+| **Unified `FONT_*` and `TILT_*` base constants** | `core/zrn_shared_tokens.h` shared by `ztmetro_internal.h` and `core/zrnmetrocore.h` | `core/zrn_shared_tokens.h` / `core/zrnmetrocore.h` | **Done (Phase 5)** — single source of truth; shell `TILT_IN_MS` (`70`) vs `ZMC_TILT_IN_MS` (`90`) and `FONT_REGULAR` fallback preserved verbatim. |
 
 ---
 
-## Phase A.4: Design Tokens & Hardcoded Token Bypasses
+## Phase A.4: Design Tokens & Phase 6 Consolidation Status
 
-### Shared Tokens (`core/zrnmetrocore.h:32-87`, NOT included by shell)
+### Core Shared Tokens (`core/zrnmetrocore.h:26-80` + `core/zrn_shared_tokens.h:9-24`)
 - **Typography**: `ZMC_TYPE_HERO` (`52.0`), `ZMC_TYPE_HEADER` (`46.0`), `ZMC_TYPE_HEADER_LS` (`30.0`), `ZMC_TYPE_SUBHEAD` (`22.0`), `ZMC_TYPE_TITLE` (`18.5`), `ZMC_TYPE_BODY` (`15.0`), `ZMC_TYPE_CAPTION` (`12.5`), `ZMC_TYPE_SECTION` (`11.5`)
 - **Spacing & Layout**: `ZMC_MARGIN` (`16`), `ZMC_SPACE_XS` (`4.0`), `ZMC_SPACE_SM` (`8.0`), `ZMC_SPACE_MD` (`12.0`), `ZMC_SPACE_LG` (`16.0`), `ZMC_SPACE_XL` (`24.0`), `ZMC_ROW_H` (`60.0`), `ZMC_ROW_COMPACT_H` (`52.0`), `ZMC_ICON_SIZE` (`24.0`), `ZMC_HEADER_H` (`104`), `ZMC_HEADER_H_LANDSCAPE` (`64`)
 - **Motion & Tilt**: `ZMC_ANIM_FAST_MS` (`100`), `ZMC_ANIM_NORMAL_MS` (`120`), `ZMC_ANIM_PAGE_OUT_MS` (`128`), `ZMC_ANIM_PAGE_IN_MS` (`180`), `ZMC_ANIM_STAGGER_MS` (`28`), `ZMC_TILT_DEG` (`14.0`), `ZMC_TILT_LIFT` (`40.0`), `ZMC_PRESS_SINK` (`0.045`), `ZMC_TILT_IN_MS` (`90`), `ZMC_TILT_OUT_MS` (`200`), `zmc_ease_out()`, `zmc_ease_in()`
 
-### Shell Tokens (`ztmetro_internal.h:127-271, 1389-1391` & `core/zrnboard.h:25-60`)
-- **Bars & Geometry**: `STATUS_H` (`28`), `NAV_BAR_H` (`40`), `PEEK_H` (`STATUS_H + 22`), `SHADE_HANDLE` (`16`), `TOP_PAD` (`14`), `BOARD_MARGIN` (`16`), `LIST_ICON` (`45`), `LIST_ROW_H` (`55`), `LIST_LEFT` (`80`), `LIST_TOP` (`17`), `ROUND` (`31`), `SEARCH_X` (`51`), `SEARCH_BOX_H` (`40`), `BADGE` (`32`), `MENU_H` (`62`), `VOLUME_H` (`58`), `MEDIA_H` (`74`), `OUTPUT_H` (`44`), `TOAST_H` (`58`), `CARD_SCALE` (`0.6f`), `CARD_GAP` (`18`), `DEFAULT_KEY_HEIGHT` (`56`), `KEY_GAP` (`3`), `TERM_ROW_H` (`38`)
-- **Motion & Timing**: `SHADE_MS` (`220`), `PAGE_MS` (`300`), `EDIT_MS` (`180`), `SWITCH_MS` (`260`), `TILT_IN_MS` (`70`), `TILT_OUT_MS` (`200`), `APP_OUT_MS` (`250`), `OSK_MS` (`200`), `ROT_FREEZE_MS` (`400`), `ROT_INSTANT_MS` (`700`), `TOAST_MS` (`4500`), `LONG_PRESS_MS` (`450`), `PRESS_DELAY_MS` (`80`), `PEEK_HOLD_MS` (`320`), `PEEK_STAY_MS` (`3000`), `SCROLL_TAU_MS` (`380.0f`), `TILE_*_MS` (`80/50/70/51/33/6`), `ZB_SWIVEL_*` (`300/200/12 ms`), `ZB_RB_*` (`350/250/30 ms`)
-- **Easing**: `animate()` (WP exponential / cubic), `animate_wplog()` (WP `Log(weight)`), `animate_spring()` (overshoot spring), `cubic_bezier()`, `smooth01()`, `zb_swivel_ease()`, `zb_rb_ease()`
-
-### Hardcoded Bypasses Flagged (`file:line`, value -> token bypassed)
-
-1. **Font sizes (`77` literal call sites out of `90` total `draw_text`/`wrap_text`/`text_width` sites; `0` use `ZMC_TYPE_*`)**:
-   - `zt_status.c:1193` (`92` — lock clock HH:MM, larger than `ZMC_TYPE_HERO`), `zt_status.c:2217` (`56.0` — splash `ztOS` vs `ZMC_TYPE_HERO` `52.0`), `zt_status.c:1195,1197` (`30` — lock day/date vs `ZMC_TYPE_HEADER_LS` `30.0`), `zt_osk.c:203` (`34` — keypop), `zt_passcode.c:316` (`28` — keypad digits), `zt_applist.c:56` (`27` — letter header vs `ZB_FONT`), `zt_notifications.c:105` (`26` — volume level), `zt_applist.c:981,987`, `zt_hyperscan.c:289`, `zt_osk.c:276,319`, `zt_status.c:2125` (`24`), `zt_applist.c:48,70`, `zt_hyperscan.c:261`, `zt_status.c:1237,1238,1708`, `zt_tiles.c:272,273` (`22` vs `ZMC_TYPE_SUBHEAD`), `zt_status.c:2008` (`21`), `zt_cairo.c:172,189,190,196`, `zt_notifications.c:397,451`, `zt_osk.c:276,319` (`20` vs `ZMC_TYPE_TITLE` `18.5`), `zt_applist.c:316,319,322`, `zt_hyperscan.c:261`, `zt_passcode.c:347` (`19`), `zt_passcode.c:344` (`18`), `zt_hyperscan.c:303,309`, `zt_splash.c:456`, `zt_status.c:1701,2131` (`17`), `zt_osk.c:331`, `zt_passcode.c:320,327`, `zt_splash.c:470,481`, `zt_tiles.c:272` (`16`), `zt_hyperscan.c:306,319,333,349`, `zt_notifications.c:181,182,186,351,365,366,401,411,417,426,432,439`, `zt_status.c:1234`, `zt_switcher.c:83` (`15` vs `ZMC_TYPE_BODY`), `zt_notifications.c:119`, `zt_status.c:1150,1720` (`14.5`), `zt_notifications.c:162,165`, `zt_status.c:1718,1722,1731,1733,1760` (`13.5`), `zt_hyperscan.c:363`, `zt_notifications.c:187,463`, `zt_osk.c:276,319`, `zt_tiles.c:262,437` (`13`), `zt_hyperscan.c:267`, `zt_notifications.c:122`, `zt_status.c:1153` (`12.5` vs `ZMC_TYPE_CAPTION`), `zt_notifications.c:107` (`12` vs `ZMC_TYPE_SECTION`), `zt_status.c:1991,1992,1993` (`10` — shade links), `zt_status.c:1672` (`7.6` — quick tile label).
-
-2. **Animation & timer durations (`46` literal `animate*` calls out of `89`; `31` nonzero literal `wl_event_source_timer_update` calls)**:
-   - `zt_applist.c:1002,1008` (`200`, `140` — context menu vs `ZMC_ANIM_PAGE_IN_MS` / `ZMC_ANIM_NORMAL_MS`)
-   - `zt_ctlpipe.c:308` (`140`)
-   - `zt_hyperscan.c:400,411` (`250`, `180` — hyperscan open/close)
-   - `zt_input.c:88-90` (`75`, `75`, `90` — shade tile press vs `TILT_IN_MS` `70` / `ZMC_TILT_IN_MS` `90`)
-   - `zt_input.c:1181,1234,1236,1277,1322,1324,1347` (`260`, `160`, `220`, `260`, `320`, `220`, `180` — swipe settle/snap)
-   - `zt_notifications.c:193,291,470,515,569,596` (`199`, `300`, `170`, `260`, `180`, `140` — toast/dialog/volume hide/show)
-   - `zt_passcode.c:123,142,143,155,175` (`220`, `220`, `240`, `220`, `300` — pad slide & shake)
-   - `zt_rearrange.c:241` (`320` — pin scroll)
-   - `zt_retrofit.c:490,494` (`200`, `450` — DotMatrix unlock fade)
-   - `zt_splash.c:488-490,493` (`480`, `750` — boot nav icon rise)
-   - `zt_status.c:925,928,1272,1276,1385,1386` (`180`, `220`, `300`, `1` — peek/lock lift/lock snap)
-   - `zt_switcher.c:9,132,699` (`1`, `180`, `300`)
-   - `zt_tiles.c:509,907` (`500`, `520` — live tile crossfade/flip)
-   - `zt_windows.c:463,474` (`1`)
-   - Key hardcoded `wl_event_source_timer_update` waits: `zt_proximity.c:141,146` (`15000`), `zt_switcher.c:653` (`5100`), `zt_ctlpipe.c:309` / `zt_input.c:344` (`4000`), `ztmetro.c:892` (`3000`), `zt_windows.c:912` (`2000`), `zt_status.c:1939,1963` (`1200`), `zt_notifications.c:734` / `zt_passcode.c:89` / `zt_status.c:1505` / `zt_windows.c:784` (`1000`), `zt_render_frame.c:156` / `zt_status.c:886` (`600`), `zt_status.c:1909` (`500`), `zt_input.c:1828` / `zt_turn.c:650` (`400`), `zt_notifications.c:607` / `zt_render_frame.c:167` (`250`), `zt_status.c:789` (`150`), `zt_notifications.c:242,265` (`120`), `zt_input.c:241` / `zt_splash.c:549,560` / `zt_turn.c:399,887` / `ztmetro.c:326` (`100`), `zt_notifications.c:625` (`90`).
-
-3. **Hardcoded Cairo colors (`46` decimal `cairo_set_source_rgb/rgba` calls bypassing theme/palette tokens)**:
-   - Neutrals/surfaces: `zt_applist.c:132,321,328`, `zt_hyperscan.c:263,265,305`, `zt_notifications.c:388,390` (`#1f1f1f` / `0.90`), `zt_osk.c:238,253,254,256,257,326,327,329,330`, `zt_passcode.c:286,294,343`, `zt_splash.c:474,476`, `zt_status.c:452,835,1136,1614,1635,1637,1725,1727`, `zt_switcher.c:992,997,1002`
-   - Semantic red / overlays: `zt_status.c:515` (`0.898, 0.078, 0.0` low-battery `#E51400`, duplicated in `zt_splash.c:139`), `zt_splash.c:431,466` (`0.95, 0.2, 0.2` warning red), `zt_cairo.c:725` (`0.55` scrim), `zt_tiles.c:402` (`0.58` dim), `zt_wallpaper.c:205` (`0.28` progress track), `zt_status.c:201,221,1643`, `zt_passcode.c:300,315`
-
-4. **Hardcoded spacing & geometry bypassing `ZMC_MARGIN`/`ZMC_SPACE_*`**:
-   - Margins `14` (`zt_status.c:389,391,660,1689,1720,1722,1731,1733,1991,1993,2008`), `12` (`zt_hyperscan.c:248,254,286,289,293,319,333,349`, `zt_status.c:1256`, `zt_passcode.c:321`), `24` (`zt_notifications.c:347`), `28` (`zt_splash.c:449`) vs `ZMC_MARGIN` (`16`) / `ZMC_SPACE_MD` (`12`) / `ZMC_SPACE_LG` (`16`) / `ZMC_SPACE_XL` (`24`).
+### Shell Tokens (`ztmetro_internal.h:129-221`, `zt_tokens.h:10-179` & `core/zrnboard.h:25-60`)
+- **Consolidated in `zt_tokens.h` (Phase 6)**: **162** value-identical constants across `ZT_FONT_*`, `ZT_ANIM_*_MS`, `ZT_TIMER_*_MS`, `ZT_MARGIN_*` / `ZT_PAD_*`, `ZT_RGB_*` / `ZT_LUM_*`, and `ZT_ALPHA_*` (**271** usages across 23 `.c` modules, **0** unused).
+- **Bars & Geometry (`ztmetro_internal.h`)**: `STATUS_H` (`28`), `NAV_BAR_H` (`40`), `PEEK_H` (`STATUS_H + 22`), `SHADE_HANDLE` (`16`), `TOP_PAD` (`14`), `BOARD_MARGIN` (`16`), `LIST_ICON` (`45`), `LIST_ROW_H` (`55`), `LIST_LEFT` (`80`), `ROUND` (`31`), `SEARCH_X` (`51`), `SEARCH_BOX_H` (`40`), `BADGE` (`32`), `MENU_H` (`62`), `VOLUME_H` (`58`), `MEDIA_H` (`74`), `OUTPUT_H` (`44`), `TOAST_H` (`58`), `CARD_SCALE` (`0.6f`), `CARD_GAP` (`18`), `DEFAULT_KEY_HEIGHT` (`56`), `KEY_GAP` (`3`), `TERM_ROW_H` (`38`)
+- **Motion & Timing**: `SHADE_MS` (`220`, in `zt_shade.h`), `PAGE_MS` (`300`), `EDIT_MS` (`180`), `SWITCH_MS` (`260`), `TILT_IN_MS` (`70`), `TILT_OUT_MS` (`200`), `OSK_MS` (`200`), `ROT_FREEZE_MS` (`400`), `ROT_INSTANT_MS` (`700`), `TOAST_MS` (`4500`), `LONG_PRESS_MS` (`450`), `PRESS_DELAY_MS` (`80`), `PEEK_HOLD_MS` (`320`), `PEEK_STAY_MS` (`3000`), `SCROLL_TAU_MS` (`380.0f`), `TILE_*_MS`, `ZB_SWIVEL_*`, `ZB_RB_*`
+- **Drift vs. Core**: **31** near-duplicate value differences preserved in `docs/TOKEN-DRIFT.md` (no visual or timing changes).
+- **Remaining Scanned Literals (Post-Phase 6)**: **4** computed non-token expressions only — `zt_tiles.c:135` (`s * 0.9` proportional initial scale), `zt_cairo.c:263` (`((color >> 16) & 0xff) / 255.0`), `zt_splash.c:423` (`1.0 - ink`), `zt_status.c:593` (`1.0 - plug_ink`). **0** hardcoded font, animation, timer, or decimal RGB literals remain in scanned sites.
 
 ---
 

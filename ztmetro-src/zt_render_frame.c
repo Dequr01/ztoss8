@@ -153,7 +153,7 @@ void render_frame(struct zt_server *server) {
 		if (!server->shade_later) {
 			server->shade_later = wl_event_loop_add_timer(server->loop, shade_later_fired, server);
 		}
-		if (server->shade_later) wl_event_source_timer_update(server->shade_later, 600);
+		if (server->shade_later) wl_event_source_timer_update(server->shade_later, ZT_TIMER_SHADE_ROW_MS);
 	}
 	bool st_defer = shell_in_motion(server) || shade_pulling(server);
 	if (!st_defer && server->st_pending && server->rot_phase != ROT_TURN && !server->st_idle) {
@@ -164,7 +164,7 @@ void render_frame(struct zt_server *server) {
 		 * the last moving frame and the settle's frame after it, and its
 		 * 3-5 ms made that one miss its vblank, 2026-11-22) */
 		server->st_idle = wl_event_loop_add_timer(server->loop, status_idle, server);
-		if (server->st_idle) wl_event_source_timer_update(server->st_idle, 250);
+		if (server->st_idle) wl_event_source_timer_update(server->st_idle, ZT_TIMER_STATUS_IDLE_MS);
 	}
 	if (status_moving(server) && st_defer) {
 		server->st_was_moving = true;

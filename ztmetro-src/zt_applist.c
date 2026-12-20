@@ -45,7 +45,7 @@ void draw_item(struct zt_server *server, int i) {
 	struct app_item *it = &server->items[i];
 	double max = server->width - list_margin(server) - 8;
 	double w = it->header ? LIST_ICON :
-		fmin(max, LIST_ICON + 13 + text_width(it->name, FONT_SEMILIGHT, 22) + 6);
+		fmin(max, LIST_ICON + 13 + text_width(it->name, FONT_SEMILIGHT, ZT_FONT_LIST_APP) + 6);
 	cairo_t *cr;
 	struct zt_buffer *buffer = zt_buffer_create(server, w, LIST_ICON, &cr);
 	set_rgb(cr, server->accent);
@@ -53,7 +53,7 @@ void draw_item(struct zt_server *server, int i) {
 		cairo_set_line_width(cr, 1.5);
 		cairo_rectangle(cr, 0.75, 0.75, LIST_ICON - 1.5, LIST_ICON - 1.5);
 		cairo_stroke(cr);
-		draw_text(cr, it->name, FONT_SEMILIGHT, 27, 4, LIST_ICON - 38, 0, 0, false);
+		draw_text(cr, it->name, FONT_SEMILIGHT, ZT_FONT_LIST_LETTER, 4, LIST_ICON - 38, 0, 0, false);
 	} else {
 		cairo_rectangle(cr, 0, 0, LIST_ICON, LIST_ICON);
 		cairo_fill(cr);
@@ -67,7 +67,7 @@ void draw_item(struct zt_server *server, int i) {
 			wd_badge_glyph(cr, g_wd_badge, LIST_ICON - 15, 3, 12);
 		}
 		set_rgb(cr, shell_fg_color(server));	/* the name: themed, dark on light */
-		draw_text(cr, it->name, FONT_SEMILIGHT, 22, LIST_ICON + 13, 7, w - LIST_ICON - 13, 0, false);
+		draw_text(cr, it->name, FONT_SEMILIGHT, ZT_FONT_LIST_APP, LIST_ICON + 13, 7, w - LIST_ICON - 13, 0, false);
 	}
 	zt_buffer_show(server, &it->layer, buffer, cr, w, LIST_ICON);
 }
@@ -129,7 +129,7 @@ void board_open(struct zt_server *server) {
 			if (has) {
 				set_rgb(cr, server->accent);
 			} else if (light) {
-				cairo_set_source_rgb(cr, 0.90, 0.90, 0.90);
+				cairo_set_source_rgb(cr, ZT_RGB_LIGHT_CELL);
 			} else {
 				set_rgb(cr, ZB_DIM_RGB);
 			}
@@ -313,19 +313,19 @@ void draw_search(struct zt_server *server) {
 		cairo_rectangle(cr, 1, 1, w - 2, h - 2);
 		cairo_stroke(cr);
 	}
-	double tw = server->search[0] ? text_width(server->search, FONT_REGULAR, 19) : 0;
+	double tw = server->search[0] ? text_width(server->search, FONT_REGULAR, ZT_FONT_SEARCH_INPUT) : 0;
 	if (server->search[0]) {
 		cairo_set_source_rgb(cr, 0, 0, 0);
-		draw_text(cr, server->search, FONT_REGULAR, 19, 10, 8, w - 52, 0, false);
+		draw_text(cr, server->search, FONT_REGULAR, ZT_FONT_SEARCH_INPUT, 10, 8, w - 52, 0, false);
 	} else {
-		cairo_set_source_rgb(cr, 0.55, 0.55, 0.55);
-		draw_text(cr, "search", FONT_REGULAR, 19, 10, 8, w - 52, 0, false);
+		cairo_set_source_rgb(cr, ZT_RGB_PLACEHOLDER);
+		draw_text(cr, "search", FONT_REGULAR, ZT_FONT_SEARCH_INPUT, 10, 8, w - 52, 0, false);
 	}
 	set_rgb(cr, server->accent);
 	cairo_rectangle(cr, 10 + fmin(tw, w - 54) + 1, 9, 2, h - 18);
 	cairo_fill(cr);
 	/* the glass */
-	cairo_set_source_rgb(cr, 0.2, 0.2, 0.2);
+	cairo_set_source_rgb(cr, ZT_RGB_SEARCH_GLYPH);
 	cairo_set_line_width(cr, 2.2);
 	cairo_arc(cr, w - 20, h / 2 - 2, 6.5, 0, 2 * M_PI);
 	cairo_stroke(cr);
@@ -978,13 +978,13 @@ void menu_draw(struct zt_server *server) {
 	cairo_set_source_rgb(cr, ink, ink, ink);
 	cairo_paint(cr);
 	cairo_set_source_rgb(cr, 1 - ink, 1 - ink, 1 - ink);
-	draw_text(cr, server->menu_unpin ? "unpin from start" : "pin to start", FONT_SEMILIGHT, 24,
+	draw_text(cr, server->menu_unpin ? "unpin from start" : "pin to start", FONT_SEMILIGHT, ZT_FONT_MENU_ITEM,
 		list_margin(server) + 6, 14, 0, 0, false);
 	if (server->menu_rows > 1) {
 		if (server->menu_confirm) {
 			set_rgb(cr, server->accent);
 		}
-		draw_text(cr, server->menu_confirm ? "tap again to uninstall" : "uninstall", FONT_SEMILIGHT, 24,
+		draw_text(cr, server->menu_confirm ? "tap again to uninstall" : "uninstall", FONT_SEMILIGHT, ZT_FONT_MENU_ITEM,
 			list_margin(server) + 6, MENU_H + 14, 0, 0, false);
 	}
 	zt_buffer_show(server, &server->menu_layer, buffer, cr, area_w(server), h);
@@ -999,13 +999,13 @@ void menu_show(struct zt_server *server, int index) {
 	server->menu_confirm = false;
 	menu_draw(server);
 	server->menu_open = true;
-	animate(server, &server->menu_t, 1.0f, 200, 0, false);
+	animate(server, &server->menu_t, 1.0f, ZT_ANIM_MENU_OPEN_MS, 0, false);
 }
 
 void menu_hide(struct zt_server *server) {
 	if (server->menu_open) {
 		server->menu_open = false;
-		animate(server, &server->menu_t, 0.0f, 140, 0, false);
+		animate(server, &server->menu_t, 0.0f, ZT_ANIM_MENU_CLOSE_MS, 0, false);
 	}
 }
 

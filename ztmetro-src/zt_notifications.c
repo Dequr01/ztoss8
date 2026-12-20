@@ -102,24 +102,24 @@ void draw_volume(struct zt_server *server) {
 	int level = server->volume_is_media ? server->volume : server->ring_volume;
 	snprintf(text, sizeof(text), "%02d/%d", level, VOLUME_MAX);
 	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_text(cr, text, FONT_SEMILIGHT, 26, 16, 8, 0, 0, false);
+	draw_text(cr, text, FONT_SEMILIGHT, ZT_FONT_VOL_LEVEL, ZT_MARGIN_VOL, 8, 0, 0, false);
 	cairo_set_source_rgb(cr, grey, grey, grey);
-	draw_text(cr, server->volume_is_media ? "media + apps" : (level ? "ringer + notifications" : "vibrate"), FONT_REGULAR, 12, 108, 20, 0, 0, false);
+	draw_text(cr, server->volume_is_media ? "media + apps" : (level ? "ringer + notifications" : "vibrate"), FONT_REGULAR, ZT_FONT_VOL_SUB, 108, 20, 0, 0, false);
 	cairo_set_source_rgb(cr, track, track, track);
-	cairo_rectangle(cr, 16, VOLUME_H - 9, area_w(server) - 32, 3);
+	cairo_rectangle(cr, ZT_MARGIN_VOL, VOLUME_H - 9, area_w(server) - 2 * ZT_MARGIN_VOL, 3);
 	cairo_fill(cr);
 	set_rgb(cr, server->accent);
-	cairo_rectangle(cr, 16, VOLUME_H - 9, (area_w(server) - 32) * level / (double)VOLUME_MAX, 3);
+	cairo_rectangle(cr, ZT_MARGIN_VOL, VOLUME_H - 9, (area_w(server) - 2 * ZT_MARGIN_VOL) * level / (double)VOLUME_MAX, 3);
 	cairo_fill(cr);
 	if (server->media) {
 		/* What is playing, as the phone has it under the volume: the track
 		 * and who it is by, and to the right back, play or pause, on. */
-		double y = VOLUME_H, bw = 46, bx = area_w(server) - 16 - 3 * bw, cy = y + 30;
+		double y = VOLUME_H, bw = 46, bx = area_w(server) - ZT_MARGIN_VOL - 3 * bw, cy = y + 30;
 		cairo_set_source_rgb(cr, ink, ink, ink);
-		draw_text(cr, server->media_title[0] ? server->media_title : "Unknown", FONT_SEMIBOLD, 14.5,
-			16, y + 10, bx - 28, 0, false);
+		draw_text(cr, server->media_title[0] ? server->media_title : "Unknown", FONT_SEMIBOLD, ZT_FONT_MEDIA_TITLE,
+			ZT_MARGIN_VOL, y + 10, bx - 28, 0, false);
 		cairo_set_source_rgb(cr, grey2, grey2, grey2);
-		draw_text(cr, server->media_artist, FONT_REGULAR, 12.5, 16, y + 31, bx - 28, 0, false);
+		draw_text(cr, server->media_artist, FONT_REGULAR, ZT_FONT_MEDIA_ARTIST, ZT_MARGIN_VOL, y + 31, bx - 28, 0, false);
 		cairo_set_source_rgb(cr, ink, ink, ink);
 		for (int k = 0; k < 3; k++) {
 			double cx = bx + bw * k + bw / 2;
@@ -155,14 +155,14 @@ void draw_volume(struct zt_server *server) {
 	}
 	double oy = height - OUTPUT_H;
 	cairo_set_source_rgb(cr, rule, rule, rule);
-	cairo_rectangle(cr, 16, oy, area_w(server) - 32, 1);
+	cairo_rectangle(cr, ZT_MARGIN_VOL, oy, area_w(server) - 2 * ZT_MARGIN_VOL, 1);
 	cairo_fill(cr);
 	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_icon(cr, "music", 16 + 9, oy + OUTPUT_H / 2, 16);
-	draw_text(cr, where, FONT_REGULAR, 13.5, 40, oy + 13, area_w(server) - 40 - 96, 0, false);
+	draw_icon(cr, "music", ZT_MARGIN_VOL + 9, oy + OUTPUT_H / 2, 16);
+	draw_text(cr, where, FONT_REGULAR, ZT_FONT_VOL_OUTPUT, 40, oy + 13, area_w(server) - 40 - 96, 0, false);
 	if (n_out > 1) {
 		set_rgb(cr, server->accent);
-		draw_text(cr, "change ›", FONT_SEMIBOLD, 13.5, area_w(server) - 16 - 70, oy + 13, 70, 0, false);
+		draw_text(cr, "change ›", FONT_SEMIBOLD, ZT_FONT_VOL_OUTPUT, area_w(server) - ZT_MARGIN_VOL - 70, oy + 13, 70, 0, false);
 	}
 	zt_buffer_show(server, &server->volume_layer, buffer, cr, area_w(server), height);
 }
@@ -177,20 +177,23 @@ void draw_toast(struct zt_server *server) {
 	cairo_set_source_rgb(cr, 1, 1, 1);
 	if (g_sys_toast[0]) {
 		/* (on two lines where one is too short: 15 points, two fit in it) */
-		double w = area_w(server) - 32;
-		double h = wrap_text(NULL, g_sys_toast, FONT_SEMIBOLD, 15, 0, 0, w, false);
-		wrap_text(cr, g_sys_toast, FONT_SEMIBOLD, 15, 16, (TOAST_H - fmin(h, TOAST_H - 8)) / 2, w, false);
+		double w = area_w(server) - 2 * ZT_MARGIN_TOAST;
+		double h = wrap_text(NULL, g_sys_toast, FONT_SEMIBOLD, ZT_FONT_TOAST_TITLE, 0, 0, w, false);
+		wrap_text(cr, g_sys_toast, FONT_SEMIBOLD, ZT_FONT_TOAST_TITLE, ZT_MARGIN_TOAST,
+			(TOAST_H - fmin(h, TOAST_H - 8)) / 2, w, false);
 		zt_buffer_show(server, &server->toast_layer, buffer, cr, area_w(server), TOAST_H);
 		return;
 	}
-	draw_text(cr, server->notes[0].title, FONT_SEMIBOLD, 15, 16, 9, area_w(server) - 32, 0, false);
-	draw_text(cr, server->notes[0].text, FONT_REGULAR, 13, 16, 31, area_w(server) - 32, 0, false);
+	draw_text(cr, server->notes[0].title, FONT_SEMIBOLD, ZT_FONT_TOAST_TITLE,
+		ZT_MARGIN_TOAST, 9, area_w(server) - 2 * ZT_MARGIN_TOAST, 0, false);
+	draw_text(cr, server->notes[0].text, FONT_REGULAR, ZT_FONT_TOAST_BODY,
+		ZT_MARGIN_TOAST, 31, area_w(server) - 2 * ZT_MARGIN_TOAST, 0, false);
 	zt_buffer_show(server, &server->toast_layer, buffer, cr, area_w(server), TOAST_H);
 }
 
 int toast_hide(void *data) {
 	struct zt_server *server = data;
-	animate(server, &server->toast_y, 0.0f, 199, 0, false);  /* swivel out */
+	animate(server, &server->toast_y, 0.0f, ZT_ANIM_TOAST_OUT_MS, 0, false);  /* swivel out */
 	return 0;
 }
 
@@ -239,7 +242,7 @@ bool shade_pulling(struct zt_server *server) {
 static int notes_later_fired(void *data) {
 	struct zt_server *server = data;
 	if (shade_pulling(server)) {
-		wl_event_source_timer_update(server->notes_later, 120);
+		wl_event_source_timer_update(server->notes_later, ZT_TIMER_SHADE_NOTES_MS);
 		return 0;
 	}
 	if (server->shade_open || server->shade_h > 0.1f) {
@@ -262,7 +265,7 @@ static void shade_notes_changed(struct zt_server *server) {
 			server->notes_later = wl_event_loop_add_timer(server->loop, notes_later_fired, server);
 		}
 		if (server->notes_later) {
-			wl_event_source_timer_update(server->notes_later, 120);
+			wl_event_source_timer_update(server->notes_later, ZT_TIMER_SHADE_NOTES_MS);
 			return;
 		}
 	}
@@ -288,7 +291,7 @@ void note_add_from(struct zt_server *server, const char *who, const char *app, c
 	}
 	g_sys_toast[0] = 0;	/* (a notification takes the banner from the shell's word) */
 	draw_toast(server);
-	animate(server, &server->toast_y, 1.0f, 300, 0, false);  /* swivel in */
+	animate(server, &server->toast_y, 1.0f, ZT_ANIM_TOAST_IN_MS, 0, false);  /* swivel in */
 	wl_event_source_timer_update(server->toast_timer, TOAST_MS);
 	shade_notes_changed(server);
 	lock_notes_changed(server);
@@ -344,11 +347,11 @@ void draw_dialog(struct zt_server *server) {
 	if (server->width <= 0) return;
 
 	double w = area_w(server);	/* (across the apps' area of the view) */
-	double pad = 24.0;
+	double pad = ZT_PAD_DIALOG;
 	double content_w = w - 2 * pad;
 
 	/* Measure text height */
-	int th = (int)ceil(wrap_text(NULL, server->dialog_text, FONT_REGULAR, 15.0, 0, 0, content_w, false));
+	int th = (int)ceil(wrap_text(NULL, server->dialog_text, FONT_REGULAR, ZT_FONT_DIALOG_BODY, 0, 0, content_w, false));
 
 	double title_y = 40.0;
 	double title_h = 28.0;
@@ -362,8 +365,8 @@ void draw_dialog(struct zt_server *server) {
 	if (server->dialog_btn2[0]) {
 		double btn_gap = 12.0;
 		double half_w = (content_w - btn_gap) / 2.0;
-		double tw1 = text_width(server->dialog_btn1, FONT_REGULAR, 15.0);
-		double tw2 = text_width(server->dialog_btn2, FONT_REGULAR, 15.0);
+		double tw1 = text_width(server->dialog_btn1, FONT_REGULAR, ZT_FONT_DIALOG_BTN);
+		double tw2 = text_width(server->dialog_btn2, FONT_REGULAR, ZT_FONT_DIALOG_BTN);
 		if (tw1 + 24.0 > half_w || tw2 + 24.0 > half_w) {
 			stack_buttons = true;
 		}
@@ -385,20 +388,20 @@ void draw_dialog(struct zt_server *server) {
 	bool light = shell_light(server);
 	double ink = light ? 0.0 : 1.0;
 	if (light) {
-		cairo_set_source_rgb(cr, 0.90, 0.90, 0.90);
+		cairo_set_source_rgb(cr, ZT_RGB_LIGHT_CELL);
 	} else {
-		cairo_set_source_rgb(cr, 31.0 / 255.0, 31.0 / 255.0, 31.0 / 255.0);
+		cairo_set_source_rgb(cr, ZT_RGB_DIALOG_DARK);
 	}
 	cairo_rectangle(cr, 0, 0, w, total_h);
 	cairo_fill(cr);
 
 	/* Heading: FONT_SEMIBOLD, 20pt, pure white (black in light) */
 	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_text(cr, server->dialog_title, FONT_SEMIBOLD, 20.0, pad, title_y, content_w, 0, false);
+	draw_text(cr, server->dialog_title, FONT_SEMIBOLD, ZT_FONT_DIALOG_TITLE, pad, title_y, content_w, 0, false);
 
 	/* Body text: FONT_REGULAR, 15pt, pure white (black in light) */
 	cairo_set_source_rgb(cr, ink, ink, ink);
-	wrap_text(cr, server->dialog_text, FONT_REGULAR, 15.0, pad, text_y, content_w, false);
+	wrap_text(cr, server->dialog_text, FONT_REGULAR, ZT_FONT_DIALOG_BODY, pad, text_y, content_w, false);
 
 	/* Buttons: QPushButton style: 2px solid white border, transparent background, white text (black in light) */
 	cairo_set_line_width(cr, 2.0);
@@ -408,13 +411,13 @@ void draw_dialog(struct zt_server *server) {
 			cairo_rectangle(cr, pad, btn_y, content_w, btn_h);
 			cairo_set_source_rgb(cr, ink, ink, ink);
 			cairo_stroke(cr);
-			draw_text(cr, server->dialog_btn1, FONT_REGULAR, 15.0, pad, btn_y, content_w, btn_h, true);
+			draw_text(cr, server->dialog_btn1, FONT_REGULAR, ZT_FONT_DIALOG_BTN, pad, btn_y, content_w, btn_h, true);
 
 			/* Button 2 */
 			cairo_rectangle(cr, pad, btn_y + btn_h + 12.0, content_w, btn_h);
 			cairo_set_source_rgb(cr, ink, ink, ink);
 			cairo_stroke(cr);
-			draw_text(cr, server->dialog_btn2, FONT_REGULAR, 15.0, pad, btn_y + btn_h + 12.0, content_w, btn_h, true);
+			draw_text(cr, server->dialog_btn2, FONT_REGULAR, ZT_FONT_DIALOG_BTN, pad, btn_y + btn_h + 12.0, content_w, btn_h, true);
 		} else {
 			double btn_gap = 12.0;
 			double btn_w = (content_w - btn_gap) / 2.0;
@@ -423,51 +426,51 @@ void draw_dialog(struct zt_server *server) {
 			cairo_rectangle(cr, pad, btn_y, btn_w, btn_h);
 			cairo_set_source_rgb(cr, ink, ink, ink);
 			cairo_stroke(cr);
-			draw_text(cr, server->dialog_btn1, FONT_REGULAR, 15.0, pad, btn_y, btn_w, btn_h, true);
+			draw_text(cr, server->dialog_btn1, FONT_REGULAR, ZT_FONT_DIALOG_BTN, pad, btn_y, btn_w, btn_h, true);
 
 			/* Button 2 */
 			cairo_rectangle(cr, pad + btn_w + btn_gap, btn_y, btn_w, btn_h);
 			cairo_set_source_rgb(cr, ink, ink, ink);
 			cairo_stroke(cr);
-			draw_text(cr, server->dialog_btn2, FONT_REGULAR, 15.0, pad + btn_w + btn_gap, btn_y, btn_w, btn_h, true);
+			draw_text(cr, server->dialog_btn2, FONT_REGULAR, ZT_FONT_DIALOG_BTN, pad + btn_w + btn_gap, btn_y, btn_w, btn_h, true);
 		}
 	} else {
 		/* Single Button */
 		cairo_rectangle(cr, pad, btn_y, content_w, btn_h);
 		cairo_set_source_rgb(cr, ink, ink, ink);
 		cairo_stroke(cr);
-		draw_text(cr, server->dialog_btn1, FONT_REGULAR, 15.0, pad, btn_y, content_w, btn_h, true);
+		draw_text(cr, server->dialog_btn1, FONT_REGULAR, ZT_FONT_DIALOG_BTN, pad, btn_y, content_w, btn_h, true);
 	}
 
     if (server->auth_active) {
-        if (light) cairo_set_source_rgb(cr, .78, .78, .78);
-        else cairo_set_source_rgb(cr, .3, .3, .3);
+        if (light) cairo_set_source_rgb(cr, ZT_RGB_AUTH_FIELD_LIGHT);
+        else cairo_set_source_rgb(cr, ZT_RGB_AUTH_FIELD_DARK);
         cairo_rectangle(cr, pad, auth_y, content_w, 42); cairo_fill(cr);
         char masked[100]; int count = 0;
         for (size_t i = 0; i < server->auth_len && count < 96; i++)
             if (((unsigned char)server->auth_password[i] & 0xc0) != 0x80) masked[count++] = '*';
         masked[count] = 0;
         cairo_set_source_rgb(cr, ink, ink, ink);
-        draw_text(cr, masked, FONT_REGULAR, 20, pad+12, auth_y, content_w-24, 42, false);
+        draw_text(cr, masked, FONT_REGULAR, ZT_FONT_AUTH_INPUT, pad+12, auth_y, content_w-24, 42, false);
         /* (darker green, red and grey on the light panel, to be read) */
         if (server->auth_success) {
-            if (light) cairo_set_source_rgb(cr, 0, .5, .15);
-            else cairo_set_source_rgb(cr, .4, 1, .5);
+            if (light) cairo_set_source_rgb(cr, ZT_RGB_AUTH_OK_LIGHT);
+            else cairo_set_source_rgb(cr, ZT_RGB_AUTH_OK_DARK);
         } else if (!server->auth_busy && strncmp(server->auth_status, "Enter", 5)) {
-            if (light) cairo_set_source_rgb(cr, .8, .1, .1);
-            else cairo_set_source_rgb(cr, 1, .5, .5);
+            if (light) cairo_set_source_rgb(cr, ZT_RGB_AUTH_ERR_LIGHT);
+            else cairo_set_source_rgb(cr, ZT_RGB_AUTH_ERR_DARK);
         } else {
-            if (light) cairo_set_source_rgb(cr, .4, .4, .4);
-            else cairo_set_source_rgb(cr, .8, .8, .8);
+            if (light) cairo_set_source_rgb(cr, ZT_RGB_AUTH_HINT_LIGHT);
+            else cairo_set_source_rgb(cr, ZT_RGB_AUTH_HINT_DARK);
         }
-        draw_text(cr, server->auth_status, FONT_REGULAR, 13, pad, auth_y+50, content_w, 24, false);
+        draw_text(cr, server->auth_status, FONT_REGULAR, ZT_FONT_AUTH_STATUS, pad, auth_y+50, content_w, 24, false);
     }
 	zt_buffer_show(server, &server->dialog_layer, buffer, cr, (int)w, (int)total_h);
 }
 
 void dialog_close(struct zt_server *server) {
 	if (server->auth_active || !server->dialog_open) return;
-	animate(server, &server->dialog_y, (float)-server->dialog_h, 170, 0, false);
+	animate(server, &server->dialog_y, (float)-server->dialog_h, ZT_ANIM_DIALOG_CLOSE_MS, 0, false);
 	server->dialog_open = false;
 	damage(server);
 }
@@ -512,7 +515,7 @@ void dialog_show(struct zt_server *server, const char *title, const char *text,
 	draw_dialog(server);
 	server->dialog_open = true;
 	server->dialog_y = (float)-server->dialog_h;
-	animate(server, &server->dialog_y, 0.0f, 260, 0, false);
+	animate(server, &server->dialog_y, 0.0f, ZT_ANIM_DIALOG_OPEN_MS, 0, false);
 	hap(server, HAP_TAP, HG_SYSTEM);
 	damage(server);
 }
@@ -566,7 +569,7 @@ void uninstall_item(struct zt_server *server, int index) {
 
 int volume_hide(void *data) {
 	struct zt_server *server = data;
-	animate(server, &server->volume_y, (float)-(VOLUME_H + MEDIA_H + OUTPUT_H), 180, 0, false);
+	animate(server, &server->volume_y, (float)-(VOLUME_H + MEDIA_H + OUTPUT_H), ZT_ANIM_VOL_HIDE_MS, 0, false);
 	return 0;
 }
 
@@ -593,8 +596,9 @@ void volume_step(struct zt_server *server, int by) {
         (*level * 100 + VOLUME_MAX - 1) / VOLUME_MAX);
     outputs_refresh();	/* a headset may have come or gone: for the next look */
     draw_volume(server);
-    animate(server, &server->volume_y, 0.0f, 140, 0, false);
-    wl_event_source_timer_update(server->volume_timer, server->media ? 4000 : 2000);
+    animate(server, &server->volume_y, 0.0f, ZT_ANIM_VOL_SHOW_MS, 0, false);
+    wl_event_source_timer_update(server->volume_timer,
+        server->media ? ZT_TIMER_VOL_HIDE_MS : ZT_TIMER_VOL_HIDE_SHORT_MS);
     if (server->volume_is_media) {
         char percent[16];
         snprintf(percent, sizeof(percent), "%d%%", *level * 100 / VOLUME_MAX);
@@ -604,7 +608,7 @@ void volume_step(struct zt_server *server, int by) {
     if (!server->volume_is_media && *level != previous) {
         /* the ringer at its new level, as Windows Phone does: one pip after
          * the keys stop, not one per step */
-        wl_event_source_timer_update(server->volume_pip_timer, 250);
+        wl_event_source_timer_update(server->volume_pip_timer, ZT_TIMER_VOL_PIP_MS);
     }
 }
 
@@ -622,7 +626,7 @@ int volume_repeat(void *data) {
         server->volume_repeat_by = 0;
         return 0;
     }
-    wl_event_source_timer_update(server->volume_repeat_timer, 90);
+    wl_event_source_timer_update(server->volume_repeat_timer, ZT_TIMER_VOL_REPEAT_MS);
     return 0;
 }
 
@@ -731,7 +735,7 @@ void screen_set(struct zt_server *server, bool on) {
 			server->wifi_read_ms = 0;
 		}
 		server->idle_armed_ms = 0;
-		wl_event_source_timer_update(server->net_timer, 1000);
+		wl_event_source_timer_update(server->net_timer, ZT_TIMER_NET_TICK_MS);
 		draw_status(server);	/* the clock moved on while it slept */
 		shade_set_open(server, false);
 		lock(server);

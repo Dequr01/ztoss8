@@ -1,6 +1,9 @@
 #ifndef ZT_TILES_H
 #define ZT_TILES_H
 
+#define MAX_GLYPHS	640
+#define GLYPH_PX	192	/* a glyph made by ztapps, pixels each way */
+
 enum { WD_BADGE_NONE, WD_BADGE_WAIT, WD_BADGE_FAIL };
 
 extern char g_sys_toast[200];

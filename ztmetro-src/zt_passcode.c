@@ -86,7 +86,7 @@ static void pc_note_wait(struct zt_server *server) {
 	if (left > 0) {
 		snprintf(server->pc_note, sizeof(server->pc_note), "try again in %ld:%02ld", left / 60, left % 60);
 		server->pc_note_err = false;
-		wl_event_source_timer_update(server->pc_tick_timer, 1000);
+		wl_event_source_timer_update(server->pc_tick_timer, ZT_TIMER_PC_TICK_MS);
 	}
 }
 
@@ -120,7 +120,7 @@ static int pc_cb_status(int fd, uint32_t mask, void *data) {
 	if (!enabled && server->pc_pad) {
 		server->pc_pad = false;	/* turned off meanwhile: the plain lock again */
 		explicit_bzero(server->pc_typed, sizeof(server->pc_typed));
-		animate(server, &server->lock_y, 0.0f, 220, 0, false);
+		animate(server, &server->lock_y, 0.0f, ZT_ANIM_PC_LOCK_MS, 0, false);
 		damage(server);
 	} else if (server->pc_pad && pc_wait_left(server) > 0) {
 		pc_note_wait(server);
@@ -139,8 +139,8 @@ void pc_pad_open(struct zt_server *server) {
 	 * round the pad, never what is under the lock; the clock and the
 	 * notification row go while the pad is up */
 	server->pc_slide = 0.0f;
-	animate(server, &server->lock_y, 0.0f, 220, 0, false);
-	animate_wplog(server, &server->pc_slide, 1.0f, 240, 0, 5.0f);
+	animate(server, &server->lock_y, 0.0f, ZT_ANIM_PC_LOCK_MS, 0, false);
+	animate_wplog(server, &server->pc_slide, 1.0f, ZT_ANIM_PC_SLIDE_MS, 0, 5.0f);
 	draw_pc(server);
 	pc_status_refresh(server);	/* (a wait set meanwhile shows) */
 	wlr_log(WLR_INFO, "passcode: pad up");
@@ -152,7 +152,7 @@ void pc_pad_close(struct zt_server *server) {
 	explicit_bzero(server->pc_typed, sizeof(server->pc_typed));
 	pc_drop(server, true);
 	server->pc_checking = false;
-	animate(server, &server->lock_y, 0.0f, 220, 0, false);
+	animate(server, &server->lock_y, 0.0f, ZT_ANIM_PC_LOCK_MS, 0, false);
 	damage(server);
 }
 
@@ -172,7 +172,7 @@ static void pc_verdict(struct zt_server *server, const char *reply) {
 		pc_take_wait(server, reply);
 		wlr_log(WLR_INFO, "passcode wrong (%d)", server->pc_failures);
 		server->pc_shake = 1.0f;
-		animate(server, &server->pc_shake, 0.0f, 300, 0, true);
+		animate(server, &server->pc_shake, 0.0f, ZT_ANIM_PC_SHAKE_MS, 0, true);
 		hap(server, HAP_HEAVY, HG_SYSTEM);
 		server->pc_note_err = true;
 		if (!strcmp(code, "locked") || pc_wait_left(server) > 0) {
@@ -283,7 +283,7 @@ void draw_pc(struct zt_server *server) {
 	cairo_paint(cr);
 	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
 	/* Solid dark charcoal panel below wallpaper (exact WP 8.1 look) */
-	cairo_set_source_rgb(cr, 0.08, 0.08, 0.08);
+	cairo_set_source_rgb(cr, ZT_RGB_PC_PANEL);
 	cairo_rectangle(cr, 0, g.top, W, H - g.top);
 	cairo_fill(cr);
 	static const char *labels[PC_KEYS] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "" };
@@ -291,13 +291,13 @@ void draw_pc(struct zt_server *server) {
 		double x = (i % 3) * (g.kw + g.gap), y = g.keys_y + (i / 3) * (g.kh + g.gap);
 		bool down = (i != 9) && server->pc_pressed == i && !off;
 		if (down) cairo_set_source_rgb(cr, ar, ag, ab);
-		else cairo_set_source_rgba(cr, 0.22, 0.22, 0.22, off ? 0.5 : 1.0);
+		else cairo_set_source_rgba(cr, ZT_RGB_PC_KEY_RGB, off ? ZT_ALPHA_PC_DISABLED_KEY : 1.0);
 		cairo_rectangle(cr, x, y, g.kw, g.kh);
 		cairo_fill(cr);
 		if (i == 11) {
 			/* Crisp vector backspace icon (pentagon + X) like WP 8.1 */
 			double cx = x + g.kw / 2.0, cy = y + g.kh / 2.0;
-			cairo_set_source_rgba(cr, 1, 1, 1, off ? 0.4 : 1.0);
+			cairo_set_source_rgba(cr, 1, 1, 1, off ? ZT_ALPHA_PC_DISABLED_INK : 1.0);
 			cairo_set_line_width(cr, 2.0);
 			cairo_move_to(cr, cx - 15, cy);
 			cairo_line_to(cr, cx - 7, cy - 9);
@@ -312,19 +312,19 @@ void draw_pc(struct zt_server *server) {
 			cairo_line_to(cr, cx - 1, cy + 4);
 			cairo_stroke(cr);
 		} else if (labels[i][0]) {
-			cairo_set_source_rgba(cr, 1, 1, 1, off ? 0.4 : 1.0);
-			draw_text(cr, labels[i], FONT_SEMILIGHT, 28, x, y, g.kw, g.kh, true);
+			cairo_set_source_rgba(cr, 1, 1, 1, off ? ZT_ALPHA_PC_DISABLED_INK : 1.0);
+			draw_text(cr, labels[i], FONT_SEMILIGHT, ZT_FONT_PC_DIGIT, x, y, g.kw, g.kh, true);
 		}
 	}
 	/* Bottom-left white-bordered "emergency call" button */
-	double ew = text_width("emergency call", FONT_REGULAR, 16) + 26;
+	double ew = text_width("emergency call", FONT_REGULAR, ZT_FONT_PC_EMERGENCY) + 26;
 	double ex = 12, ey = g.em_y + 3, eh = 36;
 	cairo_set_source_rgb(cr, 1, 1, 1);
 	cairo_set_line_width(cr, 2.0);
 	cairo_rectangle(cr, ex, ey, ew, eh);
 	if (server->pc_pressed == PC_EMERGENCY) cairo_fill(cr); else cairo_stroke(cr);
 	if (server->pc_pressed == PC_EMERGENCY) cairo_set_source_rgb(cr, 0, 0, 0);
-	draw_text(cr, "emergency call", FONT_REGULAR, 16, ex, ey, ew, eh, true);
+	draw_text(cr, "emergency call", FONT_REGULAR, ZT_FONT_PC_EMERGENCY, ex, ey, ew, eh, true);
 	zt_buffer_show(server, &server->pc_layer, buffer, cr, W, H);
 	/* Centered header/dots layer (shakes on wrong PIN, stays filled while checking!) */
 	struct zt_buffer *bb = zt_buffer_create(server, W, 52, &cr);
@@ -340,11 +340,11 @@ void draw_pc(struct zt_server *server) {
 		}
 	} else if (server->pc_note[0]) {
 		if (server->pc_note_err) cairo_set_source_rgb(cr, ar, ag, ab);
-		else cairo_set_source_rgb(cr, 0.75, 0.75, 0.75);
-		draw_text(cr, server->pc_note, FONT_REGULAR, 18, 0, 0, W, 52, true);
+		else cairo_set_source_rgb(cr, ZT_RGB_PC_NOTE);
+		draw_text(cr, server->pc_note, FONT_REGULAR, ZT_FONT_PC_NOTE, 0, 0, W, 52, true);
 	} else {
 		cairo_set_source_rgb(cr, 1, 1, 1);
-		draw_text(cr, "enter your password", FONT_REGULAR, 19, 0, 0, W, 52, true);
+		draw_text(cr, "enter your password", FONT_REGULAR, ZT_FONT_PC_PROMPT, 0, 0, W, 52, true);
 	}
 	zt_buffer_show(server, &server->pc_box_layer, bb, cr, W, 52);
 	damage(server);

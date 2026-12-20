@@ -238,7 +238,7 @@ void pin_item(struct zt_server *server, int index) {
 		save_tiles(server);
 		wlr_log(WLR_INFO, "start: pinned '%s'", it->name);
 		server->tiles[at].press = 0.4f;
-		animate(server, &server->tiles[at].press, 1.0f, 320, PAGE_MS - 80, false);
+		animate(server, &server->tiles[at].press, 1.0f, ZT_ANIM_PIN_PRESS_MS, PAGE_MS - 80, false);
 	}
 	if (at >= 0) {
 		struct tile *t = &server->tiles[at];

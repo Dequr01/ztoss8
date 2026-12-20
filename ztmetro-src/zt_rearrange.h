@@ -1,6 +1,9 @@
 #ifndef ZT_REARRANGE_H
 #define ZT_REARRANGE_H
 
+#define PAGE_MS		300	/* Start and the app list changing places */
+#define EDIT_MS		180
+
 void draw_badges(struct zt_server *server);
 void edit_end(struct zt_server *server);
 int badge_at(struct zt_server *server, double x, double y);

@@ -258,13 +258,14 @@ static void hyper_row(struct zt_server *server, cairo_t *cr, struct hyper_hit *h
 		 * keeps the glyph's white, as it was) */
 		set_rgb(cr, shell_fg_color(server));
 	}
-	draw_text(cr, h->title, FONT_SEMILIGHT, best ? 22 : 19, tx, y + row / 2 - (best ? 22 : 19), tw, 0, false);
+	draw_text(cr, h->title, FONT_SEMILIGHT, best ? ZT_FONT_HYPER_BEST : ZT_FONT_HYPER_HIT,
+		tx, y + row / 2 - (best ? ZT_FONT_HYPER_BEST : ZT_FONT_HYPER_HIT), tw, 0, false);
 	if (light) {
-		cairo_set_source_rgb(cr, 0.40, 0.40, 0.40);	/* the secondary grey on white */
+		cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_LIGHT);	/* the secondary grey on white */
 	} else {
-		cairo_set_source_rgb(cr, 0.6, 0.6, 0.6);
+		cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_DARK);
 	}
-	draw_text(cr, h->sub, FONT_REGULAR, 12.5, tx, y + row / 2 + 4, tw, 0, false);
+	draw_text(cr, h->sub, FONT_REGULAR, ZT_FONT_HYPER_SUB, tx, y + row / 2 + 4, tw, 0, false);
 	h->y0 = y;
 	h->y1 = y + row;
 }
@@ -283,14 +284,14 @@ void draw_hyper(struct zt_server *server) {
 	/* the ring, and the name */
 	set_rgb(cr, server->accent);
 	cairo_set_line_width(cr, 3);
-	cairo_arc(cr, 12 + 14, 16 + 14, 12, 0, 2 * M_PI);
+	cairo_arc(cr, ZT_MARGIN_HYPER + 14, 16 + 14, 12, 0, 2 * M_PI);
 	cairo_stroke(cr);
 	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_text(cr, "Hyperscan", FONT_SEMILIGHT, 24, 12 + 38, 13, 0, 0, false);
+	draw_text(cr, "Hyperscan", FONT_SEMILIGHT, ZT_FONT_HYPER_TITLE, ZT_MARGIN_HYPER + 38, 13, 0, 0, false);
 	/* the box, white with the keyboard up for it, and its caret; on the
 	 * white of the light theme it has an edge in the theme's ink */
 	cairo_set_source_rgb(cr, 1, 1, 1);
-	cairo_rectangle(cr, 12, HYPER_BOX_Y, w - 24, HYPER_BOX_H);
+	cairo_rectangle(cr, ZT_MARGIN_HYPER, HYPER_BOX_Y, w - 2 * ZT_MARGIN_HYPER, HYPER_BOX_H);
 	cairo_fill(cr);
 	if (light) {
 		set_rgb(cr, shell_fg_color(server));
@@ -300,13 +301,13 @@ void draw_hyper(struct zt_server *server) {
 	}
 	if (server->hyper_q[0]) {
 		cairo_set_source_rgb(cr, 0, 0, 0);
-		draw_text(cr, server->hyper_q, FONT_REGULAR, 17, 22, HYPER_BOX_Y + 9, w - 48, 0, false);
+		draw_text(cr, server->hyper_q, FONT_REGULAR, ZT_FONT_HYPER_QUERY, 22, HYPER_BOX_Y + 9, w - 48, 0, false);
 	} else {
-		cairo_set_source_rgb(cr, 0.55, 0.55, 0.55);
-		draw_text(cr, "search apps, settings, files and the web", FONT_REGULAR, 15, 22,
+		cairo_set_source_rgb(cr, ZT_RGB_PLACEHOLDER);
+		draw_text(cr, "search apps, settings, files and the web", FONT_REGULAR, ZT_FONT_HYPER_HINT, 22,
 			HYPER_BOX_Y + 11, w - 48, 0, false);
 	}
-	double caret = 22 + (server->hyper_q[0] ? text_width(server->hyper_q, FONT_REGULAR, 17) + 1 : 0);
+	double caret = 22 + (server->hyper_q[0] ? text_width(server->hyper_q, FONT_REGULAR, ZT_FONT_HYPER_QUERY) + 1 : 0);
 	cairo_set_source_rgb(cr, 0, 0, 0);
 	cairo_rectangle(cr, fmin(caret, w - 24), HYPER_BOX_Y + 9, 1.5, HYPER_BOX_H - 18);
 	cairo_fill(cr);
@@ -316,7 +317,8 @@ void draw_hyper(struct zt_server *server) {
 	double y = HYPER_LIST_Y - server->hyper_scroll;
 	if (!server->hyper_q[0]) {
 		cairo_set_source_rgb(cr, grey, grey, grey);
-		draw_text(cr, "Type to search everything on this phone.", FONT_REGULAR, 15, 12, y + 4, w - 24, 0, false);
+		draw_text(cr, "Type to search everything on this phone.", FONT_REGULAR, ZT_FONT_HYPER_HINT,
+			ZT_MARGIN_HYPER, y + 4, w - 2 * ZT_MARGIN_HYPER, 0, false);
 	}
 	static const char *names[HK_KINDS] = { "apps", "settings", "files", "web" };
 	/* the best match: the strongest of all, above the groups */
@@ -330,7 +332,7 @@ void draw_hyper(struct zt_server *server) {
 	}
 	if (best >= 0) {
 		set_rgb(cr, server->accent);
-		draw_text(cr, "best match", FONT_SEMIBOLD, 15, 12, y, 0, 0, false);
+		draw_text(cr, "best match", FONT_SEMIBOLD, ZT_FONT_HYPER_GROUP, ZT_MARGIN_HYPER, y, 0, 0, false);
 		y += 30;
 		hyper_row(server, cr, &server->hyper_hits[best], y, true);
 		y += HYPER_BEST_H + 18;
@@ -346,7 +348,7 @@ void draw_hyper(struct zt_server *server) {
 			continue;
 		}
 		set_rgb(cr, server->accent);
-		draw_text(cr, names[k], FONT_SEMIBOLD, 15, 12, y, 0, 0, false);
+		draw_text(cr, names[k], FONT_SEMIBOLD, ZT_FONT_HYPER_GROUP, ZT_MARGIN_HYPER, y, 0, 0, false);
 		y += 30;
 		for (int i = 0; i < server->n_hyper && shown < HYPER_GROUP; i++) {
 			if (server->hyper_hits[i].kind != k || i == best) {
@@ -360,7 +362,7 @@ void draw_hyper(struct zt_server *server) {
 			char more[48];
 			snprintf(more, sizeof(more), "and %d more", total - shown);
 			cairo_set_source_rgb(cr, grey, grey, grey);
-			draw_text(cr, more, FONT_REGULAR, 13, 68, y + 2, 0, 0, false);
+			draw_text(cr, more, FONT_REGULAR, ZT_FONT_HYPER_MORE, 68, y + 2, 0, 0, false);
 			y += 24;
 		}
 		y += 14;
@@ -397,7 +399,7 @@ void hyper_open(struct zt_server *server) {
 	}
 	draw_hyper(server);
 	server->hyper_t = 0;
-	animate(server, &server->hyper_t, 1.0f, 250, 0, false);
+	animate(server, &server->hyper_t, 1.0f, ZT_ANIM_HYPER_OPEN_MS, 0, false);
 	server->osk_terminal = false;
 	osk_show(server, true);
 	wlr_log(WLR_INFO, "hyperscan: open (%d files)", server->n_hyper_files);
@@ -408,7 +410,7 @@ void hyper_close(struct zt_server *server) {
 		return;
 	}
 	server->hyper = false;
-	animate(server, &server->hyper_t, 0.0f, 180, 0, true);
+	animate(server, &server->hyper_t, 0.0f, ZT_ANIM_HYPER_CLOSE_MS, 0, true);
 	if (!server->osk_terminal) {
 		osk_show(server, false);
 	}

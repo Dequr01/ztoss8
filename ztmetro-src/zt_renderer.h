@@ -8,6 +8,7 @@
 #define FROST_GRAIN	0.10f
 #define CALL_VEIL	0.72f	/* the call's backdrop: its own colour over the blur */
 #define FROST_RECS	256
+#define FOV_DEG		34	/* vertical field of view of the one projection */
 
 extern GLfloat frost_rec_clear[4];
 extern bool frost_recording, frost_rec_full;

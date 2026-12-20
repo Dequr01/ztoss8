@@ -428,7 +428,7 @@ void draw_sensorhub_fail(struct zt_server *server) {
 
 	/* Red warning sign: triangle */
 	double tri_w = 72.0, tri_h = 64.0;
-	cairo_set_source_rgb(cr, 0.95, 0.2, 0.2);
+	cairo_set_source_rgb(cr, ZT_RGB_FAIL_RED);
 	cairo_set_line_width(cr, 4.0);
 	cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
 	cairo_move_to(cr, cx, cy - tri_h / 2.0);
@@ -446,14 +446,14 @@ void draw_sensorhub_fail(struct zt_server *server) {
 	cairo_fill(cr);
 
 	/* Warning text */
-	double pad = 28.0;
+	double pad = ZT_PAD_SENSORHUB_FAIL;
 	double content_w = server->width - 2 * pad;
 	double text_y = cy + tri_h / 2.0 + 36.0;
 
 	cairo_set_source_rgb(cr, ink, ink, ink);
 	wrap_text(cr, "ztOSCoreSensorFramework failed to initialize Samsung SensorHub. "
 		"Please do a hot reboot (Go to twrp -> Reboot -> System). "
-		"This will initialize the SensorHub.", FONT_REGULAR, 17.0, pad, text_y, content_w, true);
+		"This will initialize the SensorHub.", FONT_REGULAR, ZT_FONT_FAIL_BODY, pad, text_y, content_w, true);
 
 	/* Buttons: Reboot & Continue Anyway, positioned comfortably above nav bar */
 	double btn_h = 48.0;
@@ -463,34 +463,34 @@ void draw_sensorhub_fail(struct zt_server *server) {
 	cairo_set_line_width(cr, 2.0);
 
 	/* Reboot button */
-	cairo_set_source_rgb(cr, 0.95, 0.2, 0.2);
+	cairo_set_source_rgb(cr, ZT_RGB_FAIL_RED);
 	cairo_rectangle(cr, pad, btn_y1, content_w, btn_h);
 	cairo_stroke(cr);
 	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_text(cr, "Reboot", FONT_SEMIBOLD, 16.0, pad, btn_y1, content_w, btn_h, true);
+	draw_text(cr, "Reboot", FONT_SEMIBOLD, ZT_FONT_FAIL_BTN, pad, btn_y1, content_w, btn_h, true);
 
 	/* Continue Anyway button */
 	if (light) {
-		cairo_set_source_rgb(cr, 0.40, 0.40, 0.40);	/* the secondary grey on white */
+		cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_LIGHT);	/* the secondary grey on white */
 	} else {
-		cairo_set_source_rgb(cr, 0.7, 0.7, 0.7);
+		cairo_set_source_rgb(cr, ZT_RGB_FAIL_BTN_DARK);
 	}
 	cairo_rectangle(cr, pad, btn_y2, content_w, btn_h);
 	cairo_stroke(cr);
 	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_text(cr, "Continue Anyway", FONT_REGULAR, 16.0, pad, btn_y2, content_w, btn_h, true);
+	draw_text(cr, "Continue Anyway", FONT_REGULAR, ZT_FONT_FAIL_BTN, pad, btn_y2, content_w, btn_h, true);
 
 	zt_buffer_show(server, &server->sensorhub_fail_layer, buffer, cr, server->width, server->height);
 }
 
 static void boot_anim_start(struct zt_server *server) {
 	/* 1. Hold the ztOS splash, then swipe up nav bar icons one by one from below */
-	animate(server, &server->nav_icon_y[0], 0.0f, 480, 700, false);
-	animate(server, &server->nav_icon_y[1], 0.0f, 480, 1050, false);
-	animate(server, &server->nav_icon_y[2], 0.0f, 480, 1400, false);
+	animate(server, &server->nav_icon_y[0], 0.0f, ZT_ANIM_NAV_RISE_MS, 700, false);
+	animate(server, &server->nav_icon_y[1], 0.0f, ZT_ANIM_NAV_RISE_MS, 1050, false);
+	animate(server, &server->nav_icon_y[2], 0.0f, ZT_ANIM_NAV_RISE_MS, 1400, false);
 
 	/* 2. Pause to let the full nav bar settle, then gracefully drop the lockscreen from top */
-	animate(server, &server->lock_y, 0.0f, 750, 2200, false);
+	animate(server, &server->lock_y, 0.0f, ZT_ANIM_BOOT_UNLOCK_MS, 2200, false);
 	damage(server);
 }
 
@@ -546,7 +546,7 @@ int boot_check_sensorhub(void *data) {
 	 * boot, long after the shell starts (~5 s). At 2.5 s it warned every boot.
 	 */
 	if (sensor_ready || (server->boot_check_count < 350 && !test_fail)) {
-		wl_event_source_timer_update(server->boot_check_timer, 100);
+		wl_event_source_timer_update(server->boot_check_timer, ZT_TIMER_BOOT_POLL_MS);
 		return 0;
 	}
 
@@ -557,7 +557,7 @@ int boot_check_sensorhub(void *data) {
 		draw_sensorhub_fail(server);
 		damage(server);
 	}
-	wl_event_source_timer_update(server->boot_check_timer, 100);
+	wl_event_source_timer_update(server->boot_check_timer, ZT_TIMER_BOOT_POLL_MS);
 	return 0;
 }
 

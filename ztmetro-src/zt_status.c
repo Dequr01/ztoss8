@@ -192,19 +192,19 @@ void modem_read(struct zt_server *server) {
 
 /* Five bars, `lit` of them white and the rest faint; with `sweep` 0..4 (no
  * service) only that one bar is lit instead. */
-static void draw_signal(cairo_t *cr, double x, double base, double w, double h, int lit, int sweep,
+void draw_signal(cairo_t *cr, double x, double base, double w, double h, int lit, int sweep,
 		double fr, double fg, double fb) {
 	double pitch = w / 4.8, bar = pitch * 0.8;	/* five bars, four gaps */
 	for (int i = 0; i < 5; i++) {
 		double bh = h * (0.2 + 0.2 * i);
 		bool on = sweep >= 0 ? i == sweep : i < lit;
-		cairo_set_source_rgba(cr, fr, fg, fb, on ? 1.0 : 0.3);
+		cairo_set_source_rgba(cr, fr, fg, fb, on ? 1.0 : ZT_ALPHA_SIGNAL_DIM);
 		cairo_rectangle(cr, x + i * pitch, base - bh, bar, bh);
 		cairo_fill(cr);
 	}
 }
 
-static void draw_wifi(cairo_t *cr, double x, double base, double s, int bars,
+void draw_wifi(cairo_t *cr, double x, double base, double s, int bars,
 		double fr, double fg, double fb) {
 	/* A quarter fan whose corner is the glyph's bottom right. Measured off
 	 * the Windows Phone 8.1 glyph, as fractions of its size: three bands
@@ -218,7 +218,7 @@ static void draw_wifi(cairo_t *cr, double x, double base, double s, int bars,
 	cairo_set_line_width(cr, band);
 	for (int i = 0; i < 3; i++) {
 		/* the bands the signal does not reach stay, dimmed like the bars */
-		cairo_set_source_rgba(cr, fr, fg, fb, bars >= 3 - i ? 1.0 : 0.35);
+		cairo_set_source_rgba(cr, fr, fg, fb, bars >= 3 - i ? 1.0 : ZT_ALPHA_WIFI_DIM);
 		cairo_new_sub_path(cr);
 		cairo_arc(cr, cx, cy, s * outer[i] - band / 2, -M_PI, -M_PI / 2);
 		cairo_stroke(cr);
@@ -234,7 +234,7 @@ void draw_shade(struct zt_server *server);
 /* The mark of the network the data goes over: a small arrow up and to the
  * left, in a square of side `s` whose top left corner is (x, y). (Drawn
  * pointing right, and mirrored.) */
-static void draw_data_arrow(cairo_t *cr, double x, double y, double s,
+void draw_data_arrow(cairo_t *cr, double x, double y, double s,
 		double fr, double fg, double fb) {
 	double w = s * 0.24;
 	cairo_save(cr);
@@ -360,7 +360,7 @@ static void st_cell_put(struct zt_server *server, int k, double x0, double y0, d
 	server->st_cell[k].on = true;
 }
 
-static void status_row(struct zt_server *server, cairo_t *cr, bool details, bool live, bool themed,
+void status_row(struct zt_server *server, cairo_t *cr, bool details, bool live, bool themed,
 		int lock_ink) {
 	/* White ink on the lock screen (over the wallpaper/accent) and while a call
 	 * rings; on the status bar, peek and shade it follows the shell theme.
@@ -386,9 +386,9 @@ static void status_row(struct zt_server *server, cairo_t *cr, bool details, bool
 	 * about 6.8 % of the screen's width and 2.8 % of it high, and the clock's
 	 * digits are as tall as the battery. */
 	const double cell = round(server->width * 0.032 * 2) / 2;	/* battery cell height */
-	const double right = server->width - 14;			/* Start's own side margin */
+	const double right = server->width - ZT_MARGIN_STATUS;			/* Start's own side margin */
 	const double base = (STATUS_H + cell) / 2;	/* the baseline everything stands on */
-	double x = 14;
+	double x = ZT_MARGIN_STATUS;
 	const double arrow = cell * 0.4;
 	/* the mobile network first: an aeroplane with the radio off, else the
 	 * bars, and beside them what kind of data there is (4G, H+, H, 3G, E, G).
@@ -449,7 +449,7 @@ static void status_row(struct zt_server *server, cairo_t *cr, bool details, bool
 		if (server->bt_name[0]) {
 			cairo_set_source_rgb(cr, fgr, fgg, fgb);
 		} else {
-			cairo_set_source_rgb(cr, 0.6, 0.6, 0.6);
+			cairo_set_source_rgb(cr, ZT_RGB_SUBTEXT_DARK);
 		}
 		draw_icon(cr, "bluetooth", x + s * 0.35, base - s / 2, s);
 		st_cell_put(server, ST_BT, x + s * 0.35 - s / 2, base - s, x + s * 0.35 + s / 2, base);
@@ -512,7 +512,7 @@ static void status_row(struct zt_server *server, cairo_t *cr, bool details, bool
 		double max_fill_w = bw - 2 * inset;
 		double fill_w = max_fill_w * battery / 100.0;
 		if (battery <= 15)
-			cairo_set_source_rgb(cr, 0.898, 0.078, 0.0);
+			cairo_set_source_rgb(cr, ZT_RGB_BATTERY_LOW);
 		else
 			cairo_set_source_rgb(cr, fgr, fgg, fgb);
 		if (fill_w > 0) {
@@ -657,7 +657,7 @@ static void status_row(struct zt_server *server, cairo_t *cr, bool details, bool
 			strcmp(server->cell_sim, "ready") != 0 ? "No SIM" :
 			server->cell_operator[0] ? server->cell_operator :
 			strcmp(server->cell_reg, "searching") == 0 ? "Searching..." : "No service";
-		draw_text(cr, sim, FONT_REGULAR, size, 14, y, 0, 0, false);
+		draw_text(cr, sim, FONT_REGULAR, size, ZT_MARGIN_STATUS, y, 0, 0, false);
 	}
 }
 
@@ -786,7 +786,7 @@ int status_idle(void *data) {
 	struct zt_server *server = data;
 	if (server->st_pending && (shell_in_motion(server) || server->moving || server->rot_phase != ROT_IDLE ||
 			shade_pulling(server))) {
-		wl_event_source_timer_update(server->st_idle, 150);	/* (still settling: later) */
+		wl_event_source_timer_update(server->st_idle, ZT_TIMER_STATUS_SETTLE_MS);	/* (still settling: later) */
 		return 0;
 	}
 	wl_event_source_remove(server->st_idle);
@@ -832,7 +832,7 @@ void draw_status(struct zt_server *server) {
 		if (shell_light(server)) {
 			set_rgb(cr, shell_bg_color(server));
 		} else {
-			cairo_set_source_rgb(cr, 0.10, 0.10, 0.10);
+			cairo_set_source_rgb(cr, ZT_RGB_CALL_STATUS_DARK);
 		}
 		cairo_paint(cr);
 	} else if (retro_on(server)) {
@@ -883,7 +883,7 @@ void draw_status(struct zt_server *server) {
 		if (!server->shade_later) {
 			server->shade_later = wl_event_loop_add_timer(server->loop, shade_later_fired, server);
 		}
-		if (server->shade_later) wl_event_source_timer_update(server->shade_later, 600);
+		if (server->shade_later) wl_event_source_timer_update(server->shade_later, ZT_TIMER_SHADE_ROW_MS);
 	}
 }
 
@@ -922,10 +922,10 @@ void peek_show(struct zt_server *server, bool show) {
 		server->peek = fmaxf(server->peek, 0.002f);
 		modem_read(server);
 		draw_status(server);
-		animate(server, &server->peek, 1.0f, 180, 0, false);
+		animate(server, &server->peek, 1.0f, ZT_ANIM_PEEK_SHOW_MS, 0, false);
 		wl_event_source_timer_update(server->peek_timer, 0);
 	} else {
-		animate(server, &server->peek, 0.0f, 220, 0, false);
+		animate(server, &server->peek, 0.0f, ZT_ANIM_PEEK_HIDE_MS, 0, false);
 	}
 }
 
@@ -954,407 +954,6 @@ void plug_over(struct zt_server *server, float oy, bool lock) {
 	}
 }
 
-/* The apps with notifications waiting, newest first, and how many each has:
- * the lock screen's row of marks. Returns how many apps (at most cap). */
-static int note_apps(struct zt_server *server, const char **names, int *counts, int cap) {
-	int n = 0;
-	for (int i = 0; i < server->n_notes; i++) {
-		const char *app = server->notes[i].app[0] ? server->notes[i].app : "System";
-		int k = 0;
-		while (k < n && strcmp(names[k], app) != 0) k++;
-		if (k < n) {
-			counts[k]++;
-		} else if (n < cap) {
-			names[n] = app;
-			counts[n++] = 1;
-		}
-	}
-	return n;
-}
-
-/* the Metro lock screen's glyph for an app, by what kind of app it is;
- * NULL: none fits (its initial is drawn instead) */
-static const char *note_glyph(const char *app) {
-	static const struct { const char *word, *icon; } KINDS[] = {
-		{ "whatsapp", "message" }, { "message", "message" }, { "chat", "message" }, { "sms", "message" },
-		{ "telegram", "message" }, { "signal", "message" }, { "phone", "phone" }, { "call", "phone" },
-		{ "mail", "mail" }, { "music", "music" }, { "calendar", "calendar" }, { "alarm", "calendar" },
-		{ "camera", "camera" }, { "photo", "photo" }, { "gallery", "photo" }, { "store", "store" },
-		{ "browser", "globe" }, { "web", "globe" }, { "people", "people" }, { "contact", "people" },
-		{ "map", "map" }, { "terminal", "terminal" }, { "setting", "gear" }, { "system", "gear" },
-	};
-	for (size_t i = 0; i < sizeof(KINDS) / sizeof(KINDS[0]); i++) {
-		if (strcasestr(app, KINDS[i].word)) return KINDS[i].icon;
-	}
-	return NULL;
-}
-
-/* The two-shard ztMETRO mark (assets/logo/ztmetro-logo.svg, viewBox
- * 73.65 x 68.49), filled in the current source colour, centred on (cx,cy) and
- * s points wide. The same polygons the nav bar's centre and the unlock splash
- * draw; no SVG is parsed at draw time. */
-static void draw_ztos_logo(cairo_t *cr, double cx, double cy, double s) {
-	cairo_save(cr);
-	cairo_translate(cr, cx - s / 2.0, cy - (68.49 * s / 73.65) / 2.0);
-	cairo_scale(cr, s / 73.65, s / 73.65);
-	cairo_move_to(cr, 46.47, 10.87); cairo_line_to(cr, 0, 18.23); cairo_line_to(cr, 0, 65.35); cairo_close_path(cr); cairo_fill(cr);
-	cairo_move_to(cr, 73.65, 68.49); cairo_line_to(cr, 23.23, 61.63); cairo_line_to(cr, 73.64, 0); cairo_close_path(cr); cairo_fill(cr);
-	cairo_restore(cr);
-}
-
-/* A notification from ztOS itself, not a Waydroid or desktop app: it brings no
- * icon of its own and its name is the shell's. These show the ztMETRO mark in
- * place of a generic glyph or an initial. `who` is what the sender said (empty
- * for the shell's own notes); a real sender id means an app, so not ztOS. */
-static bool note_is_ztos(const char *app, const char *who) {
-	if (who && who[0] && strcasecmp(who, "ztos") != 0 &&
-			strcasecmp(who, "system") != 0 && strcasecmp(who, "ztmetro") != 0) {
-		return false;
-	}
-	return app[0] == 0 || strcasecmp(app, "System") == 0 ||
-		strncasecmp(app, "ztOS", 4) == 0 || strncasecmp(app, "ztMETRO", 7) == 0;
-}
-
-/* A glyph that says nothing about the app: the initial or a kind is better. */
-static bool note_key_usable(struct zt_server *server, const char *key) {
-	return key[0] && strcmp(key, "-") != 0 && strcmp(key, "applications-other") != 0 &&
-		glyph_get(server, key);
-}
-
-/* The glyph ztapps made for a notification's app, or NULL. `who` is what the
- * sender said: "waydroid.<package>" from Android, a desktop entry's id, an
- * icon's name or file, or nothing; then the app's name is all there is. Looked
- * for at each drawing, as the app list can come after the notification. */
-const char *note_key(struct zt_server *server, const char *app, const char *who) {
-	char id[96];
-	const char *base = strrchr(who, '/');
-	snprintf(id, sizeof(id), "%s", base ? base + 1 : who);
-	size_t len = strlen(id);
-	if (len > 8 && strcmp(id + len - 8, ".desktop") == 0) {
-		id[len - 8] = 0;
-	}
-	const char *package = strncmp(id, "waydroid.", 9) == 0 ? id + 9 : id;
-	if (package[0]) {
-		char launch[120];
-		snprintf(launch, sizeof(launch), " launch %s ", package);
-		for (int i = 0; i < server->n_items; i++) {
-			const struct app_item *it = &server->items[i];
-			if (it->header || !note_key_usable(server, it->key)) {
-				continue;
-			}
-			const char *file = strrchr(it->desktop_path, '/');
-			file = file ? file + 1 : it->desktop_path;
-			size_t n = strlen(package);
-			if (strstr(it->command, launch) ||
-					(strncasecmp(file, package, n) == 0 && strcmp(file + n, ".desktop") == 0)) {
-				return it->key;
-			}
-		}
-		/* not in the app list (Waydroid's own launchers are kept out of it);
-		 * ztapps still makes their glyphs, by the icon file's name */
-		static char key[128];
-		static const char *const FORMS[] = { "%s.png", "ztos-android-%s.png", "ztos-android-%s", "%s" };
-		for (size_t i = 0; i < sizeof(FORMS) / sizeof(FORMS[0]); i++) {
-			snprintf(key, sizeof(key), FORMS[i], package);
-			if (note_key_usable(server, key)) {
-				return key;
-			}
-		}
-	}
-	/* by name: its own first, then the one the phone runs in Waydroid */
-	static const char SUFFIX[] = " (Waydroid)";
-	for (int pass = 0; pass < 2 && app[0]; pass++) {
-		for (int i = 0; i < server->n_items; i++) {
-			const struct app_item *it = &server->items[i];
-			if (it->header || !note_key_usable(server, it->key)) {
-				continue;
-			}
-			size_t n = strlen(app);
-			if (pass == 0 ? strcasecmp(it->name, app) == 0 :
-					strncasecmp(it->name, app, n) == 0 && strcmp(it->name + n, SUFFIX) == 0) {
-				return it->key;
-			}
-		}
-	}
-	return NULL;
-}
-
-/* What the sender said of the newest notification of the app called `app`. */
-static const char *note_who(struct zt_server *server, const char *app) {
-	for (int i = 0; i < server->n_notes; i++) {
-		if (strcmp(server->notes[i].app[0] ? server->notes[i].app : "System", app) == 0) {
-			return server->notes[i].who;
-		}
-	}
-	return "";
-}
-
-/* The DotMatrix style's lock screen: dots on black, the clock in the middle
- * with the status icons over it and the waiting apps under the date. */
-static void retro_paint_lock(struct zt_server *server, cairo_t *cr) {
-	struct dm_screen field;
-	uint8_t *buf;
-	if (!retro_strip(server, server->height, &field, &buf)) {
-		return;
-	}
-	retro_feed(server);
-	const char *names[DM_LOCK_APPS];
-	int counts[DM_LOCK_APPS];
-	int n = note_apps(server, names, counts, DM_LOCK_APPS);
-	struct dm_lock_app apps[DM_LOCK_APPS];
-	for (int i = 0; i < n; i++) {
-		apps[i].name = names[i];
-		apps[i].count = counts[i];
-	}
-	struct dm_grid g;
-	dm_grid_init(&g, &field, buf);
-	struct dm_config cfg;
-	dm_launcher_get_config(server->dm, &cfg);
-	dm_chrome_lock(&g, &server->dm_st, wall_ms(), cfg.h24, apps, n);
-	dm_cairo_paint(cr, &g, server->dm_palette, server->dm_amoled ? 0 : 0.09f, 0.7f);
-	free(buf);
-	dm_screen_finish(&field);
-}
-
-/* The Metro lock's clock block (time, day, date) is drawn low on the screen,
- * where Windows Phone has it. With notifications waiting it is raised by
- * LOCK_LIFT, so the row of marks under the date clears the bottom edge by the
- * nav bar's height and a little over: the row ends 43 points under the date
- * at rest, and NAV_H + 16 is the room wanted below it. */
-#define LOCK_CLOCK_H 220.0
-#define LOCK_NOTE_H 80.0
-
-/* Shared Metro Now Playing card (Prev / Play-Pause / Next) used by both
- * Action Center and Lock Screen. */
-static void draw_media_card(struct zt_server *server, cairo_t *cr, double x, double y,
-		double w, double h, bool glass) {
-	bool light = !glass && shell_light(server);
-	double bg = glass ? 0.08 : (light ? 0.94 : 0.14);
-	double ink = light ? 0.0 : 1.0;
-	double grey = light ? 0.38 : 0.68;
-	if (glass) {
-		cairo_set_source_rgba(cr, bg, bg, bg, 0.72);
-	} else {
-		cairo_set_source_rgb(cr, bg, bg, bg);
-	}
-	cairo_rectangle(cr, x, y, w, h);
-	cairo_fill(cr);
-	set_rgb(cr, server->accent);
-	cairo_rectangle(cr, x, y, 4.0, h);
-	cairo_fill(cr);
-
-	double bw = 44.0, bx = x + w - 8.0 - 3.0 * bw, cy = y + h / 2.0;
-	double tw = bx - (x + 14.0) - 8.0;
-	if (tw < 40.0) tw = 40.0;
-	cairo_set_source_rgb(cr, ink, ink, ink);
-	draw_text(cr, server->media_title[0] ? server->media_title : "Now Playing",
-		FONT_SEMIBOLD, 14.5, x + 14.0, y + 11.0, tw, 0, false);
-	cairo_set_source_rgb(cr, grey, grey, grey);
-	draw_text(cr, server->media_artist[0] ? server->media_artist : "Media",
-		FONT_REGULAR, 12.5, x + 14.0, y + 34.0, tw, 0, false);
-
-	cairo_set_source_rgb(cr, ink, ink, ink);
-	for (int k = 0; k < 3; k++) {
-		double cx = bx + bw * k + bw / 2.0;
-		if (k == 1 && server->media_playing) {
-			cairo_rectangle(cr, cx - 7, cy - 9, 5, 18);
-			cairo_rectangle(cr, cx + 2, cy - 9, 5, 18);
-		} else if (k == 1) {
-			cairo_move_to(cr, cx - 6, cy - 10);
-			cairo_line_to(cr, cx + 9, cy);
-			cairo_line_to(cr, cx - 6, cy + 10);
-			cairo_close_path(cr);
-		} else {
-			double d = k == 0 ? -1.0 : 1.0;
-			for (int j = 0; j < 2; j++) {
-				double x0 = cx - d * 9 + d * j * 8;
-				cairo_move_to(cr, x0, cy - 7);
-				cairo_line_to(cr, x0 + d * 8, cy);
-				cairo_line_to(cr, x0, cy + 7);
-				cairo_close_path(cr);
-			}
-			cairo_rectangle(cr, cx + d * 8 - 1, cy - 7, 2, 14);
-		}
-		cairo_fill(cr);
-	}
-}
-
-static void draw_lock_clock(struct zt_server *server) {
-	double y0 = LOCK_CLOCK_Y(server);
-	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, server->width, LOCK_CLOCK_H, &cr);
-	cairo_translate(cr, 0, -y0);	/* drawn in screen coordinates, at rest (low) */
-	time_t now = time(NULL);
-	struct tm tm;
-	localtime_r(&now, &tm);
-	char line[64];
-	cairo_set_source_rgb(cr, 1, 1, 1);
-	strftime(line, sizeof(line), "%H:%M", &tm);
-	draw_text(cr, line, FONT_LIGHT, 92, 16, server->height - 268, 0, 0, false);
-	strftime(line, sizeof(line), "%A", &tm);
-	draw_text(cr, line, FONT_SEMILIGHT, 30, 20, server->height - 156, 0, 0, false);
-	strftime(line, sizeof(line), "%B %-d", &tm);
-	draw_text(cr, line, FONT_SEMILIGHT, 30, 20, server->height - 120, 0, 0, false);
-	zt_buffer_show(server, &server->lock_clock_layer, buffer, cr, server->width, LOCK_CLOCK_H);
-}
-
-/* The row of each app's glyph (or initial) with its count, as Windows Phone's,
- * at its place under the raised date. With no notifications the last row
- * stays as it was, to fade out. */
-static void draw_lock_notes(struct zt_server *server) {
-	const char *names[5];
-	int counts[5];
-	int n = note_apps(server, names, counts, 5);
-	if (n == 0 && server->lock_note_layer.tex) {
-		return;
-	}
-	double y0 = LOCK_NOTE_Y(server);
-	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, server->width, LOCK_NOTE_H, &cr);
-	cairo_translate(cr, 0, -y0);
-	char line[64];
-	double x = 22, cy = server->height - 120 - LOCK_LIFT + 30 + 34;
-	for (int i = 0; i < n; i++) {
-		const char *key = note_key(server, names[i], note_who(server, names[i]));
-		const char *glyph = note_glyph(names[i]);
-		cairo_set_source_rgb(cr, 1, 1, 1);
-		if (key) {
-			char icon[80];
-			snprintf(icon, sizeof(icon), "@%s", key);
-			draw_glyph(server, cr, icon, NULL, x + 13, cy, 26);
-		} else if (note_is_ztos(names[i], note_who(server, names[i]))) {
-			draw_ztos_logo(cr, x + 13, cy, 24);
-		} else if (glyph) {
-			draw_icon(cr, glyph, x + 13, cy, 26);
-		} else {
-			char initial[2] = { (char)toupper((unsigned char)names[i][0]), 0 };
-			cairo_set_line_width(cr, 1.5);
-			cairo_rectangle(cr, x + 1, cy - 12, 24, 24);
-			cairo_stroke(cr);
-			draw_text(cr, initial, FONT_SEMIBOLD, 15, x + 1, cy - 12, 24, 24, true);
-		}
-		snprintf(line, sizeof(line), "%d", counts[i]);
-		draw_text(cr, line, FONT_SEMILIGHT, 22, x + 32, cy - 15, 0, 0, false);
-		x += 32 + text_width(line, FONT_SEMILIGHT, 22) + 22;
-	}
-	zt_buffer_show(server, &server->lock_note_layer, buffer, cr, server->width, LOCK_NOTE_H);
-}
-
-// moved to zt_notifications.h
-
-void draw_lock_media(struct zt_server *server) {
-	if (server->width == 0 || g_dump_dir) {
-		return;
-	}
-	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, server->width, LOCK_MEDIA_H, &cr);
-	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-	cairo_set_source_rgba(cr, 0, 0, 0, 0);
-	cairo_paint(cr);
-	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-	if (server->media) {
-		draw_media_card(server, cr, 12.0, 0.0, server->width - 24.0, LOCK_MEDIA_H, true);
-	}
-	zt_buffer_show(server, &server->lock_media_layer, buffer, cr, server->width, LOCK_MEDIA_H);
-}
-
-/* Raise the clock block (and show the row) while any notification waits, and
- * lower it again with the last gone: eased out over 300 ms when the lock
- * screen is in view and `animated`, else at once. */
-static void lock_lift_sync(struct zt_server *server, bool animated) {
-	const char *names[5];
-	int counts[5];
-	float to = note_apps(server, names, counts, 5) > 0 ? 1.0f : 0.0f;
-	if (anim_target(server, &server->lock_lift) == to) {
-		return;
-	}
-	if (animated && server->screen_on && server->locked && server->lock_y > -1.0f) {
-		animate_wplog(server, &server->lock_lift, to, 300, 0, 8.0f);
-	} else {
-		server->lock_lift = to;
-		if (animating(server, &server->lock_lift)) {
-			animate(server, &server->lock_lift, to, 1, 0, true);
-		}
-	}
-}
-
-/* The notifications changed (one arrived, or they were cleared). */
-void lock_notes_changed(struct zt_server *server) {
-	if (server->width == 0 || retro_on(server) || !server->lock_layer.tex) {
-		return;
-	}
-	draw_lock_notes(server);
-	lock_lift_sync(server, true);
-	damage(server);
-}
-
-/* the Metro lock's status row, in the ink the wallpaper chose */
-static void draw_lock_status(struct zt_server *server) {
-	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, server->width, STATUS_H, &cr);
-	status_row(server, cr, false, false, false, server->lock_status_ink);
-	zt_buffer_show(server, &server->lock_status_layer, buffer, cr, server->width, STATUS_H);
-}
-
-/* the lock's status row changed: under DotMatrix the lock is one picture */
-void lock_status_redraw(struct zt_server *server) {
-	if (retro_on(server)) {
-		draw_lock(server);
-	} else {
-		draw_lock_status(server);
-	}
-}
-
-void draw_lock(struct zt_server *server) {
-	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, server->width, server->height, &cr);
-	if (retro_on(server)) {
-		cairo_set_source_rgb(cr, 0, 0, 0);
-		cairo_paint(cr);
-		retro_paint_lock(server, cr);
-		zt_buffer_show(server, &server->lock_layer, buffer, cr, server->width, server->height);
-		return;
-	}
-	double r = ((server->accent >> 16) & 0xff) / 255.0, g = ((server->accent >> 8) & 0xff) / 255.0,
-		b = (server->accent & 0xff) / 255.0;
-	cairo_pattern_t *fade = cairo_pattern_create_linear(0, 0, 0, server->height);
-	cairo_pattern_add_color_stop_rgb(fade, 0.0, 0, 0, 0);
-	cairo_pattern_add_color_stop_rgb(fade, 0.25, 0, 0, 0);
-	cairo_pattern_add_color_stop_rgb(fade, 1.0, r * 0.5, g * 0.5, b * 0.5);
-	cairo_set_source(cr, fade);
-	cairo_paint(cr);
-	cairo_pattern_destroy(fade);
-	if (server->lock_wall) {
-		/* the photo, and a shade rising from the bottom for the clock */
-		cairo_save(cr);
-		cairo_scale(cr, 1.0 / server->scale, 1.0 / server->scale);
-		cairo_set_source_surface(cr, server->lock_wall, 0, 0);
-		cairo_paint(cr);
-		cairo_restore(cr);
-		cairo_pattern_t *shade = cairo_pattern_create_linear(0, 0, 0, server->height);
-		cairo_pattern_add_color_stop_rgba(shade, 0.0, 0, 0, 0, 0.25);
-		cairo_pattern_add_color_stop_rgba(shade, 0.15, 0, 0, 0, 0.0);
-		cairo_pattern_add_color_stop_rgba(shade, 0.55, 0, 0, 0, 0.0);
-		cairo_pattern_add_color_stop_rgba(shade, 1.0, 0, 0, 0, 0.5);
-		cairo_set_source(cr, shade);
-		cairo_paint(cr);
-		cairo_pattern_destroy(shade);
-	}
-	/* over the wallpaper/accent: white by default, or the ink the wallpaper's
-	 * brightness chose (lock_status_ink; -1 until computed falls back to white) */
-	zt_buffer_show(server, &server->lock_layer, buffer, cr, server->width, server->height);
-	/* the status row is a layer of its own over the photo: a signal bar
-	 * stepping or an icon coming in redraws that strip, not the whole
-	 * screen (a full lock redraw every 320 ms stuttered the boot drop) */
-	draw_lock_status(server);
-	/* the clock block and the notification row are layers of their own, so
-	 * that a notification arriving moves them without redrawing the photo */
-	draw_lock_clock(server);
-	draw_lock_notes(server);
-	draw_lock_media(server);
-	lock_lift_sync(server, false);
-}
-
 /* The system sounds (sounds/ztos-sounds.c plays them, indices as its
  * files[]): Windows Phone's own, from its sound kit. */
 
@@ -1373,22 +972,6 @@ void ui_sound(struct zt_server *server, enum ui_sound sound) {
 	if (sound == UIS_KEY || sound == UIS_SPACE || sound == UIS_FUNCTION) percent = percent * 35 / 100;
 	unsigned char packet[2] = { (unsigned char)sound, (unsigned char)percent };
 	sendto(server->key_sound_fd, packet, sizeof(packet), MSG_DONTWAIT, (struct sockaddr *)&addr, sizeof(addr));
-}
-
-void lock(struct zt_server *server) {
-	if (server->width == 0 || !server->lock_enabled) {
-		return;
-	}
-	server->locked = true;
-	server->switcher = false;
-	server->switch_t = 0.0f;
-	animate(server, &server->switch_t, 0.0f, 1, 0, true);
-	animate(server, &server->lock_y, 0.0f, 1, 0, true);
-	server->lock_y = 0.0f;
-	server->pc_pad = false;
-	draw_lock(server);
-	pc_status_refresh(server);	/* whether a passcode is to be asked for */
-	wlr_log(WLR_INFO, "locked");
 }
 
 /* Once a second, and only while the screen is on: whether the network in use
@@ -1502,7 +1085,7 @@ int net_tick(void *data) {
 		draw_status(server);
 		damage(server);
 	}
-	wl_event_source_timer_update(server->net_timer, 1000);
+	wl_event_source_timer_update(server->net_timer, ZT_TIMER_NET_TICK_MS);
 	return 0;
 }
 
@@ -1523,634 +1106,6 @@ int clock_tick(void *data) {
 	time_t now = time(NULL);
 	wl_event_source_timer_update(server->clock_timer, (60 - now % 60) * 1000 + 50);
 	return 0;
-}
-
-/*
- * The action centre: pulled down from the status bar, it covers everything
- * above the nav bar. From the top: the status row with its second line, a
- * grid of quick actions four across, CLEAR ALL and COLLAPSE, the
- * notifications, and a bar in the accent colour to push it back up by.
- *
- * Laid out once here, in points from the top of the panel, for drawing and
- * for finding what a finger is on.
- */
-#define SHADE_TOP	50	/* where the quick actions start */
-#define SHADE_SIDE	4
-#define SHADE_GAP	3
-/* (SHADE_HANDLE, the bar along its bottom, is with SHADE_MAX_H at the top) */
-#define NOTE_HEAD_H	40	/* an app's name above its first notification */
-#define NOTE_GROUP_GAP	10	/* and the gap after its last */
-#define NOTE_FIRST_Y	16	/* where the list's first line sits in its window */
-
-void shade_tile_rect(struct zt_server *server, int index, double *x, double *y,
-		double *w, double *h) {
-	*w = (server->width - 2 * SHADE_SIDE - 3 * SHADE_GAP) / 4.0;
-	*h = round(*w * 0.66);		/* the quick actions are about 3:2 */
-	*x = SHADE_SIDE + (index % 4) * (*w + SHADE_GAP);
-	*y = SHADE_TOP + (index / 4) * (*h + SHADE_GAP);
-}
-
-static double shade_links_y(struct zt_server *server) {
-	double x, y, w, h;
-	shade_tile_rect(server, 4, &x, &y, &w, &h);
-	return y + h + 12;
-}
-
-#define SHADE_MEDIA_H 68.0
-#define SHADE_MEDIA_Y(server) (shade_links_y(server) + 28.0)
-
-/* What is at (x, y) of the panel: 0..7 a quick action, 8 CLEAR ALL,
- * 9 ALL SETTINGS, 10 the bar along the bottom, 11..13 media buttons,
- * 20.. a notification, -1 nothing. */
-int shade_hit(struct zt_server *server, double x, double y) {
-	for (int i = 0; i < 8; i++) {
-		double tx, ty, tw, th;
-		shade_tile_rect(server, i, &tx, &ty, &tw, &th);
-		if (x >= tx && x < tx + tw && y >= ty && y < ty + th) {
-			return i;
-		}
-	}
-	double links = shade_links_y(server);
-	if (y >= links - 8 && y < links + 26) {
-		return x < server->width / 2.0 ? 8 : 9;
-	}
-	if (server->media) {
-		double my = SHADE_MEDIA_Y(server);
-		if (y >= my && y < my + SHADE_MEDIA_H) {
-			double bw = 44.0, bx = (server->width - 10.0) - 8.0 - 3.0 * bw;
-			if (x >= bx && x < bx + 3.0 * bw) {
-				int k = (int)((x - bx) / bw);
-				if (k >= 0 && k <= 2) return 11 + k;
-			}
-			return -1;
-		}
-	}
-	if (server->orient == 0 && y >= SHADE_MAX_H - SHADE_HANDLE - 14) {
-		return 10;	/* (turned, its bar is along its side: see touch_begin) */
-	}
-	/* a notification: only where the list shows through, and where it has
-	 * been scrolled to */
-	if (y >= server->note_top && y < server->note_top + server->note_view) {
-		double at = y - server->note_top + server->note_scroll;
-		for (int k = 0; k < server->n_notes; k++) {
-			double from = server->note_ty[k] + (server->note_head[k] ? NOTE_HEAD_H : 0) - 4;
-			if (at >= from && at < server->note_ty[k] + server->note_th[k] -
-					(server->note_last[k] ? NOTE_GROUP_GAP : 0) - 12) {
-				return 20 + server->note_slot[k];
-			}
-		}
-	}
-	return -1;
-}
-
-/* One quick action, drawn with its top left corner at the origin. */
-static void shade_tile_draw(struct zt_server *server, cairo_t *cr, int i, double w, double h) {
-	int q = server->quick[i];
-	bool light = shell_light(server);
-	if (q == Q_NONE) {
-		if (light) {
-			set_rgb(cr, shell_bg_color(server));	/* an empty place: the panel itself */
-		} else {
-			cairo_set_source_rgb(cr, 0.07, 0.07, 0.07);
-		}
-		cairo_rectangle(cr, 0, 0, w, h);
-		cairo_fill(cr);
-		return;
-	}
-	/* Location has nothing behind it on this phone yet (no service), nor
-	 * Bluetooth or the flashlight while their drivers are not there: shown,
-	 * faint, and not pretending to switch */
-	bool missing = q == Q_LOCATION ||
-		(q == Q_FLASHLIGHT && (!TORCH_PATH[0] || access(TORCH_PATH, W_OK) != 0)) ||
-		(q == Q_BLUETOOTH && access("/sys/class/bluetooth/hci0", F_OK) != 0);
-	bool on = q == Q_WIFI ? server->shade_wifi : q == Q_AIRPLANE ? server->shade_airplane :
-		q == Q_DATA ? server->cell_data_on : q == Q_VIBRATE ? server->haptics_enabled :
-		q == Q_FLASHLIGHT ? server->shade_torch : q == Q_BLUETOOTH ? server->shade_bt :
-		q == Q_ROTATION ? server->rotation_lock : q == Q_BRIGHTNESS;
-	/* on: the accent colour; off: a dark grey block (in light a light grey
-	 * one, with the theme's ink on it; on the accent the ink stays white) */
-	if (on) {
-		set_rgb(cr, server->accent);
-	} else if (light) {
-		cairo_set_source_rgb(cr, 0.90, 0.90, 0.90);
-	} else {
-		cairo_set_source_rgb(cr, 0.122, 0.122, 0.122);
-	}
-	cairo_rectangle(cr, 0, 0, w, h);
-	cairo_fill(cr);
-	/* glyph in the top left corner, label along the bottom left */
-	double ink = light && !on ? 0 : 1;
-	cairo_set_source_rgba(cr, ink, ink, ink, missing ? 0.3 : 1.0);
-	if (q == Q_WIFI) {
-		draw_wifi(cr, 8, 8 + 17, 17, 3, ink, ink, ink);	/* white glyph on the tile's accent/grey */
-	} else if (q == Q_DATA) {
-		/* the bars with the data's arrow over them */
-		draw_signal(cr, 8, 8 + 17, 22, 14, 5, -1, ink, ink, ink);
-		draw_data_arrow(cr, 8, 8, 7, ink, ink, ink);
-	} else if (q == Q_VIBRATE) {
-		/* a phone standing, and the lines of its shaking either side */
-		cairo_set_line_width(cr, 1.6);
-		cairo_rectangle(cr, 8 + 6, 8 + 0.8, 8, 16.4);
-		cairo_stroke(cr);
-		for (int side = 0; side < 2; side++) {
-			double x = side ? 8 + 17.5 : 8 + 2.5, d = side ? 3 : -3;
-			cairo_move_to(cr, x, 8 + 5);
-			cairo_line_to(cr, x, 8 + 13);
-			cairo_move_to(cr, x + d, 8 + 7);
-			cairo_line_to(cr, x + d, 8 + 11);
-			cairo_stroke(cr);
-		}
-	} else {
-		draw_icon(cr, QUICK[q].icon, 8 + 9, 8 + 9, 18);
-	}
-	char label[32];
-	if (q == Q_BRIGHTNESS) {
-		snprintf(label, sizeof(label), "BRIGHTNESS %d%%", server->shade_brightness);
-	} else {
-		snprintf(label, sizeof(label), "%s", QUICK[q].label);
-	}
-	draw_text(cr, label, FONT_SEMIBOLD, 7.6, 7, h - 15, w - 10, 0, false);
-}
-
-/* One place of the action centre's list, drawn with its top left at the
- * origin: the app's name when it is the first of its app, then the
- * notification: its title with the time beside it, and the text under. */
-static void note_draw(struct zt_server *server, cairo_t *cr, int slot) {
-	int i = server->note_slot[slot];
-	double y = 0;
-	if (server->note_head[slot]) {
-		/* the app: a square in the accent colour with its glyph (its initial
-		 * under DotMatrix, where a mask would not come out as dots, and when it
-		 * has none), and its name */
-		const char *app = server->notes[i].app;
-		char initial[2] = { (char)toupper((unsigned char)app[0]), 0 };
-		const char *key = dots() ? NULL : note_key(server, app, server->notes[i].who);
-		set_rgb(cr, server->accent);
-		cairo_rectangle(cr, 14, 0, 28, 28);
-		cairo_fill(cr);
-		cairo_set_source_rgb(cr, 1, 1, 1);
-		if (key) {
-			char icon[80];
-			snprintf(icon, sizeof(icon), "@%s", key);
-			draw_glyph(server, cr, icon, NULL, 28, 14, 22);
-		} else if (!dots() && note_is_ztos(app, server->notes[i].who)) {
-			draw_ztos_logo(cr, 28, 14, 20);
-		} else if (!dots() && note_glyph(app)) {
-			draw_icon(cr, note_glyph(app), 28, 14, 20);
-		} else {
-			draw_text(cr, initial, FONT_SEMIBOLD, 17, 14, 0, 28, 28, true);
-		}
-		if (shell_light(server)) {
-			/* the name is on the panel, not the square: the theme's ink (dark
-			 * keeps the glyph's white, as it was) */
-			set_rgb(cr, shell_fg_color(server));
-		}
-		draw_text(cr, app, FONT_SEMILIGHT, 22, 52, -2, server->width - 66, 0, false);
-		y = NOTE_HEAD_H;
-	}
-	time_t today = time(NULL);
-	struct tm tm_now, tm_at;
-	localtime_r(&today, &tm_now);
-	char when[16];
-	localtime_r(&server->notes[i].at, &tm_at);
-	strftime(when, sizeof(when), tm_at.tm_yday == tm_now.tm_yday &&
-		tm_at.tm_year == tm_now.tm_year ? "%H:%M" : "%a", &tm_at);
-	double when_w = text_width(when, FONT_REGULAR, 13.5);
-	set_rgb(cr, shell_fg_color(server));
-	draw_text(cr, server->notes[i].title, FONT_SEMIBOLD, 14.5, 14, y,
-		server->width - 28 - when_w - 12, 0, false);
-	draw_text(cr, when, FONT_REGULAR, 13.5, server->width - 14 - when_w, y + 1, 0, 0, false);
-	y += 21;
-	if (shell_light(server)) {
-		cairo_set_source_rgb(cr, 0.40, 0.40, 0.40);	/* the secondary grey on white */
-	} else {
-		cairo_set_source_rgb(cr, 0.62, 0.62, 0.62);
-	}
-	if (server->notes[i].expanded) {
-		/* all of it, on as many lines as it takes */
-		wrap_text(cr, server->notes[i].text, FONT_REGULAR, 13.5, 14, y, server->width - 28, false);
-	} else {
-		draw_text(cr, server->notes[i].text, FONT_REGULAR, 13.5, 14, y,
-			server->width - 28 - when_w - 12, 0, false);
-	}
-}
-
-/* Where each notification goes in the list, and how tall the list is. */
-static void notes_layout(struct zt_server *server) {
-	double links = shade_links_y(server), height = shade_panel_h(server);
-	server->note_top = links + 30 + (server->media ? SHADE_MEDIA_H + 10.0 : 0.0);
-	/* (turned, the sheet's bar is along its side, not under the list) */
-	server->note_view = height - (server->orient ? 0 : SHADE_HANDLE) - 4 - server->note_top;
-	bool listed[MAX_NOTES] = { false };
-	double y = NOTE_FIRST_Y;
-	int at = 0;
-	for (int first = 0; first < server->n_notes; first++) {
-		if (listed[first]) {
-			continue;
-		}
-		const char *app = server->notes[first].app;
-		int last = at;
-		for (int i = first; i < server->n_notes; i++) {
-			if (listed[i] || strcmp(server->notes[i].app, app) != 0) {
-				continue;
-			}
-			listed[i] = true;
-			double text_h = 19;
-			if (server->notes[i].expanded) {
-				text_h = wrap_text(NULL, server->notes[i].text, FONT_REGULAR, 13.5, 0, 0,
-					server->width - 28, false);
-			}
-			server->note_slot[at] = i;
-			server->note_head[at] = i == first;
-			server->note_last[at] = false;
-			server->note_ty[at] = (float)y;
-			server->note_th[at] = (float)((i == first ? NOTE_HEAD_H : 0) + 21 + text_h + 16);
-			y += server->note_th[at];
-			last = at++;
-		}
-		server->note_last[last] = true;
-		server->note_th[last] += NOTE_GROUP_GAP;
-		y += NOTE_GROUP_GAP;
-	}
-	/* the furthest it scrolls: its last line just clear of the window's end */
-	server->note_max = server->n_notes ? y - 6 - server->note_view : 0;
-	if (server->note_max < 0) {
-		server->note_max = 0;
-	}
-	if (server->note_scroll > server->note_max && server->note_v == 0) {
-		server->note_scroll = server->note_max;
-	}
-}
-
-/* The list's textures, drawn again only when what is on them has changed:
- * a notification came, was opened or shut, all were cleared, or the minute
- * the times on them show has turned over. */
-void notes_build(struct zt_server *server) {
-	time_t minute = time(NULL) / 60;
-	if (!server->notes_dirty && minute == server->notes_built) {
-		return;
-	}
-	server->notes_dirty = false;
-	server->notes_built = minute;
-	notes_layout(server);
-	if (g_dump_dir) {
-		return;		/* a render to files has no quads: draw_shade draws them */
-	}
-	for (int k = 0; k < server->n_notes; k++) {
-		cairo_t *cr;
-		struct zt_buffer *buffer = zt_buffer_create(server, server->width, server->note_th[k], &cr);
-		note_draw(server, cr, k);
-		zt_buffer_show(server, &server->note_layer[k], buffer, cr, server->width, server->note_th[k]);
-	}
-	/* places no longer used give their textures back */
-	GLuint drop[MAX_NOTES];
-	int n_drop = 0;
-	for (int k = server->n_notes; k < MAX_NOTES; k++) {
-		if (server->note_layer[k].tex) {
-			drop[n_drop++] = server->note_layer[k].tex;
-			memset(&server->note_layer[k], 0, sizeof(server->note_layer[k]));
-		}
-	}
-	if (n_drop && gl_begin(server)) {
-		glDeleteTextures(n_drop, drop);
-		gl_end(server);
-	}
-}
-
-/* the quick actions, each into a texture of its own */
-/* What a quick action's tile is drawn from (shade_tile_draw) */
-uint64_t shade_tile_sig(struct zt_server *server, int i, double w, double h) {
-	int q = server->quick[i];
-	bool missing = q == Q_LOCATION ||
-		(q == Q_FLASHLIGHT && (!TORCH_PATH[0] || access(TORCH_PATH, W_OK) != 0)) ||
-		(q == Q_BLUETOOTH && access("/sys/class/bluetooth/hci0", F_OK) != 0);
-	bool on = q == Q_WIFI ? server->shade_wifi : q == Q_AIRPLANE ? server->shade_airplane :
-		q == Q_DATA ? server->cell_data_on : q == Q_VIBRATE ? server->haptics_enabled :
-		q == Q_FLASHLIGHT ? server->shade_torch : q == Q_BLUETOOTH ? server->shade_bt :
-		q == Q_ROTATION ? server->rotation_lock : q == Q_BRIGHTNESS;
-	uint64_t s = (uint64_t)q;
-	s = s * 31 + (uint64_t)missing;
-	s = s * 31 + (uint64_t)on;
-	s = s * 31 + (uint64_t)(q == Q_BRIGHTNESS ? server->shade_brightness : 0);
-	s = s * 31 + (uint64_t)shell_light(server);
-	s = s * 31 + (uint64_t)shell_bg_color(server);
-	s = s * 31 + (uint64_t)server->accent;
-	s = s * 31 + (uint64_t)dots() * 2 + (uint64_t)retro_on(server);
-	s = s * 31 + (uint64_t)(w * 64) * 7 + (uint64_t)(h * 64);
-	s = s * 31 + (uint64_t)(server->scale * 1000);
-	return s | 1;
-}
-
-void draw_shade_tiles(struct zt_server *server) {
-	for (int i = 0; i < 8 && !g_dump_dir; i++) {
-		double x, y, w, h;
-		shade_tile_rect(server, i, &x, &y, &w, &h);
-		/* only those changed: all eight painted and uploaded were 7-9 ms
-		 * of a pull's first frame (round 10, 2026-11-22) */
-		uint64_t sig = shade_tile_sig(server, i, w, h);
-		if (server->shade_tile_layer[i].tex && server->shade_tile_sig[i] == sig) {
-			continue;
-		}
-		server->shade_tile_sig[i] = sig;
-		cairo_t *tile_cr;
-		struct zt_buffer *tile = zt_buffer_create(server, w, h, &tile_cr);
-		shade_tile_draw(server, tile_cr, i, w, h);
-		zt_buffer_show(server, &server->shade_tile_layer[i], tile, tile_cr, w, h);
-	}
-}
-
-/* What the shade's panel (one 1440x2800 texture: 23-72 ms to paint and
- * upload) is drawn from, outside its own tiles and notifications' textures. */
-uint64_t shade_panel_sig_gen(struct zt_server *server, uint64_t gen) {
-	uint64_t s = gen;
-	s = s * 31 + (uint64_t)server->accent;
-	s = s * 31 + (uint64_t)(server->n_notes == 0);
-	s = s * 31 + (uint64_t)shell_light(server);
-	s = s * 31 + (uint64_t)server->orient;
-	s = s * 31 + (uint64_t)server->width * 7 + (uint64_t)server->height;
-	s = s * 31 + (uint64_t)(server->media ? 1 : 0) * 3 + (uint64_t)(server->media_playing ? 1 : 0);
-	for (const char *p = server->media_title; *p; p++) s = s * 31 + (uint8_t)*p;
-	for (const char *p = server->media_artist; *p; p++) s = s * 31 + (uint8_t)*p;
-	return s | 1;
-}
-uint64_t shade_panel_sig(struct zt_server *server) {
-	return shade_panel_sig_gen(server, server->status_gen);
-}
-
-/* the action centre's top row alone, into the peek layer drawn over the panel */
-void shade_row_paint(struct zt_server *server) {
-	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, server->width, PEEK_H, &cr);
-	set_rgb(cr, shell_bg_color(server));
-	cairo_paint(cr);
-	status_row(server, cr, true, false, true, -1);
-	zt_buffer_show(server, &server->peek_layer, buffer, cr, server->width, PEEK_H);
-	server->shade_row = true;
-	server->peek_sig = shade_panel_sig(server);
-}
-
-void draw_shade(struct zt_server *server);
-/* the panel drawn whole once nothing moves (shade_row_only) */
-int shade_later_fired(void *data) {
-	struct zt_server *server = data;
-	if (!server->shade_row_only) {
-		return 0;
-	}
-	bool touching = false;
-	for (int i = 0; i < MAX_TOUCH; i++) {
-		touching |= server->touches[i].used;
-	}
-	if (shell_in_motion(server) || server->moving || server->shade_open || server->shade_h > 0.1f || touching ||
-			server->rot_phase != ROT_IDLE) {
-		/* (open, the row over it is right; drawn whole while it is out of
-		 * sight: at rest open, the finger pushing it back came in the
-		 * middle of the 23-44 ms, 2026-11-22; and never with a finger down,
-		 * which may be the next pull's) */
-		wl_event_source_timer_update(server->shade_later, 500);
-		return 0;
-	}
-	if (server->shade_sig_rest == shade_panel_sig_gen(server, 0) && server->shade_layer.tex && !retro_on(server)) {
-		/* only its row out of date: the row over it (peek_layer) stays,
-		 * and the panel is not drawn again at all. Drawn whole here, a pull
-		 * begun as it ran took 33-112 ms for its first frame (round 9,
-		 * 2026-11-22) */
-		if (server->shade_sig != shade_panel_sig(server) &&
-				(!server->shade_row || server->peek_sig != shade_panel_sig(server))) {
-			shade_row_paint(server);
-		}
-		server->shade_row_only = false;
-		return 0;
-	}
-	draw_shade(server);
-	return 0;
-}
-
-/* The panel brought up to date: when only its status row has changed,
- * that row alone (shade_row_paint) and the panel whole later, at rest */
-void shade_refresh(struct zt_server *server) {
-	if (server->shade_sig_rest == shade_panel_sig_gen(server, 0) && server->shade_layer.tex &&
-			!retro_on(server) && (shell_in_motion(server) || server->moving || server->shade_row_only ||
-			(server->shade_h > 0.1f && !server->shade_open))) {
-		shade_row_paint(server);
-		server->shade_row_only = true;
-		if (!server->shade_later) {
-			server->shade_later = wl_event_loop_add_timer(server->loop, shade_later_fired, server);
-		}
-		if (server->shade_later) wl_event_source_timer_update(server->shade_later, 1200);
-		return;
-	}
-	draw_shade(server);
-}
-
-void draw_shade(struct zt_server *server) {
-	const double height = shade_panel_h(server);
-	if (!g_dump_dir && server->shade_layer.tex && !retro_on(server) &&
-			(server->shade_open || server->shade_h > 0.1f) &&
-			server->shade_sig_rest == shade_panel_sig_gen(server, 0)) {
-		/* On screen, with nothing of the panel changed but perhaps its
-		 * status row: its tiles and notifications (textures of their own),
-		 * and the row alone over it (shade_row_paint); the panel whole once
-		 * it is out of sight (shade_later_fired). Painted whole here, any
-		 * redraw during a pull was a 23-44 ms frame (2026-11-22) */
-		draw_shade_tiles(server);
-		notes_build(server);
-		if (server->shade_sig != shade_panel_sig(server)) {
-			shade_row_paint(server);
-			server->shade_row_only = true;
-			if (!server->shade_later) {
-				server->shade_later = wl_event_loop_add_timer(server->loop, shade_later_fired, server);
-			}
-			if (server->shade_later) wl_event_source_timer_update(server->shade_later, 1200);
-		}
-		return;
-	}
-	server->shade_row = false;	/* the panel's own row is as new as any */
-	server->shade_sig = shade_panel_sig(server);
-	server->shade_sig_rest = shade_panel_sig_gen(server, 0);
-	server->shade_row_only = false;
-	draw_shade_tiles(server);
-
-	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, server->width, height, &cr);
-	set_rgb(cr, shell_bg_color(server));
-	cairo_paint(cr);
-	status_row(server, cr, true, false, true, -1);
-	/* rendering to a file has no quads to put them on: draw them in place */
-	for (int i = 0; i < 8 && g_dump_dir; i++) {
-		double x, y, w, h;
-		shade_tile_rect(server, i, &x, &y, &w, &h);
-		cairo_save(cr);
-		cairo_translate(cr, x, y);
-		shade_tile_draw(server, cr, i, w, h);
-		cairo_restore(cr);
-	}
-
-	double links = shade_links_y(server);
-	set_rgb(cr, shell_fg_color(server));
-	draw_icon(cr, "close", 14 + 5, links + 7, 10);
-	draw_text(cr, "CLEAR ALL", FONT_SEMIBOLD, 10, 14 + 18, links, 0, 0, false);
-	double settings_w = text_width("ALL SETTINGS", FONT_SEMIBOLD, 10);
-	draw_text(cr, "ALL SETTINGS", FONT_SEMIBOLD, 10, server->width - 14 - settings_w, links, 0, 0, false);
-	draw_icon(cr, "gear", server->width - 14 - settings_w - 12, links + 7, 12);
-
-	if (server->media) {
-		draw_media_card(server, cr, 10.0, SHADE_MEDIA_Y(server), server->width - 20.0, SHADE_MEDIA_H, false);
-	}
-
-	/* What has been reported (`notify` on the control pipe), as the phone's
-	 * action centre lists it: under each app's name the notifications from
-	 * it, newest first, a title with the time beside it and a line of the
-	 * text under it. A tap opens one to all of its text, and shuts it. The
-	 * list scrolls: each is a texture of its own (notes_build), moved by the
-	 * GPU. Only a render to files draws them here. */
-	if (server->n_notes == 0) {
-		set_rgb(cr, shell_fg_color(server));
-		draw_text(cr, "No notifications", FONT_LIGHT, 21, 14, server->note_top + 14.0, 0, 0, false);
-	}
-	notes_build(server);
-	if (g_dump_dir) {
-		cairo_save(cr);
-		cairo_rectangle(cr, 0, server->note_top, server->width, server->note_view);
-		cairo_clip(cr);
-		for (int k = 0; k < server->n_notes; k++) {
-			cairo_save(cr);
-			cairo_translate(cr, 0, server->note_top + server->note_ty[k] - server->note_scroll);
-			note_draw(server, cr, k);
-			cairo_restore(cr);
-		}
-		cairo_restore(cr);
-	}
-
-	/* the bar it is pushed back up by */
-	if (server->orient == 0) {
-		set_rgb(cr, server->accent);
-		cairo_rectangle(cr, 0, height - SHADE_HANDLE, server->width, SHADE_HANDLE);
-		cairo_fill(cr);
-		cairo_set_source_rgb(cr, 1, 1, 1);
-		cairo_rectangle(cr, server->width / 2.0 - 14, height - SHADE_HANDLE / 2.0 - 1.5, 28, 3);
-		cairo_fill(cr);
-	}
-
-	zt_buffer_show(server, &server->shade_layer, buffer, cr, server->width, height);
-	if (server->orient != 0 && !g_dump_dir) {
-		/* turned: the bar runs down the sheet's moving side, a picture of
-		 * its own (shade_sheet_draw) */
-		cairo_t *hc;
-		struct zt_buffer *hb = zt_buffer_create(server, SHADE_HANDLE, height, &hc);
-		set_rgb(hc, server->accent);
-		cairo_paint(hc);
-		cairo_set_source_rgb(hc, 1, 1, 1);
-		cairo_rectangle(hc, SHADE_HANDLE / 2.0 - 1.5, height / 2.0 - 14, 3, 28);
-		cairo_fill(hc);
-		zt_buffer_show(server, &server->shade_vhandle, hb, hc, SHADE_HANDLE, height);
-	}
-}
-
-void shade_set_open(struct zt_server *server, bool open) {
-	animate(server, &server->shade_h, open ? (float)SHADE_MAX_H : 0.0f, SHADE_MS, 0, false);
-	server->shade_open = open;
-}
-
-/* ---- nav bar ------------------------------------------------------------- */
-
-/* The Start button carries the distribution's own logo, read at run time from
- * where its packages install it. */
-void load_logo(struct zt_server *server) {
-	static const char *candidates[] = {
-		"/usr/share/pixmaps/archlinux-logo.svg",
-		"/usr/share/icons/hicolor/scalable/apps/archlinux-logo.svg",
-		"/usr/share/pixmaps/archlinux.svg",
-		NULL,
-	};
-	for (int i = 0; candidates[i] && !server->logo; i++) {
-		GError *error = NULL;
-		RsvgHandle *handle = rsvg_handle_new_from_file(candidates[i], &error);
-		if (!handle) {
-			g_clear_error(&error);
-			continue;
-		}
-		int px = (int)(24 * server->scale);
-		cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, px, px);
-		cairo_t *cr = cairo_create(surface);
-		RsvgRectangle viewport = { 0, 0, px, px };
-		if (rsvg_handle_render_document(handle, cr, &viewport, &error)) {
-			server->logo = surface;
-			wlr_log(WLR_INFO, "start logo: %s", candidates[i]);
-		} else {
-			g_clear_error(&error);
-			cairo_surface_destroy(surface);
-		}
-		cairo_destroy(cr);
-		g_object_unref(handle);
-	}
-	if (!server->logo) {
-		wlr_log(WLR_INFO, "start logo: none found, drawing a plain square");
-	}
-}
-
-void draw_nav(struct zt_server *server) {
-	if (NAV_H == 0) {
-		return;
-	}
-	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, server->width, NAV_H, &cr);
-	/* the buttons on nothing, as the status row is: bar_back puts the
-	 * background under them. DotMatrix keeps its own. */
-	server->nav_clear = !retro_on(server);
-	if (retro_on(server)) {
-		set_rgb(cr, shell_bg_color(server));
-		cairo_paint(cr);
-		retro_paint_nav(server, cr);	/* the DotMatrix style's: the dot field goes on under it */
-		zt_buffer_show(server, &server->nav_layer, buffer, cr, server->width, NAV_H);
-		return;
-	}
-	double third = server->width / 3.0;
-	for (int i = 0; i < 3; i++) {
-		double cx = third * i + third / 2, cy = NAV_H / 2.0;
-		cairo_save(cr);
-		cairo_rectangle(cr, third * i, 0, third, NAV_H);
-		cairo_clip(cr);
-
-		if (server->nav_pressed == i) {
-			set_rgb(cr, server->accent);
-		} else {
-			set_rgb(cr, shell_fg_color(server));
-		}
-		if (i == NAV_BACK) {
-			draw_icon(cr, "back", cx, cy, 20);
-		} else if (i == NAV_SEARCH) {
-			/* while the keyboard is up, the same button puts it away: the
-			 * phone's keyboard glyph (Segoe UI Symbol E144) */
-			if (server->osk_visible) {
-				draw_text(cr, u8"\ue144", "Segoe UI Symbol, Segoe MDL2 Assets", 24, cx - 20, 0, 40, NAV_H, true);
-			} else {
-				draw_icon(cr, "search", cx, cy, 20);
-			}
-		} else {
-			if (server->nav_center_icon == 1) {
-				draw_text(cr, "ZRN", FONT_SEMILIGHT, 17, cx - 40, 0, 80, NAV_H, true);
-			} else if (server->nav_center_icon == 2) {
-				cairo_rectangle(cr, cx - 9, cy - 9, 18, 18); cairo_fill(cr);
-			} else if (server->nav_center_icon == 3) {
-				cairo_rectangle(cr, cx - 10, cy - 10, 9, 9); cairo_fill(cr);
-				cairo_rectangle(cr, cx + 1, cy - 10, 9, 9); cairo_fill(cr);
-				cairo_rectangle(cr, cx - 10, cy + 1, 9, 9); cairo_fill(cr);
-				cairo_rectangle(cr, cx + 1, cy + 1, 9, 9); cairo_fill(cr);
-			} else if (server->nav_center_icon == 4) {
-				cairo_arc(cr, cx, cy, 9, 0, 2 * M_PI); cairo_fill(cr);
-			} else {
-				cairo_save(cr);
-				cairo_translate(cr, cx - 9, cy - 8.4);
-				cairo_scale(cr, 18.0 / 73.65, 18.0 / 73.65);
-				cairo_move_to(cr, 46.47, 10.87); cairo_line_to(cr, 0, 18.23); cairo_line_to(cr, 0, 65.35); cairo_close_path(cr); cairo_fill(cr);
-				cairo_move_to(cr, 73.65, 68.49); cairo_line_to(cr, 23.23, 61.63); cairo_line_to(cr, 73.64, 0); cairo_close_path(cr); cairo_fill(cr);
-				cairo_restore(cr);
-			}
-			cairo_new_path(cr);
-		}
-		cairo_restore(cr);
-	}
-	zt_buffer_show(server, &server->nav_layer, buffer, cr, server->width, NAV_H);
 }
 
 /* points per SVG unit: the logo (73.65 x 68.49) at about a third of the screen's width */
@@ -2214,7 +1169,7 @@ void draw_splash(struct zt_server *server) {
 	} else {
 		/* Plain ztOS logo: thin text in the theme's ink on its background */
 		set_rgb(cr, shell_fg_color(server));
-		draw_text(cr, "ztOS", FONT_LIGHT, 56.0, 0, 0, server->width, server->height, true);
+		draw_text(cr, "ztOS", FONT_LIGHT, ZT_FONT_SPLASH_LOGO, 0, 0, server->width, server->height, true);
 	}
 
 	zt_buffer_show(server, &server->splash_layer, buffer, cr, server->width, server->height);

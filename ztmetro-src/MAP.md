@@ -1,44 +1,49 @@
 # ztmetro Modular Layout Map
 
-Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetro-split`.
+Split across modular `.c`/`.h` units (`cleanup/split-2` after Phases 1–6).
 
 ## Module File Table
 
 | File | Header | Lines (.c / .h) | Funcs | Key Exports | Responsibility |
 |---|---|---:|---:|---|---|
-| `ztmetro.c` | `ztmetro_internal.h` | 1018 | 14 | `main` | Core compositor lifecycle: output hotplug/mode/frame dispatch, `wl_surface` commit/destroy, `SIGHUP` `reload()`, `uevent`, `--render DIR`, `main()`. |
-| `ztmetro_internal.h` | - | 1483 | 0 | `struct zt_server`, `extern` globals, shared enums/structs | Shared structs/enums (`zt_server`, `tile`, `zt_toplevel`, `touch_point`), constants, `extern` globals, and cross-module headers. |
-| `ztmetro_state.c` | `ztmetro_internal.h` | 158 | 10 | `now_ms`, `runtime_file`, `dots` | Single definitions of shared globals (`nav_h`, `g_style`, `g_nested`, `frost_frame`) and runtime/sysfs helpers (`now_ms`, `runtime_file`, `torch_*`, `dots`). |
-| `zt_applist.c` | `zt_applist.h` | 1011 / 43 | 40 | `board_cell_land`, `board_close`, `board_go`, `board_open`, `board_side`, `board_tap` ... | Installed `.desktop` app list loader (`load_apps`), Swivel alphabetical letter jump board (`board_*`), context menu (`menu_*`), list physics. |
-| `zt_cairo.c` | `zt_cairo.h` | 876 / 25 | 22 | `app_ready`, `draw_icon`, `draw_icon_symbol`, `draw_icon_vector`, `draw_loading`, `draw_text` ... | Cairo surface/texture bridge (`zt_buffer_create`/`show`), vector & symbol icon drawing (`draw_icon`), theme colors, Pango text rendering. |
-| `zt_config.c` | `zt_config.h` | 1128 / 22 | 36 | `add_tile`, `backlight_darkening`, `backlight_init`, `backlight_manual`, `backlight_set`, `config_keep` ... | `~/.config/ztmetro/config` parser, Start `tiles` persistence/layout (`place_tiles`), L* backlight ramp & worker thread (`bl`, `ramp`). |
+| `ztmetro.c` | `ztmetro_internal.h` | 1027 | 14 | `main` | Core compositor lifecycle: output hotplug/mode/frame dispatch, `wl_surface` commit/destroy, `SIGHUP` `reload()`, `uevent`, `--render DIR`, `main()`. |
+| `ztmetro_internal.h` | - | 1400 | 0 | `struct zt_server`, `extern` globals, shared enums | Shared structs/enums (`zt_server`, `tile`, `zt_toplevel`, `touch_point`), constants, `extern` globals, and cross-module headers. |
+| `zt_tokens.h` | - | 181 | 0 | `ZT_FONT_*`, `ZT_ANIM_*`, `ZT_TIMER_*`, `ZT_RGB_*`, `ZT_ALPHA_*` | Value-identical shell UI design tokens (typography, animation/timer durations ms, margins, Cairo RGB/alpha colors). |
+| `core/zrn_shared_tokens.h` | - | 26 | 0 | `ZRN_FONT_*`, `ZRN_TILT_*` | Single-source shared `FONT_*` and `TILT_*` definitions across shell (`ztmetro_internal.h`) and companion apps (`core/zrnmetrocore.h`). |
+| `ztmetro_state.c` | `ztmetro_internal.h` | 158 | 10 | `backend_is_window`, `demoloop_active`, `dots`, `now_ms`, `perflog`, `publish_version` ... | Single definitions of shared globals (`nav_h`, `g_style`, `g_nested`, `frost_frame`) and runtime/sysfs helpers (`now_ms`, `runtime_file`, `torch_*`, `dots`). |
+| `zt_applist.c` | `zt_applist.h` | 1011 / 49 | 39 | `board_cell_land`, `board_close`, `board_go`, `board_open`, `board_side`, `board_tap` ... | Installed `.desktop` app list loader (`load_apps`), Swivel alphabetical letter jump board (`board_*`), context menu (`menu_*`), list physics. |
+| `zt_cairo.c` | `zt_cairo.h` | 876 / 25 | 20 | `app_ready`, `draw_icon`, `draw_icon_symbol`, `draw_icon_vector`, `draw_loading`, `draw_text` ... | Cairo surface/texture bridge (`zt_buffer_create`/`show`), vector & symbol icon drawing (`draw_icon`), theme colors, Pango text rendering. |
+| `zt_config.c` | `zt_config.h` | 1128 / 26 | 36 | `add_tile`, `backlight_darkening`, `backlight_init`, `backlight_manual`, `backlight_set`, `config_keep` ... | `~/.config/ztmetro/config` parser, Start `tiles` persistence/layout (`place_tiles`), L* backlight ramp & worker thread (`bl`, `ramp`). |
+| `zt_coverflow.c` | `zt_coverflow.h` | 259 / 9 | 8 | `cf_divider_draw`, `cf_draw`, `cf_stage_draw`, `rail_draw` | Landscape task-switcher Cover-Flow stage/cards (`cf_*`), Icon Rail (`rail_draw`), and split divider (`cf_divider_draw`). |
 | `zt_ctlpipe.c` | `zt_ctlpipe.h` | 657 / 6 | 3 | `ctl_init` | Non-blocking control FIFO command parser (`ctl_init`, `ctl_command`) for automation/testing. |
-| `zt_frost.c` | `zt_frost.h` | 975 / 19 | 21 | `bar_back_mix`, `bar_fade_begin`, `bar_hold_begin`, `call_backdrop_draw`, `call_backdrop_on`, `call_backdrop_sig` ... | Dual-pass quarter-res frosted glass blur strips for status/nav bars (`frost_prepare`) and in-call backdrop (`call_backdrop_draw`). |
+| `zt_frost.c` | `zt_frost.h` | 975 / 19 | 20 | `bar_back_mix`, `bar_fade_begin`, `bar_hold_begin`, `call_backdrop_draw`, `call_backdrop_on`, `call_backdrop_sig` ... | Dual-pass quarter-res frosted glass blur strips for status/nav bars (`frost_prepare`) and in-call backdrop (`call_backdrop_draw`). |
 | `zt_haptics.c` | `zt_haptics.h` | 120 / 10 | 2 | `hap`, `haptics_init` | Force-feedback vibration device discovery and `hap()` triggers. |
-| `zt_hyperscan.c` | `zt_hyperscan.h` | 600 / 23 | 18 | `draw_hyper`, `hyper_close`, `hyper_open`, `hyper_search`, `hyper_tap`, `key_repeat_fired` ... | App-list live search and Hyperscan universal search overlay (`hyper_open`, `hyper_search`, `draw_hyper`). |
-| `zt_input.c` | `zt_input.h` | 1920 / 17 | 36 | `app_origin`, `hardware_nav_keys`, `hwkey_held_fired`, `ringing_key`, `seat_request_set_selection`, `server_new_input` ... | Touch state machine (`touch_begin`, `touch_update`, `touch_end`), pointer emulation, hardware keyboard/volume/power keys (`server_new_input`). |
-| `zt_notifications.c` | `zt_notifications.h` | 741 / 29 | 28 | `banner_h`, `dialog_close`, `dialog_handle_action`, `dialog_show`, `draw_dialog`, `draw_toast` ... | Volume HUD & audio output switcher, toast banners, Action Center notification helpers, Metro modal dialog & `auth/prompt.c`. |
-| `zt_osk.c` | `zt_osk.h` | 415 / 16 | 12 | `draw_osk`, `osk_commit_text`, `osk_dot_x`, `osk_dot_y`, `osk_layout`, `osk_publish` ... | On-screen keyboard layout/drawing (`draw_osk`, `osk_layout`) and `wlr_keyboard` virtual key emitter (`vkbd_send`). |
+| `zt_hyperscan.c` | `zt_hyperscan.h` | 602 / 23 | 18 | `draw_hyper`, `hyper_close`, `hyper_open`, `hyper_search`, `hyper_tap`, `key_repeat_fired` ... | App-list live search and Hyperscan universal search overlay (`hyper_open`, `hyper_search`, `draw_hyper`). |
+| `zt_input.c` | `zt_input.h` | 1920 / 39 | 36 | `app_origin`, `hardware_nav_keys`, `hwkey_held_fired`, `ringing_key`, `seat_request_set_selection`, `server_new_input` ... | Touch state machine (`touch_begin`, `touch_update`, `touch_end`), pointer emulation, hardware keyboard/volume/power keys (`server_new_input`). |
+| `zt_lockscreen.c` | `zt_lockscreen.h` | 421 / 22 | 18 | `draw_lock`, `draw_lock_media`, `draw_media_card`, `draw_ztos_logo`, `lock`, `lock_notes_changed` ... | Metro & DotMatrix lockscreen (`draw_lock`, clock, notification icons, `draw_media_card`) and lock/unlock lifecycle. |
+| `zt_navbar.c` | `zt_navbar.h` | 105 / 7 | 2 | `draw_nav`, `load_logo` | Metro navigation bar logo loading (`load_logo`) and button drawing (`draw_nav`). |
+| `zt_notifications.c` | `zt_notifications.h` | 745 / 29 | 28 | `banner_h`, `dialog_close`, `dialog_handle_action`, `dialog_show`, `draw_dialog`, `draw_toast` ... | Volume HUD & audio output switcher, toast banners, Action Center notification helpers, Metro modal dialog & `auth/prompt.c`. |
+| `zt_osk.c` | `zt_osk.h` | 419 / 18 | 12 | `draw_osk`, `osk_commit_text`, `osk_dot_x`, `osk_dot_y`, `osk_layout`, `osk_publish` ... | On-screen keyboard layout/drawing (`draw_osk`, `osk_layout`) and `wlr_keyboard` virtual key emitter (`vkbd_send`). |
 | `zt_passcode.c` | `zt_passcode.h` | 419 / 16 | 23 | `draw_pc`, `pc_needed`, `pc_pad_close`, `pc_pad_open`, `pc_render`, `pc_status_late` ... | Lockscreen passcode pad geometry/rendering (`draw_pc`, `pc_render`) and `zrn-passcoded` non-blocking socket IPC. |
 | `zt_proximity.c` | `zt_proximity.h` | 153 / 12 | 8 | `activity`, `call_active`, `call_app_set`, `call_update`, `idle_fired`, `prox_blank_set` ... | In-call proximity sensor blanking (`call_update`, `prox_blank_set`, `prox_touch_blocked`) and screen idle timeout. |
-| `zt_rearrange.c` | `zt_rearrange.h` | 456 / 18 | 16 | `badge_at`, `draw_badges`, `edit_end`, `home_reset`, `long_press_fired`, `nav_activate` ... | Start screen tile editing (`tile_drag`, `tile_resize`, `tile_unpin`, `pin_item`), press/long-press timers, nav button activate/hold. |
-| `zt_render_frame.c` | `zt_render_frame.h` | 1309 / 6 | 5 | `render_frame` | Top-level compositor `render_frame()` pass and rotating status/plug/nav bar draw helpers. |
-| `zt_renderer.c` | `zt_renderer.h` | 1306 / 51 | 42 | `anim_stop`, `anim_target`, `animate`, `animate_at`, `animate_rev`, `animate_spring` ... | OpenGL ES 2 shaders, animation engine (`animate*`, `cubic_bezier`), 4x4 matrix math, textured quad emitter & `quad_batch`, frost rec capture. |
+| `zt_rearrange.c` | `zt_rearrange.h` | 456 / 21 | 16 | `badge_at`, `draw_badges`, `edit_end`, `home_reset`, `long_press_fired`, `nav_activate` ... | Start screen tile editing (`tile_drag`, `tile_resize`, `tile_unpin`, `pin_item`), press/long-press timers, nav button activate/hold. |
+| `zt_render_frame.c` | `zt_render_frame.h` | 1309 / 9 | 5 | `render_frame` | Top-level compositor `render_frame()` pass and rotating status/plug/nav bar draw helpers. |
+| `zt_renderer.c` | `zt_renderer.h` | 1306 / 52 | 42 | `anim_stop`, `anim_target`, `animate`, `animate_at`, `animate_rev`, `animate_spring` ... | OpenGL ES 2 shaders, animation engine (`animate*`, `cubic_bezier`), 4x4 matrix math, textured quad emitter & `quad_batch`, frost rec capture. |
 | `zt_retrofit.c` | `zt_retrofit.h` | 504 / 19 | 26 | `card_close`, `lock_open`, `retro_apps`, `retro_draw`, `retro_feed`, `retro_home_shown` ... | ztRetrofit DotMatrix style bridge (`retro_setup`, `retro_draw`, `retro_signal`, `style_switch`). |
-| `zt_splash.c` | `zt_splash.h` | 563 / 13 | 14 | `boot_check_sensorhub`, `boot_times`, `draw_sensorhub_fail`, `splash_draw`, `splash_first_frame`, `splash_tree_draw` ... | Boot splash screen, process-tree monitor, compiling progress screen, sensorhub failure overlay. |
-| `zt_status.c` | `zt_status.h` | 2222 / 55 | 69 | `bars_step_fired`, `boot_logo_prepare`, `cell_searching`, `clock_tick`, `draw_lock`, `draw_lock_media` ... | Status bar, status/cellular/wifi/BT polling (`net_tick`, `modem_read`), Quick Actions Action Center shade (`draw_shade`), lock screen, nav bar. |
-| `zt_switcher.c` | `zt_switcher.h` | 1255 / 50 | 49 | `card_at`, `card_place`, `cf_card_at`, `cf_card_crop`, `cf_card_side`, `cf_divider_bake` ... | Task switcher (`switcher_*`), landscape Cover-Flow (`cf_*`), Icon Rail (`rail_*`), Waydroid background manager (`wd_*`). |
-| `zt_tiles.c` | `zt_tiles.h` | 1099 / 34 | 38 | `android_command_matches`, `android_window_command`, `cache_path`, `draw_glyph`, `draw_start`, `draw_tile` ... | App icon glyphs, Waydroid badge, live tile signals (`live_tick`), Power Management battery tile (`power_tick`), Start tile rendering. |
-| `zt_turn.c` | `zt_turn.h` | 1887 / 47 | 70 | `board_frame`, `boot_logo_draw`, `boot_logo_tick`, `cf_divider_draw`, `cf_draw`, `cf_stage_draw` ... | Output turnstile/swivel animations (`turn_place`, `board_frame`), boot logo, smooth orientation turn (`rot_step`), cover-flow/launch-flip GL passes. |
-| `zt_viewframe.c` | `zt_viewframe.h` | 264 / 46 | 31 | `app_turns`, `area_h`, `area_w`, `area_x`, `area_y`, `cf_form_w` ... | Orientation rotation math, glass<->view transforms (`view_w`, `view_h`, `area_*`, `phys_to_view`, `frame_set`), cover-flow split geometry. |
-| `zt_wallpaper.c` | `zt_wallpaper.h` | 212 / 14 | 6 | `image_cover`, `lock_wall_ink`, `tile_progress`, `wall_land_upload`, `wall_under`, `walls_load` | Wallpaper image loading/cover cropping, lock status ink luminance check, landscape preload. |
-| `zt_windows.c` | `zt_windows.h` | 1212 / 35 | 50 | `app_configure`, `app_draw_fit`, `app_fit`, `app_height`, `app_name`, `background_app` ... | App launching/focusing (`launch`, `show_toplevel`), `background-apps.h` integration, `xdg-shell` toplevel/popup/decoration & `text-input-v3` handlers. |
+| `zt_shade.c` | `zt_shade.h` | 532 / 19 | 16 | `draw_shade`, `draw_shade_tiles`, `notes_build`, `shade_hit`, `shade_later_fired`, `shade_panel_sig` ... | Action Center pull-down shade (`draw_shade`, Quick Actions grid, notification list layout/rendering, `shade_refresh`). |
+| `zt_splash.c` | `zt_splash.h` | 563 / 13 | 13 | `boot_check_sensorhub`, `boot_times`, `draw_sensorhub_fail`, `splash_draw`, `splash_first_frame`, `splash_tree_draw` ... | Boot splash screen, process-tree monitor, compiling progress screen, sensorhub failure overlay. |
+| `zt_status.c` | `zt_status.h` | 1177 / 39 | 33 | `bars_step_fired`, `boot_logo_prepare`, `cell_searching`, `clock_tick`, `draw_data_arrow`, `draw_signal` ... | Status bar, cellular/Wi-Fi/BT polling (`net_tick`, `modem_read`), `boot_logo_prepare`, `draw_splash`, peek hold. |
+| `zt_switcher.c` | `zt_switcher.h` | 1256 / 54 | 49 | `card_at`, `card_place`, `cf_card_at`, `cf_card_crop`, `cf_card_side`, `cf_divider_bake` ... | Task switcher (`switcher_*`), landscape Cover-Flow (`cf_*`), Icon Rail (`rail_*`), Waydroid background manager (`wd_*`). |
+| `zt_tiles.c` | `zt_tiles.h` | 1099 / 37 | 37 | `android_command_matches`, `android_window_command`, `cache_path`, `draw_glyph`, `draw_start`, `draw_tile` ... | App icon glyphs, Waydroid badge, live tile signals (`live_tick`), Power Management battery tile (`power_tick`), Start tile rendering. |
+| `zt_turn.c` | `zt_turn.h` | 1631 / 52 | 62 | `board_frame`, `boot_logo_draw`, `boot_logo_tick`, `draw_app_surface`, `frame_done_surface`, `ftrace_clock` ... | Turnstile/swivel output animations (`turn_place`, `board_frame`), boot logo, smooth orientation turn (`rot_step`), launch flip. |
+| `zt_viewframe.c` | `zt_viewframe.h` | 264 / 46 | 28 | `app_turns`, `area_h`, `area_w`, `area_x`, `area_y`, `cf_form_w` ... | Orientation rotation math, glass<->view transforms (`view_w`, `view_h`, `area_*`, `phys_to_view`, `frame_set`), cover-flow split geometry. |
+| `zt_wallpaper.c` | `zt_wallpaper.h` | 212 / 14 | 5 | `lock_wall_ink`, `tile_progress`, `wall_land_upload`, `wall_under`, `walls_load` | Wallpaper image loading/cover cropping, lock status ink luminance check, landscape preload. |
+| `zt_windows.c` | `zt_windows.h` | 1212 / 52 | 48 | `app_configure`, `app_draw_fit`, `app_fit`, `app_height`, `app_name`, `background_app` ... | App launching/focusing (`launch`, `show_toplevel`), `background-apps.h` integration, `xdg-shell` toplevel/popup/decoration & `text-input-v3` handlers. |
 
-**Totals**: `22480` lines across 26 `.c` files (`ztmetro.c` = 1,018 lines), `2109` lines across shared/module headers.
+**Totals**: `22516` lines across 30 `.c` files (`ztmetro.c` = 1,027 lines), `2344` lines across module/shared headers (`zt*.h` + `core/zrn_shared_tokens.h`; `2553` incl. `background-apps.h` and `ztos-user.h`).
 
 ## Functions > 200 Lines (Remaining Decomposition Candidates)
 
-- `ztmetro.c` `main`: L674–L1018 (**345 lines**)
 - `zt_cairo.c` `draw_icon_vector`: L419–L860 (**442 lines**)
 - `zt_ctlpipe.c` `ctl_command`: L14–L607 (**594 lines**)
 - `zt_input.c` `touch_begin`: L171–L719 (**549 lines**)
@@ -46,24 +51,25 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `zt_input.c` `touch_update`: L739–L1125 (**387 lines**)
 - `zt_render_frame.c` `render_frame`: L117–L1308 (**1192 lines**)
 - `zt_status.c` `status_row`: L363–L662 (**300 lines**)
+- `ztmetro.c` `main`: L683–L1027 (**345 lines**)
 
 ## Per-Module Function Index
 
 ### `ztmetro.c` (14 functions)
-- `output_frame`: L105–L137 (33L)
-- `output_present`: L139–L144 (6L)
-- `output_request_state`: L146–L155 (10L)
-- `output_destroy`: L157–L167 (11L)
-- `mode_height`: L170–L172 (3L)
-- `server_new_output`: L174–L328 (155L)
-- `surface_commit`: L330–L337 (8L)
-- `surface_destroy`: L339–L344 (6L)
-- `server_new_surface`: L348–L363 (16L)
-- `reload`: L367–L559 (193L)
-- `uevent_readable`: L563–L582 (20L)
-- `uevent_init`: L584–L596 (13L)
-- `render_to_files`: L599–L672 (74L)
-- `main`: L674–L1018 (345L) **>200**
+- `output_frame`: L114–L146 (33L)
+- `output_present`: L148–L153 (6L)
+- `output_request_state`: L155–L164 (10L)
+- `output_destroy`: L166–L176 (11L)
+- `mode_height`: L179–L181 (3L)
+- `server_new_output`: L183–L337 (155L)
+- `surface_commit`: L339–L346 (8L)
+- `surface_destroy`: L348–L353 (6L)
+- `server_new_surface`: L357–L372 (16L)
+- `reload`: L376–L568 (193L)
+- `uevent_readable`: L572–L591 (20L)
+- `uevent_init`: L593–L605 (13L)
+- `render_to_files`: L608–L681 (74L)
+- `main`: L683–L1027 (345L)
 
 ### `ztmetro_state.c` (10 functions)
 - `runtime_file`: L5–L10 (6L)
@@ -77,7 +83,7 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `perflog`: L144–L151 (8L)
 - `now_ms`: L153–L157 (5L)
 
-### `zt_applist.c` (40 functions)
+### `zt_applist.c` (39 functions)
 - `text_width`: L6–L26 (21L)
 - `list_margin`: L28–L30 (3L)
 - `start_land`: L33–L35 (3L)
@@ -114,14 +120,11 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `menu_top`: L895–L903 (9L)
 - `sdk_app_id`: L907–L919 (13L)
 - `package_for_item`: L923–L948 (26L)
-- `item_uninstall_target`: L950–L969 (20L)
 - `menu_draw`: L971–L991 (21L)
 - `menu_show`: L993–L1003 (11L)
 - `menu_hide`: L1005–L1010 (6L)
 
-### `zt_cairo.c` (22 functions)
-- `zt_buffer_create`: L9–L24 (16L)
-- `zt_buffer_show`: L33–L109 (77L)
+### `zt_cairo.c` (20 functions)
 - `layer_draw`: L111–L119 (9L)
 - `layer_draw_swivel`: L124–L132 (9L)
 - `app_ready`: L136–L148 (13L)
@@ -139,7 +142,7 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `wrap_text`: L322–L356 (35L)
 - `shift_arrow_path`: L358–L367 (10L)
 - `draw_icon_symbol`: L376–L413 (38L)
-- `draw_icon_vector`: L419–L860 (442L) **>200**
+- `draw_icon_vector`: L419–L860 (442L)
 - `icon_shape`: L864–L867 (4L)
 - `draw_icon`: L869–L874 (6L)
 
@@ -181,12 +184,22 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `place_tiles`: L992–L1095 (104L)
 - `save_tiles`: L1098–L1127 (30L)
 
+### `zt_coverflow.c` (8 functions)
+- `cf_stage_draw`: L12–L38 (27L)
+- `cf_ramp`: L45–L52 (8L)
+- `cf_local_quad`: L54–L62 (9L)
+- `cf_edge`: L65–L70 (6L)
+- `cf_band_quad`: L73–L84 (12L)
+- `cf_draw`: L86–L193 (108L)
+- `rail_draw`: L198–L249 (52L)
+- `cf_divider_draw`: L252–L258 (7L)
+
 ### `zt_ctlpipe.c` (3 functions)
-- `ctl_command`: L14–L607 (594L) **>200**
+- `ctl_command`: L14–L607 (594L)
 - `ctl_readable`: L609–L639 (31L)
 - `ctl_init`: L641–L656 (16L)
 
-### `zt_frost.c` (21 functions)
+### `zt_frost.c` (20 functions)
 - `veil_bake`: L10–L39 (30L)
 - `frost_mix`: L47–L52 (6L)
 - `frost_scan_begin`: L54–L83 (30L)
@@ -197,7 +210,6 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `frost_atlas_draw`: L273–L417 (145L)
 - `frost_prepare`: L419–L609 (191L)
 - `bar_layer`: L620–L675 (56L)
-- `call_front`: L680–L687 (8L)
 - `call_end_begin`: L695–L731 (37L)
 - `call_backdrop_on`: L734–L739 (6L)
 - `call_backdrop_sig`: L742–L756 (15L)
@@ -222,16 +234,16 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `hyper_add`: L141–L166 (26L)
 - `hyper_order`: L168–L177 (10L)
 - `hyper_search`: L179–L245 (67L)
-- `hyper_row`: L247–L270 (24L)
-- `draw_hyper`: L273–L373 (101L)
-- `hyper_open`: L375–L404 (30L)
-- `hyper_close`: L406–L416 (11L)
-- `hyper_launch`: L418–L453 (36L)
-- `hyper_key`: L456–L487 (32L)
-- `hyper_tap`: L490–L505 (16L)
-- `keyboard_sound`: L507–L512 (6L)
-- `osk_activate`: L514–L582 (69L)
-- `key_repeat_fired`: L587–L599 (13L)
+- `hyper_row`: L247–L271 (25L)
+- `draw_hyper`: L274–L375 (102L)
+- `hyper_open`: L377–L406 (30L)
+- `hyper_close`: L408–L418 (11L)
+- `hyper_launch`: L420–L455 (36L)
+- `hyper_key`: L458–L489 (32L)
+- `hyper_tap`: L492–L507 (16L)
+- `keyboard_sound`: L509–L514 (6L)
+- `osk_activate`: L516–L584 (69L)
+- `key_repeat_fired`: L589–L601 (13L)
 
 ### `zt_input.c` (36 functions)
 - `touch_find`: L6–L23 (18L)
@@ -246,10 +258,10 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `tile_release`: L121–L123 (3L)
 - `next_key_weight`: L125–L148 (24L)
 - `key_at`: L151–L169 (19L)
-- `touch_begin`: L171–L719 (549L) **>200**
+- `touch_begin`: L171–L719 (549L)
 - `drag_axis`: L726–L736 (11L)
-- `touch_update`: L739–L1125 (387L) **>200**
-- `touch_end`: L1127–L1543 (417L) **>200**
+- `touch_update`: L739–L1125 (387L)
+- `touch_end`: L1127–L1543 (417L)
 - `touch_down`: L1545–L1551 (7L)
 - `touch_motion`: L1553–L1559 (7L)
 - `touch_up`: L1561–L1565 (5L)
@@ -271,6 +283,30 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `server_new_input`: L1866–L1913 (48L)
 - `seat_request_set_selection`: L1915–L1919 (5L)
 
+### `zt_lockscreen.c` (18 functions)
+- `note_apps`: L6–L20 (15L)
+- `note_glyph`: L24–L37 (14L)
+- `draw_ztos_logo`: L43–L50 (8L)
+- `note_is_ztos`: L56–L63 (8L)
+- `note_key_usable`: L66–L69 (4L)
+- `note_key`: L75–L127 (53L)
+- `note_who`: L130–L137 (8L)
+- `retro_paint_lock`: L141–L164 (24L)
+- `draw_media_card`: L176–L227 (52L)
+- `draw_lock_clock`: L229–L246 (18L)
+- `draw_lock_notes`: L251–L288 (38L)
+- `draw_lock_media`: L292–L307 (16L)
+- `lock_lift_sync`: L312–L327 (16L)
+- `lock_notes_changed`: L330–L337 (8L)
+- `draw_lock_status`: L340–L345 (6L)
+- `lock_status_redraw`: L348–L354 (7L)
+- `draw_lock`: L356–L404 (49L)
+- `lock`: L406–L420 (15L)
+
+### `zt_navbar.c` (2 functions)
+- `load_logo`: L8–L39 (32L)
+- `draw_nav`: L41–L104 (64L)
+
 ### `zt_notifications.c` (28 functions)
 - `pipe_tell`: L4–L12 (9L)
 - `perf_tell`: L15–L17 (3L)
@@ -279,27 +315,27 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `output_next`: L58–L82 (25L)
 - `banner_h`: L84–L86 (3L)
 - `draw_volume`: L89–L168 (80L)
-- `draw_toast`: L172–L189 (18L)
-- `toast_hide`: L191–L195 (5L)
-- `note_quiet`: L200–L224 (25L)
-- `shade_pulling`: L227–L237 (11L)
-- `notes_later_fired`: L239–L250 (12L)
-- `shade_notes_changed`: L256–L270 (15L)
-- `note_add_from`: L272–L297 (26L)
-- `note_by_id`: L301–L333 (33L)
-- `note_add`: L335–L337 (3L)
-- `draw_dialog`: L343–L466 (124L)
-- `dialog_close`: L468–L473 (6L)
-- `dialog_handle_action`: L475–L498 (24L)
-- `dialog_show`: L500–L518 (19L)
-- `uninstall_item`: L524–L565 (42L)
-- `volume_hide`: L567–L571 (5L)
-- `waydroid_ringer`: L575–L577 (3L)
-- `volume_pip`: L579–L583 (5L)
-- `volume_step`: L585–L609 (25L)
-- `volume_repeat`: L612–L627 (16L)
-- `tone_rgb`: L631–L640 (10L)
-- `screen_set`: L644–L740 (97L)
+- `draw_toast`: L172–L192 (21L)
+- `toast_hide`: L194–L198 (5L)
+- `note_quiet`: L203–L227 (25L)
+- `shade_pulling`: L230–L240 (11L)
+- `notes_later_fired`: L242–L253 (12L)
+- `shade_notes_changed`: L259–L273 (15L)
+- `note_add_from`: L275–L300 (26L)
+- `note_by_id`: L304–L336 (33L)
+- `note_add`: L338–L340 (3L)
+- `draw_dialog`: L346–L469 (124L)
+- `dialog_close`: L471–L476 (6L)
+- `dialog_handle_action`: L478–L501 (24L)
+- `dialog_show`: L503–L521 (19L)
+- `uninstall_item`: L527–L568 (42L)
+- `volume_hide`: L570–L574 (5L)
+- `waydroid_ringer`: L578–L580 (3L)
+- `volume_pip`: L582–L586 (5L)
+- `volume_step`: L588–L613 (26L)
+- `volume_repeat`: L616–L631 (16L)
+- `tone_rgb`: L635–L644 (10L)
+- `screen_set`: L648–L744 (97L)
 
 ### `zt_osk.c` (12 functions)
 - `osk_key_h`: L9–L11 (3L)
@@ -311,9 +347,9 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `osk_publish`: L83–L104 (22L)
 - `osk_layout`: L106–L182 (77L)
 - `draw_keypop`: L186–L216 (31L)
-- `draw_osk`: L218–L344 (127L)
-- `vkbd_send`: L352–L391 (40L)
-- `osk_commit_text`: L396–L414 (19L)
+- `draw_osk`: L218–L348 (131L)
+- `vkbd_send`: L356–L395 (40L)
+- `osk_commit_text`: L400–L418 (19L)
 
 ### `zt_passcode.c` (23 functions)
 - `pc_send`: L23–L34 (12L)
@@ -373,7 +409,7 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `status_bar_draw`: L27–L52 (26L)
 - `plug_draw`: L55–L71 (17L)
 - `nav_bar_draw`: L75–L115 (41L)
-- `render_frame`: L117–L1308 (1192L) **>200**
+- `render_frame`: L117–L1308 (1192L)
 
 ### `zt_renderer.c` (42 functions)
 - `damage`: L6–L11 (6L)
@@ -447,9 +483,26 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `card_close`: L444–L468 (25L)
 - `lock_open`: L476–L503 (28L)
 
-### `zt_splash.c` (14 functions)
+### `zt_shade.c` (16 functions)
+- `shade_tile_rect`: L21–L27 (7L)
+- `shade_links_y`: L29–L33 (5L)
+- `shade_hit`: L41–L80 (40L)
+- `shade_tile_draw`: L83–L149 (67L)
+- `note_draw`: L154–L213 (60L)
+- `notes_layout`: L216–L260 (45L)
+- `notes_build`: L265–L295 (31L)
+- `shade_tile_sig`: L299–L319 (21L)
+- `draw_shade_tiles`: L321–L337 (17L)
+- `shade_panel_sig_gen`: L341–L352 (12L)
+- `shade_panel_sig`: L353–L355 (3L)
+- `shade_row_paint`: L358–L367 (10L)
+- `shade_later_fired`: L371–L403 (33L)
+- `shade_refresh`: L407–L420 (14L)
+- `draw_shade`: L422–L526 (105L)
+- `shade_set_open`: L528–L531 (4L)
+
+### `zt_splash.c` (13 functions)
 - `splash_tree_parse`: L49–L98 (50L)
-- `splash_tree_text`: L100–L108 (9L)
 - `splash_tree_bake`: L112–L213 (102L)
 - `splash_tree_read`: L217–L255 (39L)
 - `splash_tree_changed`: L257–L278 (22L)
@@ -463,7 +516,7 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `boot_anim_start`: L486–L495 (10L)
 - `boot_check_sensorhub`: L497–L562 (66L)
 
-### `zt_status.c` (69 functions)
+### `zt_status.c` (33 functions)
 - `read_battery`: L6–L43 (38L)
 - `wifi_up`: L45–L78 (34L)
 - `cell_registered`: L88–L90 (3L)
@@ -479,7 +532,7 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `wifi_bars`: L281–L301 (21L)
 - `on_charger`: L307–L341 (35L)
 - `st_cell_put`: L352–L361 (10L)
-- `status_row`: L363–L662 (300L) **>200**
+- `status_row`: L363–L662 (300L)
 - `status_want`: L667–L717 (51L)
 - `status_moving`: L720–L727 (8L)
 - `status_clock2_bake`: L733–L754 (22L)
@@ -491,48 +544,12 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `peek_show`: L920–L930 (11L)
 - `peek_timed_out`: L932–L935 (4L)
 - `plug_over`: L946–L955 (10L)
-- `note_apps`: L959–L973 (15L)
-- `note_glyph`: L977–L990 (14L)
-- `draw_ztos_logo`: L996–L1003 (8L)
-- `note_is_ztos`: L1009–L1016 (8L)
-- `note_key_usable`: L1019–L1022 (4L)
-- `note_key`: L1028–L1080 (53L)
-- `note_who`: L1083–L1090 (8L)
-- `retro_paint_lock`: L1094–L1117 (24L)
-- `draw_media_card`: L1129–L1180 (52L)
-- `draw_lock_clock`: L1182–L1199 (18L)
-- `draw_lock_notes`: L1204–L1241 (38L)
-- `draw_lock_media`: L1245–L1259 (15L)
-- `lock_lift_sync`: L1264–L1279 (16L)
-- `lock_notes_changed`: L1282–L1289 (8L)
-- `draw_lock_status`: L1292–L1297 (6L)
-- `lock_status_redraw`: L1300–L1306 (7L)
-- `draw_lock`: L1308–L1356 (49L)
-- `ui_sound`: L1362–L1376 (15L)
-- `lock`: L1378–L1392 (15L)
-- `bt_state_read`: L1399–L1425 (27L)
-- `net_tick`: L1427–L1507 (81L)
-- `clock_tick`: L1510–L1526 (17L)
-- `shade_tile_rect`: L1545–L1551 (7L)
-- `shade_links_y`: L1553–L1557 (5L)
-- `shade_hit`: L1565–L1604 (40L)
-- `shade_tile_draw`: L1607–L1673 (67L)
-- `note_draw`: L1678–L1736 (59L)
-- `notes_layout`: L1739–L1783 (45L)
-- `notes_build`: L1788–L1818 (31L)
-- `shade_tile_sig`: L1822–L1842 (21L)
-- `draw_shade_tiles`: L1844–L1860 (17L)
-- `shade_panel_sig_gen`: L1864–L1875 (12L)
-- `shade_panel_sig`: L1876–L1878 (3L)
-- `shade_row_paint`: L1881–L1890 (10L)
-- `shade_later_fired`: L1894–L1926 (33L)
-- `shade_refresh`: L1930–L1943 (14L)
-- `draw_shade`: L1945–L2047 (103L)
-- `shade_set_open`: L2049–L2052 (4L)
-- `load_logo`: L2058–L2089 (32L)
-- `draw_nav`: L2091–L2154 (64L)
-- `boot_logo_prepare`: L2160–L2192 (33L)
-- `draw_splash`: L2194–L2221 (28L)
+- `ui_sound`: L961–L975 (15L)
+- `bt_state_read`: L982–L1008 (27L)
+- `net_tick`: L1010–L1090 (81L)
+- `clock_tick`: L1093–L1109 (17L)
+- `boot_logo_prepare`: L1115–L1147 (33L)
+- `draw_splash`: L1149–L1176 (28L)
 
 ### `zt_switcher.c` (49 functions)
 - `snap`: L7–L10 (4L)
@@ -577,17 +594,16 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `cf_split_toggle`: L922–L935 (14L)
 - `cf_prepare`: L943–L961 (19L)
 - `rail_open`: L964–L978 (15L)
-- `cf_divider_bake`: L983–L1009 (27L)
-- `launch_cmd`: L1011–L1019 (9L)
-- `run_detached`: L1022–L1043 (22L)
-- `modem_tell`: L1045–L1055 (11L)
-- `note_remove`: L1058–L1063 (6L)
-- `note_invoke`: L1066–L1070 (5L)
-- `shade_activate`: L1072–L1254 (183L)
+- `cf_divider_bake`: L983–L1010 (28L)
+- `launch_cmd`: L1012–L1020 (9L)
+- `run_detached`: L1023–L1044 (22L)
+- `modem_tell`: L1046–L1056 (11L)
+- `note_remove`: L1059–L1064 (6L)
+- `note_invoke`: L1067–L1071 (5L)
+- `shade_activate`: L1073–L1255 (183L)
 
-### `zt_tiles.c` (38 functions)
+### `zt_tiles.c` (37 functions)
 - `cache_path`: L6–L13 (8L)
-- `glyph_get`: L17–L61 (45L)
 - `glyphs_forget`: L63–L70 (8L)
 - `app_symbol_name`: L77–L101 (25L)
 - `draw_glyph`: L103–L136 (34L)
@@ -625,7 +641,7 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `tile_back_sweep`: L1061–L1087 (27L)
 - `draw_start`: L1089–L1098 (10L)
 
-### `zt_turn.c` (70 functions)
+### `zt_turn.c` (62 functions)
 - `draw_app_surface`: L7–L49 (43L)
 - `frame_done_surface`: L51–L56 (6L)
 - `turn_alpha`: L61–L63 (3L)
@@ -679,37 +695,27 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `scissor_view_box`: L1212–L1240 (29L)
 - `scissor_view_cols`: L1243–L1245 (3L)
 - `shade_sheet_draw`: L1252–L1311 (60L)
-- `cf_stage_draw`: L1321–L1347 (27L)
-- `cf_ramp`: L1354–L1361 (8L)
-- `cf_local_quad`: L1363–L1371 (9L)
-- `cf_edge`: L1374–L1379 (6L)
-- `cf_band_quad`: L1382–L1393 (12L)
-- `cf_draw`: L1395–L1502 (108L)
-- `rail_draw`: L1507–L1558 (52L)
-- `cf_divider_draw`: L1561–L1567 (7L)
-- `lf_ready`: L1600–L1603 (4L)
-- `lf_window_crop`: L1608–L1625 (18L)
-- `lf_e`: L1627–L1629 (3L)
-- `lf_adopt`: L1633–L1644 (12L)
-- `lf_begin`: L1646–L1685 (40L)
-- `lf_end`: L1689–L1699 (11L)
-- `lf_timer_fired`: L1701–L1704 (4L)
-- `lf_step`: L1710–L1745 (36L)
-- `lf_draw`: L1749–L1883 (135L)
+- `lf_ready`: L1344–L1347 (4L)
+- `lf_window_crop`: L1352–L1369 (18L)
+- `lf_e`: L1371–L1373 (3L)
+- `lf_adopt`: L1377–L1388 (12L)
+- `lf_begin`: L1390–L1429 (40L)
+- `lf_end`: L1433–L1443 (11L)
+- `lf_timer_fired`: L1445–L1448 (4L)
+- `lf_step`: L1454–L1489 (36L)
+- `lf_draw`: L1493–L1627 (135L)
 
-### `zt_viewframe.c` (31 functions)
+### `zt_viewframe.c` (28 functions)
 - `orient_from_daemon`: L4–L11 (8L)
 - `app_id_turns`: L49–L56 (8L)
 - `command_turns`: L61–L73 (13L)
 - `app_turns`: L76–L87 (12L)
 - `view_w`: L90–L92 (3L)
 - `view_h`: L93–L95 (3L)
-- `view_pw`: L97–L100 (4L)
-- `view_ph`: L101–L104 (4L)
 - `inset_top`: L106–L108 (3L)
 - `inset_bottom`: L109–L111 (3L)
 - `inset_left`: L112–L114 (3L)
-- `inset_right`: L115–L117 (3L)
+- `__attribute__`: L115–L117 (3L)
 - `area_x`: L119–L121 (3L)
 - `area_y`: L122–L124 (3L)
 - `area_w`: L125–L127 (3L)
@@ -724,21 +730,19 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `shade_panel_h`: L187–L189 (3L)
 - `shade_sheet_x0`: L192–L194 (3L)
 - `phys_to_view`: L197–L203 (7L)
-- `view_to_phys`: L205–L211 (7L)
+- `__attribute__`: L205–L211 (7L)
 - `frame_set`: L216–L236 (21L)
 - `view_begin`: L240–L242 (3L)
 - `view_end`: L243–L245 (3L)
-- `scissor_view`: L250–L263 (14L)
 
-### `zt_wallpaper.c` (6 functions)
-- `image_cover`: L11–L47 (37L)
+### `zt_wallpaper.c` (5 functions)
 - `lock_wall_ink`: L56–L92 (37L)
 - `walls_load`: L96–L128 (33L)
 - `wall_land_upload`: L134–L145 (12L)
 - `wall_under`: L151–L196 (46L)
 - `tile_progress`: L202–L211 (10L)
 
-### `zt_windows.c` (50 functions)
+### `zt_windows.c` (48 functions)
 - `app_height`: L8–L12 (5L)
 - `osk_lift`: L16–L28 (13L)
 - `app_fit`: L32–L35 (4L)
@@ -760,8 +764,6 @@ Refactored from the 23,689-line monolithic `ztmetro.c` on branch `cleanup/ztmetr
 - `waydroid_visible`: L305–L313 (9L)
 - `waydroid_power_request`: L323–L338 (16L)
 - `show_toplevel`: L340–L504 (165L)
-- `toplevel_pid`: L506–L510 (5L)
-- `started_pid`: L513–L528 (16L)
 - `close_inherited`: L538–L540 (3L)
 - `launch_core`: L542–L665 (124L)
 - `launch_flips`: L669–L674 (6L)

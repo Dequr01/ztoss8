@@ -12,6 +12,10 @@
 #define RAIL_ICON	46.0f
 #define RAIL_SLANT_DEG	30.0f
 #define RAIL_THROW	36.0f	/* points toward the outer edge that close an app */
+#define SWITCH_MS	260
+
+int torch_sysfs_level(void);
+#define TORCH_LEVEL	torch_sysfs_level()
 
 void snap(struct zt_server *server, float *value, float to);
 void switcher_close(struct zt_server *server);

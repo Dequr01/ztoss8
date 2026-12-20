@@ -138,12 +138,12 @@ int idle_fired(void *data) {
 	struct zt_server *server = data;
 	if (server->screen_timeout > 0) {
 		if (server->prox_blank) {	/* at the ear: no lock in the middle of a call */
-			wl_event_source_timer_update(server->idle_timer, 15000);
+			wl_event_source_timer_update(server->idle_timer, ZT_TIMER_IDLE_DIM_MS);
 			return 0;
 		}
 		if (server->screen_on && waydroid_keeps_screen_on(server)) {
 			/* look again soon: the screen sleeps once the app lets go */
-			wl_event_source_timer_update(server->idle_timer, 15000);
+			wl_event_source_timer_update(server->idle_timer, ZT_TIMER_IDLE_DIM_MS);
 			return 0;
 		}
 		screen_set(server, false);

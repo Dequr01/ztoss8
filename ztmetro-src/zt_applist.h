@@ -2,6 +2,12 @@
 #define ZT_APPLIST_H
 
 #define STATUS_STEP_MS	60
+#define MAX_ITEMS	640	/* the app list: every application, and the letters between */
+#define LIST_TOP	17
+#define SEARCH_BOX_Y	(STATUS_H + 12)
+#define SCROLL_RESIST	0.35
+#define SCROLL_EDGE_V	1.4f	/* the most it may carry past an end */
+#define SPRING_W	0.016f	/* per ms: back in place in about a quarter of a second */
 
 double text_width(const char *text, const char *font, double size);
 double list_margin(struct zt_server *server);

@@ -202,7 +202,7 @@ void wall_under(struct zt_server *server, const float model[16], double tx, doub
 void tile_progress(cairo_t *cr, double w, double h, int pct, bool light) {
 	pct = pct < 0 ? 0 : pct > 100 ? 100 : pct;
 	double v = light ? 0.0 : 1.0;
-	cairo_set_source_rgba(cr, v, v, v, 0.28);
+	cairo_set_source_rgba(cr, v, v, v, ZT_ALPHA_PROGRESS_TRACK);
 	cairo_rectangle(cr, 0, h - 4, w, 4);
 	cairo_fill(cr);
 	cairo_set_source_rgb(cr, v, v, v);

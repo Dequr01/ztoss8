@@ -460,7 +460,7 @@ void show_toplevel(struct zt_server *server, struct zt_toplevel *toplevel) {
 			at = now;
 		}
 		server->app_angle = 0.0f;
-		animate(server, &server->app_angle, 0.0f, 1, 0, true);
+		animate(server, &server->app_angle, 0.0f, ZT_ANIM_SNAP_MS, 0, true);
 		server->app_alpha = 0.0f;
 		if (strncmp(app_id, "ztos.", 5) == 0) {
 			/* an SDK app: uncovered when it says it is ready ("ready ID") */
@@ -471,7 +471,7 @@ void show_toplevel(struct zt_server *server, struct zt_toplevel *toplevel) {
 				server->loading_since = now;
 			}
 		} else {
-			animate_at(server, &server->app_alpha, 1.0f, 1, at, true);
+			animate_at(server, &server->app_alpha, 1.0f, ZT_ANIM_SNAP_MS, at, true);
 		}
 	} else {
 		/* anything else swings in whole, round the same edge */
@@ -781,7 +781,7 @@ int launch_timed_out(void *data) {
 	waydroid_rewaking = false;
     /* A live application may still be doing a slow first launch. */
     if (server->pending_pid > 0 && kill(server->pending_pid, 0) == 0 && !server->shown) {
-        wl_event_source_timer_update(server->launch_timer, 1000);
+        wl_event_source_timer_update(server->launch_timer, ZT_TIMER_LAUNCH_WAIT_MS);
         return 0;
     }
     server->pending_command[0] = 0;
@@ -909,7 +909,7 @@ static bool waydroid_rewake(struct zt_server *server, struct zt_toplevel *toplev
 	text_inputs_focus(server, NULL);
 	osk_show(server, false);
 	waydroid_rewaking = true;
-	wl_event_source_timer_update(server->launch_timer, 2000);
+	wl_event_source_timer_update(server->launch_timer, ZT_TIMER_WD_REWAKE_MS);
 	return true;
 }
 
