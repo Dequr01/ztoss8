@@ -144,6 +144,11 @@ static double page_y(double y);
 static void slider_set(double x, bool done);
 static void zmc_trace(const char *what);
 static int slider_live = -1;		/* percent while dragging, -1 otherwise */
+static double slider_live_frac = -1.0;	/* raw finger fraction 0..1 while dragging */
+static double slider_raw_x;		/* clamped raw finger x in slider points */
+static bool slider_dirty;		/* app->slide pending for next rendered frame */
+static int slider_moves_this_frame;	/* touch moves coalesced into current frame */
+static int slider_trace_on = -1;	/* cached ZMC_SLIDER_TRACE env flag */
 static void draw_slider_live(double s);
 static void zmc_activate(struct zmc_hit *hit);
 static void pivot_forget(void);
@@ -2863,7 +2868,7 @@ static void present_gpu(uint32_t ms) {
 				0, top, zmc.width, zmc.height, 1);
 		}
 		draw_press(NULL, zmc.scale);
-		if (slider_live >= 0 && zmc.sliding) {
+		if (slider_live_frac >= 0.0 && zmc.sliding) {
 			draw_slider_live(s);
 		}
 		if (zmc.app->overlay_above_header) {
@@ -3136,6 +3141,12 @@ static void present(void) {
 		}
 	}
 	if (zmc.frame) return;	/* arrived() may have committed an updated page */
+	if (zmc.sliding && slider_dirty && slider_live_frac >= 0.0) {
+		slider_dirty = false;
+		if (zmc.app->slide) {
+			zmc.app->slide(zmc.slider.action, (int)lround(slider_live_frac * 100.0), false);
+		}
+	}
 	/* while pages move they are drawn at half the pixels each way */
 	int scale = zmc.anim_active || ((zmc.slide_active || zmc.swiping || zmc.spring) && zmc.piv_ready) ?
 		ANIM_SCALE : zmc.scale;
@@ -3241,7 +3252,24 @@ static void present(void) {
 	}
 	wl_surface_set_buffer_scale(zmc.surface, scale);
 	wl_surface_attach(zmc.surface, buffer->wl_buffer, 0, 0);
-	wl_surface_damage_buffer(zmc.surface, 0, 0, buffer->width, buffer->height);
+	if (zmc.sliding && slider_live_frac >= 0.0) {
+		struct zmc_hit *sh = &zmc.slider;
+		int dx = (int)floor((sh->x - 10) * scale);
+		int dy = (int)floor((sh->y - zmc.scroll - 4) * scale);
+		int dw = (int)ceil((sh->w + 20) * scale);
+		int dh = (int)ceil((sh->h + 12) * scale);
+		if (dx < 0) { dw += dx; dx = 0; }
+		if (dy < 0) { dh += dy; dy = 0; }
+		if (dx + dw > buffer->width) dw = buffer->width - dx;
+		if (dy + dh > buffer->height) dh = buffer->height - dy;
+		if (dw > 0 && dh > 0) {
+			wl_surface_damage_buffer(zmc.surface, dx, dy, dw, dh);
+		} else {
+			wl_surface_damage_buffer(zmc.surface, 0, 0, buffer->width, buffer->height);
+		}
+	} else {
+		wl_surface_damage_buffer(zmc.surface, 0, 0, buffer->width, buffer->height);
+	}
 	zmc.frame = wl_surface_frame(zmc.surface);
 	wl_callback_add_listener(zmc.frame, &frame_listener, NULL);
 	wl_surface_commit(zmc.surface);
@@ -3753,8 +3781,11 @@ static void touch_cancel(void *data, struct wl_touch *touch) {
 		zmc.button_down = false;
 		zmc_redraw();
 	}
-	if (zmc.sliding && slider_live >= 0) {
+	if (zmc.sliding && (slider_live >= 0 || slider_live_frac >= 0.0)) {
 		slider_live = -1;	/* the page shows where it was left */
+		slider_live_frac = -1.0;
+		slider_dirty = false;
+		slider_moves_this_frame = 0;
 		zmc_redraw();
 	}
 	zmc.sliding = false;
@@ -4098,19 +4129,46 @@ static void draw_slider_live(double s) {
 	if (y < HEADER_H || y > zmc.height) {
 		return;
 	}
+	double frac = slider_live_frac >= 0.0 ? slider_live_frac : (slider_live / 100.0);
+	if (frac < 0.0) frac = 0.0;
+	if (frac > 1.0) frac = 1.0;
+	int pct = (int)lround(frac * 100.0);
 	float r = ((zmc.accent >> 16) & 255) / 255.0f;
 	float g = ((zmc.accent >> 8) & 255) / 255.0f, b = (zmc.accent & 255) / 255.0f;
-	double track = y + 24, fill = h->w * slider_live / 100.0;
+	double track = y + 24, fill = h->w * frac;
+	if (slider_trace_on < 0) {
+		const char *ev = getenv("ZMC_SLIDER_TRACE");
+		slider_trace_on = ev && ev[0] == '1';
+	}
+	if (slider_trace_on) {
+		double thumb_x = h->x + fill;
+		fprintf(stderr, "slider_trace finger_x=%.2f thumb_x=%.2f err_px=%.3f moves=%d pct=%d\n",
+			slider_raw_x, thumb_x, fabs(slider_raw_x - thumb_x), slider_moves_this_frame, pct);
+	}
+	slider_moves_this_frame = 0;
 	zmg_rect_theme(h->x - 6, track - 8, h->w + 12, 20, false);	/* the old thumb and fill */
-	zmg_rect(h->x, track, h->w, 4, 0.22f, 0.22f, 0.22f);
-	zmg_rect(h->x, track, fill, 4, r, g, b);
-	zmg_rect_theme(h->x + fill - 5, track - 7, 10, 18, true);
+	if (dotmatrix()) {
+		double pitch = 5.0;
+		int n = (int)(h->w / pitch);
+		int lit = n > 1 ? (int)lround(frac * (n - 1)) : 0;
+		for (int i = 0; i < n; i++) {
+			uint32_t c = zmc.dm_main;
+			float k = i <= lit ? 1.0f : (float)DM_DIM_ALPHA;
+			zmg_rect(h->x + i * pitch + 1, track + 0.5, 3, 3,
+				((c >> 16) & 255) / 255.0f * k, ((c >> 8) & 255) / 255.0f * k, (c & 255) / 255.0f * k);
+		}
+		zmg_rect(h->x + fill - 2, track - 5, 4, 14, r, g, b);
+	} else {
+		zmg_rect(h->x, track, h->w, 4, 0.22f, 0.22f, 0.22f);
+		zmg_rect(h->x, track, fill, 4, r, g, b);
+		zmg_rect_theme(h->x + fill - 5, track - 7, 10, 18, true);
+	}
 	/* the percentage, where zmc_slider writes it */
 	digits_ensure((int)s);
 	double x = h->x + h->w - 42;
 	zmg_rect_theme(x - 2, y - 1, 46, DIGIT_H, false);
 	char text[8];
-	snprintf(text, sizeof(text), "%d%%", slider_live);
+	snprintf(text, sizeof(text), "%d%%", pct);
 	for (const char *c = text; *c; c++) {
 		int i = *c == '%' ? 10 : *c - '0';
 		struct zmg_vertex q[4] = { {x, y, 0}, {x + DIGIT_CELL, y, 0},
@@ -4121,10 +4179,12 @@ static void draw_slider_live(double s) {
 }
 
 static void slider_set(double x, bool done) {
-	int value = (int)lround((x - zmc.slider.x) / zmc.slider.w * 100);
-	value = value < 0 ? 0 : value > 100 ? 100 : value;
-	int fine = (int)lround((x - zmc.slider.x) / zmc.slider.w * 1000);
-	zmc.slider_permille = fine < 0 ? 0 : fine > 1000 ? 1000 : fine;
+	double frac = zmc.slider.w > 0 ? (x - zmc.slider.x) / zmc.slider.w : 0.0;
+	if (frac < 0.0) frac = 0.0;
+	if (frac > 1.0) frac = 1.0;
+	int value = (int)lround(frac * 100.0);
+	int fine = (int)lround(frac * 1000.0);
+	zmc.slider_permille = fine;
 	static int notch = -1;
 	if (value / 10 != notch) {
 		if (notch >= 0) {
@@ -4134,17 +4194,27 @@ static void slider_set(double x, bool done) {
 	}
 	if (done) {
 		notch = -1;
-	}
-	if (zmc.app->slide) {
-		zmc.app->slide(zmc.slider.action, value, done);
-	}
-	if (!done && zmg_ready()) {
-		slider_live = value;	/* drawn over the page, not into it */
-		present();
+		slider_live = -1;
+		slider_live_frac = -1.0;
+		slider_dirty = false;
+		slider_moves_this_frame = 0;
+		if (zmc.app->slide) {
+			zmc.app->slide(zmc.slider.action, value, true);
+		}
+		zmc_redraw();
 		return;
 	}
-	slider_live = -1;
-	zmc_redraw();
+	/* Continuous raw-finger tracking; coalesce app->slide & present to 1/frame */
+	slider_raw_x = zmc.slider.x + frac * zmc.slider.w;
+	slider_live_frac = frac;
+	slider_live = value;
+	slider_moves_this_frame++;
+	slider_dirty = true;
+	if (!zmc.frame) {
+		present();
+	} else {
+		zmc.dirty = true;
+	}
 }
 
 static void zmc_activate(struct zmc_hit *hit) {
