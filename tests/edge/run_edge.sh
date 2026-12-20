@@ -155,8 +155,8 @@ if os.path.exists(lp):
         for line in f:
             if "state: " in line:
                 state_lines.append(line.strip())
-s1 = state_lines[-2] if len(state_lines) >= 2 else ""
-s2 = state_lines[-1] if len(state_lines) >= 1 else ""
+s1 = next((l for l in reversed(state_lines) if "front=" in l), "")
+s2 = next((l for l in reversed(state_lines) if "phase=" in l), "")
 
 idle_ok = True
 idle_notes = []

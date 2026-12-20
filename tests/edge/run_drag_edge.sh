@@ -107,8 +107,8 @@ if os.path.exists(fp):
             if d > max_ms: max_ms = d
             if d > 4.0 * b: over4x += 1
 state_lines = [l.strip() for l in open(lp, errors="replace") if "state: " in l] if os.path.exists(lp) else []
-s1 = state_lines[-3] if len(state_lines) >= 3 else ""
-s2 = state_lines[-2] if len(state_lines) >= 2 else ""
+s1 = next((l for l in reversed(state_lines) if "front=" in l), "")
+s2 = next((l for l in reversed(state_lines) if "phase=" in l), "")
 reasons = []
 if not alive: reasons.append("CRASH")
 if "front=start" not in s1: reasons.append("front!=start")
