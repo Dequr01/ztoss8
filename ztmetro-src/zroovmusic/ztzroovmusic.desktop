@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=ZroovMusic
-Comment=Music: library, playlists, search, offline
+Name=Music
+Comment=Zune-style Music: stream, library, playlists, offline, lossless
 Exec=ztzroovmusic
 Terminal=false
 Type=Application

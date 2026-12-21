@@ -14,6 +14,7 @@
  * playing with this page in front.
  */
 #define _GNU_SOURCE
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
@@ -45,7 +46,7 @@
 
 enum { P_LIB, P_LISTS, P_FAV, P_NOW, P_SEARCH, P_OFFER, P_NEWLIST };
 enum { A_NONE, A_ROW, A_PLAY_TOGGLE, A_PREV, A_NEXT, A_ART, A_LIST_OPEN, A_LIST_ROW, A_FAV_ROW,
-	A_SEARCH_BOX, A_RESULT, A_OFFER_PLAY, A_OFFER_NO, A_MENU, A_MENU_CANCEL, A_NAME_BOX, A_NAME_OK, A_CONSENT, A_VERIFY, A_NOW };
+	A_SEARCH_BOX, A_RESULT, A_OFFER_PLAY, A_OFFER_NO, A_MENU, A_MENU_CANCEL, A_NAME_BOX, A_NAME_OK, A_CONSENT, A_VERIFY, A_NOW, A_RECENT };
 
 struct track {
 	char *uri, *title, *artist, *album, *art;
@@ -559,13 +560,16 @@ static bool bar_only;	/* the shut bar alone: no menu and no queue to draw */
 static void bar_paint(cairo_t *cr, int page) {
 	if (dots()) {
 		zmc_set_rgb(cr, 0);
+	} else if (zmc.theme == ZMC_THEME_LIGHT) {
+		cairo_set_source_rgb(cr, 0.92, 0.92, 0.92);
 	} else {
-		zmc_surface_container(cr);
+		cairo_set_source_rgb(cr, 0.11, 0.11, 0.11);
 	}
 	cairo_rectangle(cr, 0, 0, zmc.width, X(PANEL_PX) + 8);
 	cairo_fill(cr);
 	if (!dots()) {
-		zmc_outline_variant(cr);
+		if (zmc.theme == ZMC_THEME_LIGHT) cairo_set_source_rgb(cr, 0.82, 0.82, 0.82);
+		else cairo_set_source_rgb(cr, 0.20, 0.20, 0.20);
 		cairo_rectangle(cr, 0, 0, zmc.width, 1);
 		cairo_fill(cr);
 	}
@@ -742,8 +746,10 @@ static void now_overlay(void) {
 			zmc_gpu_rect(x0 + i * pitch + 1, y, 3, 3, ((c >> 16) & 255) / 255.0, ((c >> 8) & 255) / 255.0, (c & 255) / 255.0);
 		}
 	} else {
-		zmc_gpu_rect(x0, y, w * f, X(14), ((a >> 16) & 255) / 255.0, ((a >> 8) & 255) / 255.0, (a & 255) / 255.0);
-		zmc_gpu_rect(hx - X(28), y - X(27), X(32), X(68), 1, 1, 1);
+		zmc_gpu_rect(x0, y, w * f, ZRN_SLIDER_TRACK_H, ((a >> 16) & 255) / 255.0, ((a >> 8) & 255) / 255.0, (a & 255) / 255.0);
+		zmc_gpu_rect(hx - ZRN_SLIDER_THUMB_W / 2.0,
+			y - (ZRN_SLIDER_THUMB_H - ZRN_SLIDER_TRACK_H) / 2.0,
+			ZRN_SLIDER_THUMB_W, ZRN_SLIDER_THUMB_H, 1, 1, 1);
 	}
 	char t[16];
 	fmt_time(t, sizeof(t), position());
@@ -811,7 +817,7 @@ static void bar_in_page(cairo_t *cr, int page) {
 }
 
 /* ---- the header: caps and tabs, at the mock's sizes and places ---- */
-static const char *const tab_names[] = { "library", "playlists", "favorites", "now playing" };
+static const char *const tab_names[] = { "collection", "playlists", "favorites", "now playing" };
 /* where the mock has each title (ink, less the face's side bearing) */
 static const double tab_x_px[] = { 58, 406, 366, 395 };
 #define TITLE_GAP 18.25		/* 73 px between one title and the next */
@@ -820,21 +826,26 @@ static double zv_pivot(cairo_t *cr, int page) {
 	int cur = page;
 	const char *t = tab_names[cur], *next = tab_names[(cur + 1) % 4], *after = tab_names[(cur + 2) % 4];
 	const char *prev = tab_names[(cur + 3) % 4];
+	bool on_photo = (page == P_NOW && !(plain_layout || dots()) && st.has_track);
 	double tx = X(tab_x_px[cur]), w = zmc_text_width(t, FONT_SEMILIGHT, 47.5);
 	double base = Y(406) - 1.079 * 47.5;
-	zmc_set_rgb(cr, 0xFFFFFF);
-	zmc_text(cr, "ZROOVMUSIC", FONT_SEMIBOLD, 13.5, X(56), Y(226.6) - 1.079 * 13.5, 0);
+	if (on_photo) zmc_set_rgb(cr, 0xFFFFFF);
+	else zmc_fg(cr);
+	zmc_text(cr, "MUSIC", FONT_SEMIBOLD, 13.5, X(56), Y(226.6) - 1.079 * 13.5, 0);
 	/* the title before, its end showing, as in every frame but the first: not on
 	 * the tab about to arrive, which has the other titles beside it as it moves */
 	if (cur != P_LIB && page == zmc.page) {
 		double pw = zmc_text_width(prev, FONT_SEMILIGHT, 47.5);
-		zmc_set_rgb(cr, GREY);
+		if (on_photo) zmc_set_rgb(cr, GREY);
+		else zmc_muted(cr);
 		zmc_text(cr, prev, FONT_SEMILIGHT, 47.5, tx - TITLE_GAP - pw, base, 0);
 	}
-	zmc_set_rgb(cr, 0xFFFFFF);
+	if (on_photo) zmc_set_rgb(cr, 0xFFFFFF);
+	else zmc_fg(cr);
 	zmc_text(cr, t, FONT_SEMILIGHT, 47.5, tx, base, 0);
 	double nx = tx + w + TITLE_GAP;
-	zmc_set_rgb(cr, GREY);
+	if (on_photo) zmc_set_rgb(cr, GREY);
+	else zmc_muted(cr);
 	zmc_text(cr, next, FONT_SEMILIGHT, 47.5, nx, base, 0);
 	zmc_text(cr, after, FONT_SEMILIGHT, 47.5, nx + zmc_text_width(next, FONT_SEMILIGHT, 47.5) + TITLE_GAP, base, 0);
 	zmc_add_hit(nx, 0, zmc.width - nx, 90, ZMC_ACT_PIVOT, (cur + 1) % 4);
@@ -851,9 +862,10 @@ static double zv_pivot(cairo_t *cr, int page) {
 static void song_row(cairo_t *cr, const struct track *t, double y, bool hit_lit) {
 	thumb(cr, t->art, X(56), y, X(172), 172);
 	double max = zmc.width - X(274) - X(56);
-	zmc_set_rgb(cr, hit_lit ? accent() : 0xFFFFFF);
+	if (hit_lit) zmc_set_rgb(cr, accent());
+	else zmc_fg(cr);
 	zmc_text_line(cr, t->title, FONT_SEMILIGHT, 21, X(274), y + X(THUMB_TITLE) - 1.079 * 21, max);
-	zmc_set_rgb(cr, GREY);
+	zmc_muted(cr);
 	zmc_text_line(cr, t->artist, FONT_REGULAR, 12.2, X(274), y + X(THUMB_ARTIST) - 1.079 * 12.2, max);
 }
 static void draw_rows(cairo_t *cr, int r, const struct rows *rows, const struct tracks *l) {
@@ -960,7 +972,7 @@ static void menu_do(int i) {
 static struct { bool known, accepted, busy; char text[2048], note[200]; } tor;
 /* ---- pages ---- */
 static double section(cairo_t *cr, const char *s, double base_px) {
-	zmc_set_rgb(cr, 0xFFFFFF);
+	zmc_fg(cr);
 	zmc_text(cr, s, FONT_SEMIBOLD, 11.4, X(56), Y(base_px) - 1.079 * 11.4, 0);
 	return Y(base_px);
 }
@@ -968,36 +980,60 @@ static double page_songs(cairo_t *cr, int page, const struct rows *rows, const s
 		void (*draw)(cairo_t *, int), bool (*hit)(int, double, double, struct zmc_hit *), bool (*head)(int)) {
 	zv_pivot(cr, page);
 	double list_y = Y(767);
-	if (page == P_LIB && st.has_track) {
-		/* Stitch WP8 Now Playing Hero Card on collection view */
-		double hx = X(56), hy = Y(620), hw = zmc.width - X(112), hh = 76;
-		zmc_surface_container(cr);
-		cairo_rectangle(cr, hx, hy, hw, hh);
-		cairo_fill(cr);
-		double art_s = hh - 16;
-		thumb(cr, st.track.art, hx + 8, hy + 8, art_s, 172);
-		double tx = hx + art_s + 18, tw = hw - art_s - 28;
-		zmc_accent(cr);
-		zmc_text(cr, !strcmp(st.state, "playing") ? "NOW PLAYING" : "PAUSED", FONT_SEMIBOLD, 10.5, tx, hy + 10, 0);
-		zmc_fg(cr);
-		zmc_text_line(cr, st.track.title ? st.track.title : "Now Playing", FONT_SEMILIGHT, 17, tx, hy + 24, tw);
-		zmc_muted(cr);
-		zmc_text_line(cr, st.track.artist ? st.track.artist : "", FONT_REGULAR, 12, tx, hy + 46, tw);
-		/* Flat 3pt bottom progress line */
-		zmc_outline_variant(cr);
-		cairo_rectangle(cr, hx, hy + hh - 3, hw, 3);
-		cairo_fill(cr);
-		double dur = st.duration > 0 ? st.duration : st.track.duration;
-		double frac = dur > 0 ? fmin(1.0, fmax(0.0, st.pos / dur)) : 0.0;
-		zmc_accent(cr);
-		cairo_rectangle(cr, hx, hy + hh - 3, hw * frac, 3);
-		cairo_fill(cr);
-		zmc_add_hit(hx, hy, hw, hh, A_NOW, 0);
-		list_y = hy + hh + 34;
+	if (page == P_LIB && (st.has_track || recent.n > 0)) {
+		double cur_y = Y(620);
+		double hw = zmc.width - X(112);
+		if (st.has_track) {
+			/* Zune / WP8 Now Playing Hero Card on collection hub */
+			double hx = X(56), hh = 74;
+			if (zmc.theme == ZMC_THEME_LIGHT) cairo_set_source_rgb(cr, 0.92, 0.92, 0.92);
+			else cairo_set_source_rgb(cr, 0.11, 0.11, 0.11);
+			cairo_rectangle(cr, hx, cur_y, hw, hh);
+			cairo_fill(cr);
+			double art_s = hh - 14;
+			thumb(cr, st.track.art, hx + 7, cur_y + 7, art_s, 172);
+			double tx = hx + art_s + 18, tw = hw - art_s - 28;
+			zmc_accent(cr);
+			zmc_text(cr, !strcmp(st.state, "playing") ? "NOW PLAYING" : "PAUSED", FONT_SEMIBOLD, 10.5, tx, cur_y + 9, 0);
+			zmc_fg(cr);
+			zmc_text_line(cr, st.track.title ? st.track.title : "Now Playing", FONT_SEMILIGHT, 17, tx, cur_y + 23, tw);
+			zmc_muted(cr);
+			zmc_text_line(cr, st.track.artist ? st.track.artist : "", FONT_REGULAR, 12, tx, cur_y + 45, tw);
+			if (zmc.theme == ZMC_THEME_LIGHT) cairo_set_source_rgb(cr, 0.80, 0.80, 0.80);
+			else cairo_set_source_rgb(cr, 0.22, 0.22, 0.22);
+			cairo_rectangle(cr, hx, cur_y + hh - 3, hw, 3);
+			cairo_fill(cr);
+			double dur = st.duration > 0 ? st.duration : st.track.duration;
+			double frac = dur > 0 ? fmin(1.0, fmax(0.0, st.pos / dur)) : 0.0;
+			zmc_accent(cr);
+			cairo_rectangle(cr, hx, cur_y + hh - 3, hw * frac, 3);
+			cairo_fill(cr);
+			zmc_add_hit(hx, cur_y, hw, hh, A_NOW, 0);
+			cur_y += hh + 16;
+		}
+		if (recent.n > 0) {
+			/* Zune RECENTLY PLAYED square album-art wall */
+			zmc_muted(cr);
+			zmc_text(cr, "RECENTLY PLAYED", FONT_SEMIBOLD, 10.5, X(56), cur_y, 0);
+			cur_y += 18;
+			double rgap = 8.0;
+			double rside = floor((hw - 3.0 * rgap) / 4.0);
+			int shown = recent.n < 4 ? recent.n : 4;
+			for (int i = 0; i < shown; i++) {
+				const struct track *rt = &recent.v[recent.n - 1 - i];
+				double rx = X(56) + i * (rside + rgap);
+				thumb(cr, rt->art, rx, cur_y, rside, 172);
+				zmc_fg(cr);
+				zmc_text_line(cr, rt->title ? rt->title : "", FONT_REGULAR, 10.5, rx, cur_y + rside + 4, rside);
+				zmc_add_hit(rx, cur_y, rside, rside + 18, A_RECENT, i);
+			}
+			cur_y += rside + 28;
+		}
 		char s[48];
 		snprintf(s, sizeof(s), "ALL %d SONGS", l->n);
 		zmc_muted(cr);
-		zmc_text(cr, s, FONT_SEMIBOLD, 11.5, X(56), hy + hh + 12, 0);
+		zmc_text(cr, s, FONT_SEMIBOLD, 11.5, X(56), cur_y, 0);
+		list_y = cur_y + 22;
 	} else {
 		char s[48];
 		snprintf(s, sizeof(s), "ALL %d SONGS", l->n);
@@ -1021,9 +1057,9 @@ static double page_lists(cairo_t *cr) {
 	if (open_list >= 0) {
 		struct playlist *p = &lists[open_list];
 		list_thumb(cr, X(56), Y(624), X(172));
-		zmc_set_rgb(cr, 0xFFFFFF);
+		zmc_fg(cr);
 		zmc_text_line(cr, p->name, FONT_SEMILIGHT, 21, X(286), Y(716) - 1.079 * 21, zmc.width - X(342));
-		zmc_set_rgb(cr, GREY);
+		zmc_muted(cr);
 		zmc_text(cr, "by me", FONT_REGULAR, 12.2, X(286), Y(793) - 1.079 * 12.2, 0);
 		char s[48];
 		snprintf(s, sizeof(s), "ALL %d SONGS", p->t.n);
@@ -1044,15 +1080,15 @@ static double page_lists(cairo_t *cr) {
 		c = c >= 'a' && c <= 'z' ? c - 32 : c;
 		if (c != last) {
 			char b[2] = { c, 0 };
-			zmc_set_rgb(cr, 0xFFFFFF);
+			zmc_fg(cr);
 			zmc_text(cr, b, FONT_LIGHT, 37.5, X(56), y + X(105) - 0.7 * 37.5 * 0 - 1.079 * 37.5, 0);
 			y += X(199);
 			last = c;
 		}
 		list_thumb(cr, X(56), y, X(172));
-		zmc_set_rgb(cr, 0xFFFFFF);
+		zmc_fg(cr);
 		zmc_text_line(cr, lists[i].name, FONT_SEMILIGHT, 21, X(274), y + X(THUMB_TITLE) - 1.079 * 21, zmc.width - X(330));
-		zmc_set_rgb(cr, GREY);
+		zmc_muted(cr);
 		zmc_text(cr, "by me", FONT_REGULAR, 12.2, X(274), y + X(THUMB_ARTIST) - 1.079 * 12.2, 0);
 		zmc_add_hit(0, y, zmc.width, X(172), A_LIST_OPEN, i);
 		y += X(285);
@@ -1118,6 +1154,19 @@ static double page_now(cairo_t *cr) {
 		cairo_paint(cr);
 		cairo_restore(cr);
 	}
+	if (!plain && st.has_track && st.track.artist && st.track.artist[0]) {
+		/* Signature Zune oversized faint uppercase artist watermark */
+		char wm[96];
+		size_t wi = 0;
+		for (const char *sp = st.track.artist; *sp && wi + 1 < sizeof(wm); sp++) {
+			wm[wi++] = (char)toupper((unsigned char)*sp);
+		}
+		wm[wi] = 0;
+		cairo_save(cr);
+		cairo_set_source_rgba(cr, 1, 1, 1, 0.09);
+		zmc_text(cr, wm, FONT_LIGHT, 58, X(32), Y(500), 0);
+		cairo_restore(cr);
+	}
 	zv_pivot(cr, P_NOW);
 	if (plain) {
 		if (big) zmc_picture(cr, big, X(287), Y(560), X(864));
@@ -1144,8 +1193,9 @@ static double page_now(cairo_t *cr) {
 	if (dots()) {
 		/* (its dots are the overlay's) */
 	} else {
-		zmc_set_rgb(cr, GREY);
-		cairo_rectangle(cr, X(56), track_y(), X(1328), X(14));
+		double trk = zmc.theme == ZMC_THEME_LIGHT ? ZRN_SLIDER_TRACK_LIGHT : ZRN_SLIDER_TRACK_DARK;
+		cairo_set_source_rgb(cr, trk, trk, trk);
+		cairo_rectangle(cr, X(56), track_y(), X(1328), ZRN_SLIDER_TRACK_H);
 		cairo_fill(cr);
 	}
 	page_controls(cr);
@@ -1502,6 +1552,11 @@ static void activate(int action, int arg) {
 	case A_PREV: eng_cmd("{\"cmd\":\"previous\"}"); break;
 	case A_NEXT: eng_cmd("{\"cmd\":\"next\"}"); break;
 	case A_NOW: zmc_go(P_NOW, 1); break;
+	case A_RECENT: {
+		int idx = recent.n - 1 - arg;
+		if (idx >= 0 && idx < recent.n) play_from(&recent, idx);
+		break;
+	}
 	case A_ART:
 		if (!dots()) { plain_layout = !plain_layout; lib_save(); zmc_redraw(); }
 		break;
@@ -1734,9 +1789,11 @@ static void paint_shot_now(cairo_t *cr) {
 	char s[16];
 	double f = st.pos / st.duration, x = X(56) + X(1328) * f, y = track_y();
 	zmc_set_rgb(cr, accent());
-	cairo_rectangle(cr, X(56), y, X(1328) * f, X(14)); cairo_fill(cr);
+	cairo_rectangle(cr, X(56), y, X(1328) * f, ZRN_SLIDER_TRACK_H); cairo_fill(cr);
 	cairo_set_source_rgb(cr, 1, 1, 1);
-	cairo_rectangle(cr, x - X(28), y - X(27), X(32), X(68)); cairo_fill(cr);
+	cairo_rectangle(cr, x - ZRN_SLIDER_THUMB_W / 2.0,
+		y - (ZRN_SLIDER_THUMB_H - ZRN_SLIDER_TRACK_H) / 2.0,
+		ZRN_SLIDER_THUMB_W, ZRN_SLIDER_THUMB_H); cairo_fill(cr);
 	fmt_time(s, sizeof(s), st.pos);
 	zmc_text(cr, s, FONT_REGULAR, 13.3, X(56), y - X(127), 0);
 	fmt_time(s, sizeof(s), st.duration);
@@ -1747,7 +1804,7 @@ static void paint_shot_now(cairo_t *cr) {
 }
 
 static const struct zmc_app app = {
-	.app_id = "ztzroovmusic", .title = "ZroovMusic", .caps = "ZROOVMUSIC",
+	.app_id = "ztzroovmusic", .title = "Music", .caps = "MUSIC",
 	.render = render, .activate = activate, .back = back, .arrived = arrived, .hold = hold,
 	.text = typed, .overlay = overlay, .touch = touch,
 };
