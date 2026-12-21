@@ -105,6 +105,7 @@ enum action {
 	ACT_WALL,		/* arg: 0 none, else the photo walls[arg - 1] */
 	ACT_WALL_TARGET,	/* arg: 0 start and lock, 1 start, 2 lock */
 	ACT_WALL_CAT,		/* arg: the category to open (a folder of photos) */
+	ACT_WALL_CUSTOM,	/* open Files app to pick a custom wallpaper */
 	ACT_BT_POWER,
 	ACT_BT_DEVICE,		/* arg: which device: pair, connect or disconnect it */
 	ACT_BT_FORGET,		/* arg: which device */
@@ -1746,6 +1747,55 @@ static uint32_t wall_open_at;			/* when the category's cells start to swivel in 
 
 static void wall_tick(void);
 
+static pid_t wall_pick_pid = -1;
+static char wall_pick_file[256];
+
+static void wall_pick_poll(void) {
+	if (wall_pick_pid <= 0) return;
+	int st = 0;
+	if (waitpid(wall_pick_pid, &st, WNOHANG) != wall_pick_pid) return;
+	wall_pick_pid = -1;
+	FILE *f = fopen(wall_pick_file, "r");
+	char path[256] = "";
+	if (f) {
+		if (fgets(path, sizeof(path), f)) {
+			size_t len = strlen(path);
+			while (len > 0 && (path[len - 1] == '\n' || path[len - 1] == '\r')) path[--len] = 0;
+		}
+		fclose(f);
+	}
+	unlink(wall_pick_file);
+	struct stat sb;
+	if (path[0] && stat(path, &sb) == 0 && S_ISREG(sb.st_mode)) {
+		if (app.wall_target != 2) snprintf(app.start_wall, sizeof(app.start_wall), "%s", path);
+		if (app.wall_target != 1) snprintf(app.lock_wall, sizeof(app.lock_wall), "%s", path);
+		config_save();
+		zmc_redraw();
+	}
+	if (!wall_ticking) zmc_every(0, NULL);
+}
+
+static void wall_pick_tick(void) {
+	wall_pick_poll();
+}
+
+static void wall_pick_launch(void) {
+	if (wall_pick_pid > 0) return;
+	const char *rt = getenv("XDG_RUNTIME_DIR");
+	snprintf(wall_pick_file, sizeof(wall_pick_file), "%s/ztsettings-wall-pick.%d",
+		rt && rt[0] ? rt : "/tmp", (int)getpid());
+	unlink(wall_pick_file);
+	pid_t pid = fork();
+	if (pid == 0) {
+		execlp("ztfiles", "ztfiles", "--pick-image", wall_pick_file, (char *)NULL);
+		_exit(127);
+	}
+	if (pid > 0) {
+		wall_pick_pid = pid;
+		if (!wall_ticking) zmc_every(150, wall_pick_tick);
+	}
+}
+
 static void wall_kick(void) {
 	if (!wall_ticking) {
 		wall_ticking = true;
@@ -1852,6 +1902,7 @@ static void wall_tick(void) {
 		wall_cat_open = -1;
 	}
 	if (made && wall_cat_open < 0 && !wall_pending && wall_q_head == wall_q_n) zmc_redraw();	/* the categories' photos are in their page */
+	wall_pick_poll();
 	bool busy = wall_leave_at || wall_pending || wall_q_head < wall_q_n || (int32_t)(wall_busy_until - now) > 0;
 	if (busy) {
 		zmc_present();
@@ -1859,7 +1910,8 @@ static void wall_tick(void) {
 	}
 	wall_q_n = wall_q_head = 0;
 	wall_ticking = false;
-	zmc_every(0, NULL);
+	if (wall_pick_pid > 0) zmc_every(150, wall_pick_tick);
+	else zmc_every(0, NULL);
 }
 
 /* the thumbnail if it is made; otherwise it is queued (NULL until then) */
@@ -2058,6 +2110,7 @@ static double draw_wallpapers(cairo_t *cr) {
 	double y = zmc_header(cr, wall_cat_open >= 0 ? cat_name[wall_cat_open] : "background");
 	y = draw_wall_targets(cr, y);
 	if (wall_cat_open < 0) {
+		y = zmc_entry(cr, y, "custom wallpaper", "choose from files", ACT_WALL_CUSTOM, 0);
 		y = draw_wall_categories(cr, y);
 		if (n_cats == 0) {
 			zmc_muted(cr);
@@ -2077,7 +2130,8 @@ static double draw_wall_row(cairo_t *cr, double y) {
 	const char *slash = strrchr(current, '/');
 	char detail[96];
 	snprintf(detail, sizeof(detail), "%s", slash ? slash + 1 : current);
-	return zmc_entry(cr, y, "background photo", detail, ACT_OPEN_PAGE, PAGE_WALLS) + 24;
+	y = zmc_entry(cr, y, "background photo", detail, ACT_OPEN_PAGE, PAGE_WALLS);
+	return zmc_entry(cr, y, "custom wallpaper", "choose from files", ACT_WALL_CUSTOM, 0) + 24;
 }
 
 /* The accent picker, as the phone's: four swatches a row, each row a strip
@@ -3938,6 +3992,9 @@ static void activate(int action, int arg) {
 		config_save();
 		break;
 	}
+	case ACT_WALL_CUSTOM:
+		wall_pick_launch();
+		break;
 	case ACT_COLUMNS:
 		app.columns = arg;
 		config_save();

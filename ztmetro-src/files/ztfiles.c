@@ -32,6 +32,8 @@ static struct file_item files[MAX_FILES];
 static int n_files;
 static int file_offset;
 static char home[PATH_SIZE], location[PATH_SIZE], selected[PATH_SIZE];
+static char pick_out[PATH_SIZE];
+static bool pick_images;
 static GAppInfo *handlers[MAX_HANDLERS];
 static int n_handlers;
 static char mime_type[256];
@@ -45,6 +47,13 @@ static bool job_done, job_ok;
 static uint32_t progress_started;
 
 static void install_tick(void);
+static bool has_suffix(const char *path, const char *suffix);
+
+static bool is_image_name(const char *name) {
+	return has_suffix(name, ".jpg") || has_suffix(name, ".jpeg") ||
+		has_suffix(name, ".png") || has_suffix(name, ".webp") ||
+		has_suffix(name, ".bmp") || has_suffix(name, ".gif");
+}
 
 static void handlers_clear(void) {
 	for (int i = 0; i < n_handlers; i++) {
@@ -72,6 +81,7 @@ static void scan_location(void) {
 		if (snprintf(path, sizeof(path), "%s/%s", location, entry->d_name) >= (int)sizeof(path)) continue;
 		struct stat st;
 		if (stat(path, &st) < 0) continue;
+		if (pick_images && !S_ISDIR(st.st_mode) && !is_image_name(entry->d_name)) continue;
 		struct file_item *item = &files[n_files++];
 		snprintf(item->name, sizeof(item->name), "%s", entry->d_name);
 		item->directory = S_ISDIR(st.st_mode);
@@ -297,7 +307,7 @@ static double render(cairo_t *cr, int page) {
 		}
 		return 360;
 	}
-	double y = zmc_header(cr, "files");
+	double y = zmc_header(cr, pick_out[0] ? (pick_images ? "choose photo" : "choose file") : "files");
 	const char *shown = !strcmp(location, home) ? "home" : location;
 	y = zmc_field(cr, y, "location", shown);
 	if (strcmp(location, "/")) y = zmc_entry(cr, y, "  up", "parent folder", ACT_PARENT, 0);
@@ -368,6 +378,18 @@ static void activate(int action, int arg) {
 		scan_location(); zmc_turn(1); return;
 	}
 	if (action != ACT_FILE || arg < 0 || arg >= n_files || !path_for(files[arg].name, selected)) return;
+	if (pick_out[0]) {
+		char tmp[PATH_SIZE + 8];
+		snprintf(tmp, sizeof(tmp), "%s.tmp", pick_out);
+		FILE *f = fopen(tmp, "w");
+		if (f) {
+			fprintf(f, "%s\n", selected);
+			fclose(f);
+			rename(tmp, pick_out);
+		}
+		zmc_quit();
+		return;
+	}
 	if (has_suffix(selected, ".apk")) { child_start_inspect(selected); return; }
 	menu_open_file(selected);
 }
@@ -407,6 +429,18 @@ int main(int argc, char **argv) {
 	const char *env_home = getenv("HOME");
 	snprintf(home, sizeof(home), "%s", env_home && env_home[0] ? env_home : "/home/alarm");
 	snprintf(location, sizeof(location), "%s", home);
+	if (argc > 2 && (!strcmp(argv[1], "--pick-image") || !strcmp(argv[1], "--pick"))) {
+		pick_images = !strcmp(argv[1], "--pick-image");
+		snprintf(pick_out, sizeof(pick_out), "%s", argv[2]);
+		if (pick_images) {
+			char pics[PATH_SIZE];
+			struct stat st;
+			if (join_path(home, "Pictures", pics) && stat(pics, &st) == 0 && S_ISDIR(st.st_mode))
+				snprintf(location, sizeof(location), "%s", pics);
+		}
+		scan_location();
+		return zmc_run(&app, 0);
+	}
 	if (argc > 1 && argv[1][0] == '/') {
 		const char *path = argv[1]; const char *slash = strrchr(path, '/');
 		if (slash && slash != path) { size_t n = (size_t)(slash-path); if (n < sizeof(location)) { memcpy(location,path,n); location[n]=0; } }
