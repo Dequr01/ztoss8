@@ -44,10 +44,15 @@
 #define MAX_QUEUE_ROWS 30
 #define MENU_MAX 8
 
-enum { P_LIB, P_LISTS, P_FAV, P_NOW, P_SEARCH, P_OFFER, P_NEWLIST };
+enum { P_LIB, P_LISTS, P_FAV, P_NOW, P_SEARCH, P_OFFER, P_NEWLIST, P_LYRICS };
 enum { A_NONE, A_ROW, A_PLAY_TOGGLE, A_PREV, A_NEXT, A_ART, A_LIST_OPEN, A_LIST_ROW, A_FAV_ROW,
 	A_SEARCH_BOX, A_RESULT, A_OFFER_PLAY, A_OFFER_NO, A_MENU, A_MENU_CANCEL, A_NAME_BOX, A_NAME_OK, A_CONSENT, A_VERIFY, A_NOW, A_RECENT,
-	A_OPEN_SEARCH, A_SEARCH_GO, A_SEARCH_SRC, A_OPEN_LETTERS, A_JUMP_LETTER, A_NEW_LIST, A_LIST_PLAY_ALL, A_LIST_BACK, A_OPEN_QUEUE, A_SEARCH_CLEAR };
+	A_OPEN_SEARCH, A_SEARCH_GO, A_SEARCH_SRC, A_OPEN_LETTERS, A_JUMP_LETTER, A_NEW_LIST, A_LIST_PLAY_ALL, A_LIST_BACK, A_OPEN_QUEUE, A_SEARCH_CLEAR,
+	A_SHUFFLE_ALL, A_SORT_CYCLE, A_OPEN_LYRICS };
+enum { SORT_TITLE, SORT_ARTIST, SORT_RECENT };
+static int sort_mode = SORT_TITLE;
+static const char *const sort_names[3] = { "title", "artist", "recent" };
+static void fmt_time(char *o, size_t n, double sec);
 
 struct track {
 	char *uri, *title, *artist, *album, *art;
@@ -218,7 +223,7 @@ static void lib_save(void) {
 	if (!f) return;
 	fputs("{\"favourites\":", f); put_tracks(f, &favs);
 	fputs(",\"recent\":", f); put_tracks(f, &recent);
-	fprintf(f, ",\"plain\":%d,\"playlists\":[", plain_layout);
+	fprintf(f, ",\"plain\":%d,\"sort\":%d,\"playlists\":[", plain_layout, sort_mode);
 	for (int i = 0; i < n_lists; i++) {
 		if (i) fputc(',', f);
 		fputc('{', f); put_str(f, "name", lists[i].name); fputs(",\"tracks\":", f);
@@ -252,6 +257,8 @@ static void lib_load(void) {
 				load_tracks(&favs, json_get(j, "favourites"));
 				load_tracks(&recent, json_get(j, "recent"));
 				plain_layout = json_num(j, "plain") != 0;
+				sort_mode = (int)json_num(j, "sort");
+				if (sort_mode < SORT_TITLE || sort_mode > SORT_RECENT) sort_mode = SORT_TITLE;
 				struct json *p = json_get(j, "playlists");
 				for (int i = 0; p && p->type == J_ARR && i < p->n && n_lists < 16; i++) {
 					lists[n_lists].name = dup0(json_str(p->items[i], "name"));
@@ -272,16 +279,30 @@ static void lib_load(void) {
 
 /* ---- rows: the songs under their letters ---- */
 static int by_title(const void *a, const void *b) {
-	return strcasecmp(((const struct track *)a)->title, ((const struct track *)b)->title);
+	const struct track *ta = a, *tb = b;
+	return strcasecmp(ta->title ? ta->title : "", tb->title ? tb->title : "");
+}
+static int by_artist(const void *a, const void *b) {
+	const struct track *ta = a, *tb = b;
+	int c = strcasecmp(ta->artist ? ta->artist : "", tb->artist ? tb->artist : "");
+	if (c != 0) return c;
+	return by_title(a, b);
 }
 static void rows_build(struct rows *r, struct tracks *l) {
-	qsort(l->v, (size_t)l->n, sizeof(*l->v), by_title);
 	free(r->v);
 	r->v = malloc(sizeof(*r->v) * (size_t)(2 * l->n + 1));
 	r->n = 0;
+	if (sort_mode == SORT_RECENT) {
+		for (int i = l->n - 1; i >= 0; i--)
+			r->v[r->n++] = (struct row){ 0, i };
+		r->rev++;
+		return;
+	}
+	qsort(l->v, (size_t)l->n, sizeof(*l->v), sort_mode == SORT_ARTIST ? by_artist : by_title);
 	char last = 0;
 	for (int i = 0; i < l->n; i++) {
-		char c = l->v[i].title[0];
+		const char *key = sort_mode == SORT_ARTIST ? (l->v[i].artist ? l->v[i].artist : "") : (l->v[i].title ? l->v[i].title : "");
+		char c = key[0];
 		c = c >= 'a' && c <= 'z' ? c - 32 : c >= 'A' && c <= 'Z' ? c : '#';
 		if (c != last) r->v[r->n++] = (struct row){ c, -1 };
 		last = c;
@@ -628,7 +649,10 @@ static void bar_paint(cairo_t *cr, int page) {
 		label(cr, !strcmp(st.repeat, "one") ? "repeat one" : !strcmp(st.repeat, "all") ? "repeat all" : "repeat", X(720), 268);
 		label(cr, "shuffle", X(1038), 268);
 		zmc_set_rgb(cr, 0xFFFFFF);
-		zmc_text(cr, "queue", FONT_SEMILIGHT, 25, X(56), X(392 + 75 - 16) - 1.079 * 25 - X(0), 0);
+		char qhdr[64];
+		if (n_order > 0) snprintf(qhdr, sizeof(qhdr), "queue  ·  %d tracks", n_order);
+		else snprintf(qhdr, sizeof(qhdr), "queue");
+		zmc_text(cr, qhdr, FONT_SEMILIGHT, 25, X(56), X(392 + 75 - 16) - 1.079 * 25 - X(0), 0);
 		const char *from = st.has_track && st.track.album[0] ? st.track.album : "default playlist";
 		zmc_set_rgb(cr, GREY);
 		zmc_text(cr, from, FONT_SEMILIGHT, 16.5, X(56), X(578) - 1.079 * 16.5, 0);
@@ -641,11 +665,25 @@ static void bar_paint(cairo_t *cr, int page) {
 			zmc_set_rgb(cr, dots() ? 0 : PANEL);
 			cairo_rectangle(cr, 0, y, zmc.width, X(ROW_PX));
 			cairo_fill(cr);
+			if (i == queue_pos) {
+				zmc_set_rgb(cr, accent());
+				cairo_rectangle(cr, X(24), y + 4, 3.0, X(172) - 8);
+				cairo_fill(cr);
+			}
 			thumb(cr, t->art, X(56), y, X(172), 172);
+			double dur_w = 0;
+			char dur_s[16] = "";
+			if (t->duration > 0) {
+				fmt_time(dur_s, sizeof(dur_s), t->duration);
+				dur_w = zmc_text_width(dur_s, FONT_REGULAR, 11.5) + 10;
+			}
+			double max = zmc.width - X(274) - X(56);
 			zmc_set_rgb(cr, i == queue_pos ? accent() : 0xFFFFFF);
-			zmc_text_line(cr, t->title, FONT_SEMILIGHT, 21, X(274), y + X(91) - 1.079 * 21, zmc.width - X(274) - X(56));
+			zmc_text_line(cr, t->title, FONT_SEMILIGHT, 21, X(274), y + X(91) - 1.079 * 21, max);
 			zmc_set_rgb(cr, GREY);
-			zmc_text_line(cr, t->artist, FONT_REGULAR, 12.2, X(274), y + X(168.6) - 1.079 * 12.2, zmc.width - X(274) - X(56));
+			zmc_text_line(cr, t->artist, FONT_REGULAR, 12.2, X(274), y + X(168.6) - 1.079 * 12.2, max - dur_w);
+			if (dur_s[0])
+				zmc_text(cr, dur_s, FONT_REGULAR, 11.5, X(1384) - zmc_text_width(dur_s, FONT_REGULAR, 11.5), y + X(168.6) - 1.079 * 11.5, 0);
 		}
 	} else {
 		if (page == P_LISTS) {
@@ -894,14 +932,31 @@ static double zv_pivot(cairo_t *cr, int page) {
 /* ---- list rows ---- */
 #define THUMB_TITLE 91.0
 #define THUMB_ARTIST 168.6
+static bool is_playing_uri(const char *uri) {
+	return st.has_track && uri && st.track.uri && !strcmp(uri, st.track.uri);
+}
 static void song_row(cairo_t *cr, const struct track *t, double y, bool hit_lit) {
+	bool active = hit_lit || is_playing_uri(t->uri);
+	if (active) {
+		zmc_set_rgb(cr, accent());
+		cairo_rectangle(cr, X(24), y + 4, 3.0, X(172) - 8);
+		cairo_fill(cr);
+	}
 	thumb(cr, t->art, X(56), y, X(172), 172);
+	double dur_w = 0;
+	char dur_s[16] = "";
+	if (t->duration > 0) {
+		fmt_time(dur_s, sizeof(dur_s), t->duration);
+		dur_w = zmc_text_width(dur_s, FONT_REGULAR, 11.5) + 10;
+	}
 	double max = zmc.width - X(274) - X(56);
-	if (hit_lit) zmc_set_rgb(cr, accent());
+	if (active) zmc_set_rgb(cr, accent());
 	else zmc_fg(cr);
 	zmc_text_line(cr, t->title, FONT_SEMILIGHT, 21, X(274), y + X(THUMB_TITLE) - 1.079 * 21, max);
 	zmc_muted(cr);
-	zmc_text_line(cr, t->artist, FONT_REGULAR, 12.2, X(274), y + X(THUMB_ARTIST) - 1.079 * 12.2, max);
+	zmc_text_line(cr, t->artist, FONT_REGULAR, 12.2, X(274), y + X(THUMB_ARTIST) - 1.079 * 12.2, max - dur_w);
+	if (dur_s[0])
+		zmc_text(cr, dur_s, FONT_REGULAR, 11.5, X(1384) - zmc_text_width(dur_s, FONT_REGULAR, 11.5), y + X(THUMB_ARTIST) - 1.079 * 11.5, 0);
 }
 static void draw_rows(cairo_t *cr, int r, const struct rows *rows, const struct tracks *l) {
 	const struct row *row = &rows->v[r];
@@ -973,9 +1028,22 @@ static const char *source_label_of(const char *uri) {
 	return NULL;
 }
 static void result_row(cairo_t *cr, const struct track *t) {
+	bool active = is_playing_uri(t->uri);
+	if (active) {
+		zmc_set_rgb(cr, accent());
+		cairo_rectangle(cr, X(24), 4, 3.0, X(172) - 8);
+		cairo_fill(cr);
+	}
 	thumb(cr, t->art, X(56), 0, X(172), 172);
+	double dur_w = 0;
+	char dur_s[16] = "";
+	if (t->duration > 0) {
+		fmt_time(dur_s, sizeof(dur_s), t->duration);
+		dur_w = zmc_text_width(dur_s, FONT_REGULAR, 11.5) + 10;
+	}
 	double max = zmc.width - X(274) - X(56);
-	zmc_fg(cr);
+	if (active) zmc_set_rgb(cr, accent());
+	else zmc_fg(cr);
 	zmc_text_line(cr, t->title, FONT_SEMILIGHT, 21, X(274), X(THUMB_TITLE) - 1.079 * 21, max);
 	const char *src = source_label_of(t->uri);
 	char sub[256];
@@ -986,7 +1054,9 @@ static void result_row(cairo_t *cr, const struct track *t) {
 	else
 		snprintf(sub, sizeof(sub), "%s", t->artist ? t->artist : "");
 	zmc_muted(cr);
-	zmc_text_line(cr, sub, FONT_REGULAR, 12.2, X(274), X(THUMB_ARTIST) - 1.079 * 12.2, max);
+	zmc_text_line(cr, sub, FONT_REGULAR, 12.2, X(274), X(THUMB_ARTIST) - 1.079 * 12.2, max - dur_w);
+	if (dur_s[0])
+		zmc_text(cr, dur_s, FONT_REGULAR, 11.5, X(1384) - zmc_text_width(dur_s, FONT_REGULAR, 11.5), X(THUMB_ARTIST) - 1.079 * 11.5, 0);
 }
 static void draw_result(cairo_t *cr, int r) {
 	const struct track *t = &results.v[r];
@@ -1008,7 +1078,7 @@ static bool result_hit(int r, double x, double y, struct zmc_hit *h) {
 }
 
 /* ---- menus held on a row ---- */
-enum { M_NEXT, M_FAV, M_SAVE, M_UNSAVE, M_LIST0 };
+enum { M_NEXT, M_ENQUEUE, M_FAV, M_SAVE, M_UNSAVE, M_LIST0 };
 static void menu_add(const char *s, int kind) {
 	if (n_menu >= MENU_MAX) return;
 	snprintf(menu_store[n_menu], sizeof(menu_store[0]), "%s", s);
@@ -1020,6 +1090,7 @@ static void menu_open(const struct track *t) {
 	menu_track = track_copy(t);
 	n_menu = 0;
 	menu_add("play next", M_NEXT);
+	menu_add("add to queue", M_ENQUEUE);
 	menu_add(tracks_find(&favs, t->uri) >= 0 ? "remove from favourites" : "add to favourites", M_FAV);
 	menu_add(tracks_find(&saved, t->uri) >= 0 ? "remove offline copy" : "save offline", tracks_find(&saved, t->uri) >= 0 ? M_UNSAVE : M_SAVE);
 	for (int i = 0; i < n_lists && n_menu < MENU_MAX; i++) {
@@ -1039,6 +1110,7 @@ static void menu_close(void) {
 static void menu_do(int i) {
 	int k = menu_kind[i];
 	if (k == M_NEXT) eng_track_cmd("enqueue", &menu_track, ",\"next\":true");
+	else if (k == M_ENQUEUE) eng_track_cmd("enqueue", &menu_track, ",\"next\":false");
 	else if (k == M_FAV) {
 		int f = tracks_find(&favs, menu_track.uri);
 		if (f >= 0) tracks_del(&favs, f); else tracks_add(&favs, &menu_track);
@@ -1056,6 +1128,25 @@ static double section(cairo_t *cr, const char *s, double base_px) {
 	zmc_text(cr, s, FONT_SEMIBOLD, 11.4, X(56), Y(base_px) - 1.079 * 11.4, 0);
 	return Y(base_px);
 }
+static void draw_song_action_pills(cairo_t *cr, double right_x, double cy) {
+	const char *sl = sort_names[sort_mode];
+	double sh = 24, gap = 6;
+	double sw = zmc_text_width(sl, FONT_SEMIBOLD, 10.5) + 16;
+	double sx = right_x - sw;
+	double shuf_w = zmc_text_width("shuffle", FONT_SEMIBOLD, 10.5) + 16;
+	double shuf_x = sx - gap - shuf_w;
+	double bg = zmc.theme == ZMC_THEME_LIGHT ? 0.90 : 0.13;
+	cairo_set_source_rgb(cr, bg, bg, bg);
+	cairo_rectangle(cr, shuf_x, cy, shuf_w, sh);
+	cairo_rectangle(cr, sx, cy, sw, sh);
+	cairo_fill(cr);
+	zmc_accent(cr);
+	zmc_text_centred(cr, "shuffle", FONT_SEMIBOLD, 10.5, shuf_x + shuf_w / 2.0, cy + 5.5);
+	zmc_fg(cr);
+	zmc_text_centred(cr, sl, FONT_SEMIBOLD, 10.5, sx + sw / 2.0, cy + 5.5);
+	zmc_add_hit(shuf_x, cy - 6, shuf_w, sh + 12, A_SHUFFLE_ALL, 0);
+	zmc_add_hit(sx, cy - 6, sw, sh + 12, A_SORT_CYCLE, 0);
+}
 static double page_songs(cairo_t *cr, int page, const struct rows *rows, const struct tracks *l,
 		void (*draw)(cairo_t *, int), bool (*hit)(int, double, double, struct zmc_hit *), bool (*head)(int)) {
 	zv_pivot(cr, page);
@@ -1064,7 +1155,7 @@ static double page_songs(cairo_t *cr, int page, const struct rows *rows, const s
 		double cur_y = Y(620);
 		double hw = zmc.width - X(112);
 		if (st.has_track) {
-			/* Zune / WP8 Now Playing Hero Card on collection hub */
+			/* Zune / WP8 Now Playing Hero Card with direct Play/Pause & Next controls */
 			double hx = X(56), hh = 74;
 			if (zmc.theme == ZMC_THEME_LIGHT) cairo_set_source_rgb(cr, 0.92, 0.92, 0.92);
 			else cairo_set_source_rgb(cr, 0.11, 0.11, 0.11);
@@ -1072,13 +1163,40 @@ static double page_songs(cairo_t *cr, int page, const struct rows *rows, const s
 			cairo_fill(cr);
 			double art_s = hh - 14;
 			thumb(cr, st.track.art, hx + 7, cur_y + 7, art_s, 172);
-			double tx = hx + art_s + 18, tw = hw - art_s - 28;
+			double ctrl_zone = 88;
+			double tx = hx + art_s + 16, tw = hw - art_s - ctrl_zone - 20;
+			bool playing = !strcmp(st.state, "playing") || !strcmp(st.state, "buffering") || !strcmp(st.state, "resolving");
+			const char *slabel = !strcmp(st.state, "resolving") ? "RESOLVING"
+				: !strcmp(st.state, "buffering") ? "LOADING"
+				: !strcmp(st.state, "playing") ? "NOW PLAYING"
+				: "PAUSED";
 			zmc_accent(cr);
-			zmc_text(cr, !strcmp(st.state, "playing") ? "NOW PLAYING" : "PAUSED", FONT_SEMIBOLD, 10.5, tx, cur_y + 9, 0);
+			zmc_text(cr, slabel, FONT_SEMIBOLD, 10.5, tx, cur_y + 9, 0);
 			zmc_fg(cr);
 			zmc_text_line(cr, st.track.title ? st.track.title : "Now Playing", FONT_SEMILIGHT, 17, tx, cur_y + 23, tw);
 			zmc_muted(cr);
 			zmc_text_line(cr, st.track.artist ? st.track.artist : "", FONT_REGULAR, 12, tx, cur_y + 45, tw);
+			/* Direct Play/Pause & Next buttons on right of hero card */
+			double ppx = hx + hw - 66, ppy = cur_y + hh / 2.0 - 2;
+			zmc_fg(cr);
+			if (playing) {
+				cairo_rectangle(cr, ppx - 6, ppy - 8, 4, 16);
+				cairo_rectangle(cr, ppx + 2, ppy - 8, 4, 16);
+				cairo_fill(cr);
+			} else {
+				cairo_move_to(cr, ppx - 5, ppy - 8.5);
+				cairo_line_to(cr, ppx + 7, ppy);
+				cairo_line_to(cr, ppx - 5, ppy + 8.5);
+				cairo_close_path(cr);
+				cairo_fill(cr);
+			}
+			double nxx = hx + hw - 24;
+			cairo_move_to(cr, nxx - 6, ppy - 7.5);
+			cairo_line_to(cr, nxx + 4, ppy);
+			cairo_line_to(cr, nxx - 6, ppy + 7.5);
+			cairo_close_path(cr);
+			cairo_rectangle(cr, nxx + 4, ppy - 7.5, 3, 15);
+			cairo_fill(cr);
 			if (zmc.theme == ZMC_THEME_LIGHT) cairo_set_source_rgb(cr, 0.80, 0.80, 0.80);
 			else cairo_set_source_rgb(cr, 0.22, 0.22, 0.22);
 			cairo_rectangle(cr, hx, cur_y + hh - 3, hw, 3);
@@ -1088,7 +1206,9 @@ static double page_songs(cairo_t *cr, int page, const struct rows *rows, const s
 			zmc_accent(cr);
 			cairo_rectangle(cr, hx, cur_y + hh - 3, hw * frac, 3);
 			cairo_fill(cr);
-			zmc_add_hit(hx, cur_y, hw, hh, A_NOW, 0);
+			zmc_add_hit(hx + hw - 88, cur_y + 12, 42, 44, A_PLAY_TOGGLE, 0);
+			zmc_add_hit(hx + hw - 44, cur_y + 12, 42, 44, A_NEXT, 0);
+			zmc_add_hit(hx, cur_y, hw - 90, hh, A_NOW, 0);
 			cur_y += hh + 16;
 		}
 		if (recent.n > 0) {
@@ -1112,12 +1232,14 @@ static double page_songs(cairo_t *cr, int page, const struct rows *rows, const s
 		char s[48];
 		snprintf(s, sizeof(s), "ALL %d SONGS", l->n);
 		zmc_muted(cr);
-		zmc_text(cr, s, FONT_SEMIBOLD, 11.5, X(56), cur_y, 0);
-		list_y = cur_y + 22;
+		zmc_text(cr, s, FONT_SEMIBOLD, 11.5, X(56), cur_y + 4, 0);
+		if (l->n > 0) draw_song_action_pills(cr, X(1384), cur_y - 2);
+		list_y = cur_y + 28;
 	} else {
 		char s[48];
 		snprintf(s, sizeof(s), "ALL %d SONGS", l->n);
-		section(cr, s, 674.5);
+		double sy = section(cr, s, 674.5);
+		if (l->n > 0) draw_song_action_pills(cr, X(1384), sy - 20);
 	}
 	if (!l->n) {
 		zmc_muted(cr);
@@ -1275,27 +1397,72 @@ static double page_now(cairo_t *cr) {
 		text_at(cr, artist, FONT_REGULAR, 13.4, 504, 1670, 880, GREY);
 	}
 	/* (what is playing, FLAC's depth and rate, and what the source has to say) */
-	char fmt[220] = "";
-	if (st.status[0]) snprintf(fmt, sizeof(fmt), "%s", st.status);
-	else if (st.bits && st.rate) snprintf(fmt, sizeof(fmt), "%s %d bit %g kHz", st.codec, st.bits, st.rate / 1000.0);
-	if (fmt[0]) text_at(cr, fmt, FONT_REGULAR, 12.2, 56, 2062, n_order > 0 ? 920 : 1328, GREY);
+	/* Audiophile codec pill on left, Lyrics + Queue pills on right at Y(2016) */
+	if (st.status[0]) {
+		text_at(cr, st.status, FONT_REGULAR, 12.2, 56, 2062, 680, GREY);
+	} else if (!strcmp(st.state, "resolving")) {
+		text_at(cr, "resolving...", FONT_REGULAR, 12.2, 56, 2062, 680, GREY);
+	} else if (!strcmp(st.state, "buffering")) {
+		text_at(cr, "loading...", FONT_REGULAR, 12.2, 56, 2062, 680, GREY);
+	} else if (st.codec[0] || st.rate > 0) {
+		char cbuf[64], cup[64];
+		if (st.bits && st.rate) snprintf(cbuf, sizeof(cbuf), "%s %d-bit · %g kHz", st.codec[0] ? st.codec : "AUDIO", st.bits, st.rate / 1000.0);
+		else if (st.codec[0] && st.rate) snprintf(cbuf, sizeof(cbuf), "%s · %g kHz", st.codec, st.rate / 1000.0);
+		else if (st.codec[0]) snprintf(cbuf, sizeof(cbuf), "%s", st.codec);
+		else snprintf(cbuf, sizeof(cbuf), "%g kHz", st.rate / 1000.0);
+		size_t ci = 0;
+		for (; cbuf[ci] && ci + 1 < sizeof(cup); ci++) cup[ci] = (char)toupper((unsigned char)cbuf[ci]);
+		cup[ci] = 0;
+		double cw = zmc_text_width(cup, FONT_SEMIBOLD, 10.0) + 16;
+		if (cw > 165) cw = 165;
+		double cx = X(56), cy = Y(2016), ch = 26;
+		cairo_save(cr);
+		cairo_set_source_rgba(cr, 1, 1, 1, 0.12);
+		cairo_rectangle(cr, cx, cy, cw, ch);
+		cairo_fill(cr);
+		cairo_set_source_rgba(cr, 1, 1, 1, 0.35);
+		cairo_set_line_width(cr, 1.0);
+		cairo_rectangle(cr, cx, cy, cw, ch);
+		cairo_stroke(cr);
+		zmc_set_rgb(cr, 0xFFFFFF);
+		zmc_text_centred(cr, cup, FONT_SEMIBOLD, 10.0, cx + cw / 2.0, cy + 7);
+		cairo_restore(cr);
+	}
+	double rx = X(1384), py = Y(2016), ph = 26;
 	if (n_order > 0) {
 		char ql[32];
 		snprintf(ql, sizeof(ql), "queue (%d)", n_order);
-		double qw = 94, qh = 26;
-		double qx = X(1384) - qw, qy = Y(2016);
+		double qw = zmc_text_width(ql, FONT_SEMIBOLD, 11) + 20;
+		rx -= qw;
 		cairo_save(cr);
 		cairo_set_source_rgba(cr, 1, 1, 1, 0.14);
-		cairo_rectangle(cr, qx, qy, qw, qh);
+		cairo_rectangle(cr, rx, py, qw, ph);
 		cairo_fill(cr);
 		cairo_set_source_rgba(cr, 1, 1, 1, 0.45);
 		cairo_set_line_width(cr, 1.0);
-		cairo_rectangle(cr, qx, qy, qw, qh);
+		cairo_rectangle(cr, rx, py, qw, ph);
 		cairo_stroke(cr);
 		zmc_set_rgb(cr, 0xFFFFFF);
-		zmc_text_centred(cr, ql, FONT_SEMIBOLD, 11, qx + qw / 2.0, qy + 6);
+		zmc_text_centred(cr, ql, FONT_SEMIBOLD, 11, rx + qw / 2.0, py + 6);
 		cairo_restore(cr);
-		zmc_add_hit(qx, qy, qw, qh, A_OPEN_QUEUE, 0);
+		zmc_add_hit(rx, py, qw, ph, A_OPEN_QUEUE, 0);
+		rx -= 8;
+	}
+	if (st.has_track) {
+		double lw = 64;
+		rx -= lw;
+		cairo_save(cr);
+		cairo_set_source_rgba(cr, 1, 1, 1, 0.14);
+		cairo_rectangle(cr, rx, py, lw, ph);
+		cairo_fill(cr);
+		cairo_set_source_rgba(cr, 1, 1, 1, 0.45);
+		cairo_set_line_width(cr, 1.0);
+		cairo_rectangle(cr, rx, py, lw, ph);
+		cairo_stroke(cr);
+		zmc_set_rgb(cr, 0xFFFFFF);
+		zmc_text_centred(cr, "lyrics", FONT_SEMIBOLD, 11, rx + lw / 2.0, py + 6);
+		cairo_restore(cr);
+		zmc_add_hit(rx, py, lw, ph, A_OPEN_LYRICS, 0);
 	}
 	/* the track under the moving parts */
 	if (dots()) {
@@ -1411,6 +1578,213 @@ static double page_offer(cairo_t *cr) {
 		y = zmc_button(cr, ZMC_MARGIN, y, w, tor.busy ? "checking" : "check file", A_VERIFY, 0) + 8;
 	return y + 8;
 }
+/* ---- LRCLIB async lyrics viewer ---- */
+struct lyr_line { double sec; char *text; };
+static struct lyr_line *lyr_lines;
+static int lyr_n, lyr_cap;
+static char lyr_uri[256], lyr_msg[128];
+static bool lyr_loading, lyr_synced;
+static int lyr_fd = -1;
+static char *lyr_buf;
+static size_t lyr_len, lyr_buf_cap;
+
+static void lyr_clear(void) {
+	for (int i = 0; i < lyr_n; i++) free(lyr_lines[i].text);
+	free(lyr_lines);
+	lyr_lines = NULL;
+	lyr_n = lyr_cap = 0;
+	lyr_synced = false;
+	lyr_msg[0] = 0;
+}
+static void lyr_push(double sec, const char *s) {
+	if (lyr_n >= lyr_cap) {
+		int nc = lyr_cap ? lyr_cap * 2 : 64;
+		struct lyr_line *nl = realloc(lyr_lines, sizeof(*nl) * (size_t)nc);
+		if (!nl) return;
+		lyr_lines = nl;
+		lyr_cap = nc;
+	}
+	lyr_lines[lyr_n].sec = sec;
+	lyr_lines[lyr_n].text = strdup(s);
+	lyr_n++;
+}
+static void lyr_parse_text(const char *txt, bool synced) {
+	lyr_clear();
+	lyr_synced = synced;
+	const char *p = txt;
+	while (p && *p) {
+		const char *nl = strchr(p, '\n');
+		size_t len = nl ? (size_t)(nl - p) : strlen(p);
+		while (len > 0 && p[len - 1] == '\r') len--;
+		char line[512];
+		if (len >= sizeof(line)) len = sizeof(line) - 1;
+		memcpy(line, p, len);
+		line[len] = 0;
+		if (synced && line[0] == '[' && isdigit((unsigned char)line[1])) {
+			int mm = 0; double ss = 0;
+			const char *rb = strchr(line, ']');
+			if (rb && sscanf(line + 1, "%d:%lf", &mm, &ss) == 2) {
+				const char *t = rb + 1;
+				while (*t == ' ') t++;
+				lyr_push(mm * 60.0 + ss, t);
+			}
+		} else {
+			lyr_push(-1.0, line);
+		}
+		p = nl ? nl + 1 : NULL;
+	}
+}
+static void lyr_parse_json(const char *raw, size_t n) {
+	struct json *j = json_parse(raw, n);
+	if (!j) {
+		lyr_clear();
+		snprintf(lyr_msg, sizeof(lyr_msg), "No lyrics found for this track.");
+		return;
+	}
+	const char *sync = json_str(j, "syncedLyrics");
+	const char *plain = json_str(j, "plainLyrics");
+	struct json *inst = json_get(j, "instrumental");
+	if (sync && sync[0]) lyr_parse_text(sync, true);
+	else if (plain && plain[0]) lyr_parse_text(plain, false);
+	else if (inst && inst->num != 0) {
+		lyr_clear();
+		snprintf(lyr_msg, sizeof(lyr_msg), "Instrumental track.");
+	} else {
+		lyr_clear();
+		snprintf(lyr_msg, sizeof(lyr_msg), "No lyrics found for this track.");
+	}
+	json_free(j);
+}
+static void lyr_cache_path(const char *uri, char *out, size_t n) {
+	unsigned long h = 5381;
+	for (const char *p = uri ? uri : ""; *p; p++) h = h * 33 + (unsigned char)*p;
+	const char *rt = getenv("XDG_RUNTIME_DIR");
+	char dir[300];
+	snprintf(dir, sizeof(dir), "%s/ztos-lyrics", rt ? rt : "/tmp");
+	mkdir(dir, 0700);
+	snprintf(out, n, "%s/l%lx.json", dir, h);
+}
+static void lyrics_ready(int fd, void *data) {
+	(void)data;
+	char tmp[4096];
+	ssize_t n;
+	while ((n = read(fd, tmp, sizeof(tmp))) > 0) {
+		if (lyr_len + (size_t)n + 1 > lyr_buf_cap) {
+			size_t nc = lyr_buf_cap ? lyr_buf_cap * 2 : 8192;
+			while (nc < lyr_len + (size_t)n + 1) nc *= 2;
+			if (nc > 262144) break;
+			char *nb = realloc(lyr_buf, nc);
+			if (!nb) break;
+			lyr_buf = nb;
+			lyr_buf_cap = nc;
+		}
+		memcpy(lyr_buf + lyr_len, tmp, (size_t)n);
+		lyr_len += (size_t)n;
+		lyr_buf[lyr_len] = 0;
+	}
+	if (n < 0 && errno == EAGAIN) return;
+	zmc_watch_fd(fd, NULL, NULL);
+	close(fd);
+	lyr_fd = -1;
+	lyr_loading = false;
+	while (waitpid(-1, NULL, WNOHANG) > 0) {}
+	if (lyr_buf && lyr_len > 0) {
+		char cp[400];
+		lyr_cache_path(lyr_uri, cp, sizeof(cp));
+		FILE *f = fopen(cp, "w");
+		if (f) { fwrite(lyr_buf, 1, lyr_len, f); fclose(f); }
+		lyr_parse_json(lyr_buf, lyr_len);
+	} else {
+		lyr_clear();
+		snprintf(lyr_msg, sizeof(lyr_msg), "No lyrics found for this track.");
+	}
+	if (zmc.page == P_LYRICS) safe_redraw();
+}
+static void lyrics_fetch(void) {
+	if (!st.has_track || !st.track.uri) return;
+	if (!strcmp(lyr_uri, st.track.uri) && (lyr_loading || lyr_n > 0 || lyr_msg[0])) return;
+	if (lyr_fd >= 0) { zmc_watch_fd(lyr_fd, NULL, NULL); close(lyr_fd); lyr_fd = -1; }
+	snprintf(lyr_uri, sizeof(lyr_uri), "%s", st.track.uri);
+	lyr_clear();
+	lyr_len = 0;
+	if (lyr_buf) lyr_buf[0] = 0;
+	char cp[400];
+	lyr_cache_path(lyr_uri, cp, sizeof(cp));
+	FILE *cf = fopen(cp, "r");
+	if (cf) {
+		fseek(cf, 0, SEEK_END);
+		long sz = ftell(cf);
+		rewind(cf);
+		if (sz > 0 && sz < 262144) {
+			char *b = malloc((size_t)sz + 1);
+			if (b && fread(b, 1, (size_t)sz, cf) == (size_t)sz) {
+				b[sz] = 0;
+				lyr_parse_json(b, (size_t)sz);
+				free(b);
+				fclose(cf);
+				lyr_loading = false;
+				return;
+			}
+			free(b);
+		}
+		fclose(cf);
+	}
+	if (shot) return;
+	int p[2];
+	if (pipe2(p, O_CLOEXEC)) return;
+	pid_t pid = fork();
+	if (pid == 0) {
+		close(p[0]);
+		dup2(p[1], 1);
+		close(p[1]);
+		char art_arg[256], tit_arg[256];
+		snprintf(art_arg, sizeof(art_arg), "artist_name=%s", st.track.artist ? st.track.artist : "");
+		snprintf(tit_arg, sizeof(tit_arg), "track_name=%s", st.track.title ? st.track.title : "");
+		char *argv[] = { "curl", "-fsS", "--max-time", "8", "-G",
+			"--data-urlencode", art_arg,
+			"--data-urlencode", tit_arg,
+			"https://lrclib.net/api/get", NULL };
+		execvp("curl", argv);
+		_exit(127);
+	}
+	close(p[1]);
+	if (pid < 0) { close(p[0]); snprintf(lyr_msg, sizeof(lyr_msg), "Could not load lyrics."); return; }
+	fcntl(p[0], F_SETFL, fcntl(p[0], F_GETFL) | O_NONBLOCK);
+	lyr_fd = p[0];
+	lyr_loading = true;
+	snprintf(lyr_msg, sizeof(lyr_msg), "Looking up lyrics...");
+	zmc_watch_fd(lyr_fd, lyrics_ready, NULL);
+}
+static double page_lyrics(cairo_t *cr) {
+	double y = zmc_header(cr, "lyrics");
+	if (st.has_track) {
+		zmc_accent(cr);
+		y += zmc_text(cr, st.track.title ? st.track.title : "", FONT_SEMILIGHT, 22, ZMC_MARGIN, y, zmc.width - 2 * ZMC_MARGIN) + 2;
+		zmc_muted(cr);
+		y += zmc_text(cr, st.track.artist ? st.track.artist : "", FONT_REGULAR, 13, ZMC_MARGIN, y, zmc.width - 2 * ZMC_MARGIN) + 18;
+	}
+	if (lyr_loading || (lyr_n == 0 && lyr_msg[0])) {
+		zmc_muted(cr);
+		y += zmc_text(cr, lyr_msg[0] ? lyr_msg : "Looking up lyrics...", FONT_REGULAR, 15, ZMC_MARGIN, y, zmc.width - 2 * ZMC_MARGIN) + 24;
+		return y;
+	}
+	double pos = position();
+	int active_idx = -1;
+	if (lyr_synced) {
+		for (int i = 0; i < lyr_n; i++) {
+			if (lyr_lines[i].sec >= 0 && lyr_lines[i].sec <= pos) active_idx = i;
+		}
+	}
+	for (int i = 0; i < lyr_n; i++) {
+		const char *ln = lyr_lines[i].text && lyr_lines[i].text[0] ? lyr_lines[i].text : " ";
+		if (i == active_idx) zmc_accent(cr);
+		else if (lyr_synced && active_idx >= 0) zmc_muted(cr);
+		else zmc_fg(cr);
+		double h = zmc_text(cr, ln, FONT_SEMILIGHT, 16, ZMC_MARGIN, y, zmc.width - 2 * ZMC_MARGIN);
+		y += (h > 0 ? h : 16) + 10;
+	}
+	return y + 40;
+}
 static double page_newlist(cairo_t *cr) {
 	double y = zmc_header(cr, "new playlist");
 	y = zmc_textbox(cr, y, "name", new_name, box_focus, A_NAME_BOX, 0);
@@ -1425,6 +1799,7 @@ static double render(cairo_t *cr, int page) {
 	case P_NOW: h = page_now(cr); break;
 	case P_SEARCH: h = page_search(cr); break;
 	case P_OFFER: h = page_offer(cr); break;
+	case P_LYRICS: h = page_lyrics(cr); break;
 	default: h = page_newlist(cr); break;
 	}
 	if (menu_up && page == zmc.page) zmc_menu(cr, zmc.height * 0.35, menu_items, n_menu, A_MENU, A_MENU_CANCEL);
@@ -1518,9 +1893,10 @@ static void help_run(const char *a, const char *b) {
 }
 
 /* ---- the engine's events ---- */
+static int last_lyr_idx = -1;
 static void now_tick(void);
 static void timer_update(void) {
-	bool want = !shot && !strcmp(st.state, "playing") && zmc.page == P_NOW;
+	bool want = !shot && !strcmp(st.state, "playing") && (zmc.page == P_NOW || (zmc.page == P_LYRICS && lyr_synced));
 	static bool on;
 	if (want != on) {
 		on = want;
@@ -1531,6 +1907,17 @@ static void now_tick(void) {
 	if (zmc_perflog()) fprintf(stderr, "ztzroovmusic: tick page %d anim %d frame %d\n", zmc.page, zmc.anim_active, zmc.frame != NULL);
 	/* (behind another app the compositor sends no frame, so this draws nothing) */
 	if (zmc.page == P_NOW && !zmc.anim_active) zmc_present();
+	else if (zmc.page == P_LYRICS && lyr_synced && !zmc.anim_active) {
+		double pos = position();
+		int active_idx = -1;
+		for (int i = 0; i < lyr_n; i++) {
+			if (lyr_lines[i].sec >= 0 && lyr_lines[i].sec <= pos) active_idx = i;
+		}
+		if (active_idx != last_lyr_idx) {
+			last_lyr_idx = active_idx;
+			safe_redraw();
+		}
+	}
 }
 static bool now_stale;	/* the track changed while that page was away or arriving */
 static void on_state(const struct json *j) {
@@ -1658,7 +2045,20 @@ static void eng_line(char *line, size_t n) {
 			if (zmc.page == P_NOW) safe_redraw();
 		}
 	} else if (!strcmp(ev, "state")) on_state(j);
-	else if (!strcmp(ev, "queue")) on_queue(j);
+	else if (!strcmp(ev, "loaded")) {
+		double d = json_num(j, "duration");
+		if (d > 0) st.duration = d;
+		if (!strcmp(st.status, "loading...") || !strcmp(st.status, "reconnecting..."))
+			st.status[0] = 0;
+		if (zmc.page == P_NOW) safe_redraw();
+	} else if (!strcmp(ev, "started")) {
+		st.status[0] = 0;
+		if (zmc.page == P_NOW) safe_redraw();
+		if (zmc.page == P_LYRICS) lyrics_fetch();
+	} else if (!strcmp(ev, "ended")) {
+		st.status[0] = 0;
+		bar_invalidate();
+	} else if (!strcmp(ev, "queue")) on_queue(j);
 	else if (!strcmp(ev, "search")) on_search(j);
 	else if (!strcmp(ev, "saved")) {
 		tracks_clear(&saved);
@@ -1758,6 +2158,23 @@ static void activate(int action, int arg) {
 		break;
 	case A_OPEN_QUEUE:
 		bar_set(true);
+		break;
+	case A_OPEN_LYRICS:
+		lyrics_fetch();
+		zmc_go(P_LYRICS, 1);
+		break;
+	case A_SHUFFLE_ALL: {
+		const struct tracks *src = zmc.page == P_FAV ? &favs : &lib_all;
+		if (src->n > 0) {
+			eng_cmd("{\"cmd\":\"shuffle\",\"on\":true}");
+			play_from(src, (int)(zmc_now_ms() % (uint32_t)src->n));
+		}
+		break;
+	}
+	case A_SORT_CYCLE:
+		sort_mode = (sort_mode + 1) % 3;
+		lib_save();
+		lib_rebuild();
 		break;
 	case A_OPEN_LETTERS:
 		zmc_letter_board(letter_has, A_JUMP_LETTER);
@@ -1880,6 +2297,7 @@ static bool back(void) {
 	if (bar_open > 0 || bar_to > 0) { bar_set(false); return true; }
 	if (menu_up) { menu_close(); return true; }
 	if (zmc.page == P_LISTS && open_list >= 0) { open_list = -1; zmc_turn(-1); return true; }
+	if (zmc.page == P_LYRICS) { zmc_go(P_NOW, -1); return true; }
 	if (zmc.page == P_OFFER) { zmc_go(P_SEARCH, -1); return true; }
 	if (zmc.page == P_SEARCH || zmc.page == P_NEWLIST) {
 		box_focus = false;
@@ -1986,7 +2404,9 @@ static bool touch(int phase, int id, double x, double y, uint32_t time) {
 		if (fabs(x - t_x0) + fabs(y - t_y0) > 8) t_moved = true;
 		if (t_mode == T_SEEK) seek_from(x);
 		else if (t_mode == T_PANEL && zmc.page == P_NOW && t_moved) {
-			queue_scroll = fmax(0, t_scroll0 + (t_y0 - y));
+			double max_q = fmax(0, bar_queue_rows * X(ROW_PX) - (X(PANEL_PX) - X(QUEUE_TOP_PX)));
+			double next_q = t_scroll0 + (t_y0 - y);
+			queue_scroll = next_q < 0 ? 0 : next_q > max_q ? max_q : next_q;
 			zmc_present();
 		}
 		return true;
@@ -2037,6 +2457,13 @@ static void shot_data(void) {
 	st.shuffle = true;
 	snprintf(st.state, sizeof(st.state), "paused");
 	snprintf(st.repeat, sizeof(st.repeat), "off");
+	snprintf(st.codec, sizeof(st.codec), "flac");
+	st.bits = 24; st.rate = 96000;
+	lyr_synced = true;
+	lyr_push(10.0, "I want to be as sly as a fox");
+	lyr_push(45.0, "As strong as an ox, as fast as a hare");
+	lyr_push(75.0, "As brave as a bear, as free as a bird");
+	lyr_push(110.0, "All I wanna be is everything at once");
 	struct track o = { .uri = "torrent:abc", .title = "Everything at once", .artist = "Lenka", .offer_id = "abc",
 		.offer_name = "Invented Band - Everything (FLAC)", .offer_source = "invented.example",
 		.offer_status = "claimed", .offer_licence = "CC BY", .offer_match = "title and artist match",

@@ -238,7 +238,7 @@ static int cmd_search(const char *q, const char *limit_arg)
 	return 0;
 }
 
-static int fetch_track_meta(const char *id, char *query, size_t qn, char *preview, size_t pn)
+static int fetch_track_meta(const char *id, char *query, size_t qn, char *sc_query, size_t sn, char *preview, size_t pn)
 {
 	char url[256];
 	snprintf(url, sizeof(url), "https://api.deezer.com/track/%s", id);
@@ -256,20 +256,97 @@ static int fetch_track_meta(const char *id, char *query, size_t qn, char *previe
 		snprintf(preview, pn, "%s", prev);
 	else
 		preview[0] = 0;
-	if (title && *title && artist && *artist)
+	if (title && *title && artist && *artist) {
 		snprintf(query, qn, "%s %s official audio", artist, title);
-	else if (title && *title)
+		snprintf(sc_query, sn, "%s %s", artist, title);
+	} else if (title && *title) {
 		snprintf(query, qn, "%s official audio", title);
-	else
+		snprintf(sc_query, sn, "%s", title);
+	} else {
 		query[0] = 0;
+		sc_query[0] = 0;
+	}
 	json_object_put(r);
 	return 0;
 }
 
+static FILE *spawn_vp(char *const argv[], pid_t *pid_out)
+{
+	int pfd[2];
+	if (pipe(pfd) != 0)
+		return NULL;
+	pid_t pid = fork();
+	if (pid < 0) {
+		close(pfd[0]);
+		close(pfd[1]);
+		return NULL;
+	}
+	if (pid == 0) {
+		close(pfd[0]);
+		dup2(pfd[1], STDOUT_FILENO);
+		close(pfd[1]);
+		execvp(argv[0], argv);
+		_exit(127);
+	}
+	close(pfd[1]);
+	*pid_out = pid;
+	FILE *f = fdopen(pfd[0], "r");
+	if (!f)
+		close(pfd[0]);
+	return f;
+}
+
+static int sc_resolve(const char *artist_title, char *url_out, size_t n)
+{
+	char term[640];
+	snprintf(term, sizeof(term), "scsearch1:%s", artist_title);
+	char *argv[] = {"yt-dlp", "-q", "--no-warnings", "--no-playlist",
+		"-f", "bestaudio/best", "-O", "%(url)s", "--", term, NULL};
+	pid_t pid;
+	FILE *f = spawn_vp(argv, &pid);
+	if (!f)
+		return -1;
+	char line[4096];
+	int ok = -1;
+	if (fgets(line, sizeof(line), f) && !strncmp(line, "http", 4)) {
+		line[strcspn(line, "\r\n")] = 0;
+		snprintf(url_out, n, "%s", line);
+		ok = 0;
+	}
+	fclose(f);
+	waitpid(pid, NULL, 0);
+	return ok;
+}
+
+static int sc_fetch(const char *artist_title, const char *id, const char *dest, char *saved_out, size_t n)
+{
+	char term[640], out_tpl[1024];
+	snprintf(term, sizeof(term), "scsearch1:%s", artist_title);
+	snprintf(out_tpl, sizeof(out_tpl), "%s/%s.%%(ext)s", dest, id);
+	char *argv[] = {"yt-dlp", "-q", "--no-warnings", "--no-playlist",
+		"-f", "bestaudio/best", "-O", "after_move:F %(filepath)s",
+		"--no-simulate", "-o", out_tpl, "--", term, NULL};
+	pid_t pid;
+	FILE *f = spawn_vp(argv, &pid);
+	if (!f)
+		return -1;
+	char line[2048];
+	saved_out[0] = 0;
+	while (fgets(line, sizeof(line), f)) {
+		line[strcspn(line, "\r\n")] = 0;
+		if (line[0] == 'F' && line[1] == ' ')
+			snprintf(saved_out, n, "%s", line + 2);
+	}
+	fclose(f);
+	int st = 0;
+	waitpid(pid, &st, 0);
+	return (*saved_out && WIFEXITED(st) && !WEXITSTATUS(st)) ? 0 : -1;
+}
+
 static int cmd_resolve(const char *argv0, const char *id)
 {
-	char query[512] = "", preview[1024] = "", yt_bin[1024], ytid[64] = "";
-	if (fetch_track_meta(id, query, sizeof(query), preview, sizeof(preview)) != 0) {
+	char query[512] = "", sc_query[512] = "", preview[1024] = "", yt_bin[1024], ytid[64] = "";
+	if (fetch_track_meta(id, query, sizeof(query), sc_query, sizeof(sc_query), preview, sizeof(preview)) != 0) {
 		error_line("track lookup failed");
 		return 0;
 	}
@@ -300,6 +377,20 @@ static int cmd_resolve(const char *argv0, const char *id)
 				return 0;
 		}
 	}
+	if (sc_query[0]) {
+		char sc_url[4096];
+		if (sc_resolve(sc_query, sc_url, sizeof(sc_url)) == 0) {
+			json_object *o = json_object_new_object();
+			json_object_object_add(o, "type", json_object_new_string("stream"));
+			json_object_object_add(o, "url", json_object_new_string(sc_url));
+			json_object_object_add(o, "via", json_object_new_string("soundcloud"));
+			json_object_object_add(o, "hold", json_object_new_boolean(0));
+			puts(json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN));
+			fflush(stdout);
+			json_object_put(o);
+			return 0;
+		}
+	}
 	if (preview[0]) {
 		json_object *o = json_object_new_object();
 		json_object_object_add(o, "type", json_object_new_string("stream"));
@@ -317,63 +408,64 @@ static int cmd_resolve(const char *argv0, const char *id)
 
 static int cmd_fetch(const char *argv0, const char *id, const char *dest)
 {
-	char query[512] = "", preview[1024] = "", yt_bin[1024], ytid[64] = "";
-	if (fetch_track_meta(id, query, sizeof(query), preview, sizeof(preview)) != 0 || !query[0]) {
+	char query[512] = "", sc_query[512] = "", preview[1024] = "", yt_bin[1024], ytid[64] = "";
+	if (fetch_track_meta(id, query, sizeof(query), sc_query, sizeof(sc_query), preview, sizeof(preview)) != 0 || !query[0]) {
 		error_line("track lookup failed");
 		return 0;
 	}
 	find_yt_helper(argv0, yt_bin, sizeof(yt_bin));
-	if (find_yt_id(yt_bin, query, ytid, sizeof(ytid)) != 0) {
-		error_line("no downloadable source found");
-		return 0;
-	}
-	char *argv[] = {yt_bin, "fetch", ytid, (char *)dest, NULL};
-	pid_t pid;
-	FILE *f = spawn_helper(argv, &pid);
-	if (!f) {
-		error_line("cannot run yt helper");
-		return 0;
-	}
-	char line[4096];
 	int saved = 0;
-	while (fgets(line, sizeof(line), f)) {
-		json_object *e = json_tokener_parse(line);
-		if (!e)
-			continue;
-		const char *type = jstr(e, "type");
-		if (type && !strcmp(type, "progress")) {
-			line[strcspn(line, "\n")] = 0;
-			puts(line);
-			fflush(stdout);
-		} else if (type && !strcmp(type, "saved")) {
-			const char *p = jstr(e, "path");
-			if (p && *p) {
-				const char *dot = strrchr(p, '.');
-				const char *ext = (dot && !strchr(dot, '/')) ? dot : ".m4a";
-				char target[1024];
-				snprintf(target, sizeof(target), "%s/%s%s", dest, id, ext);
-				if (strcmp(p, target) != 0 && rename(p, target) != 0) {
-					error_line("rename failed");
-				} else {
-					json_object *o = json_object_new_object();
-					json_object_object_add(o, "type", json_object_new_string("saved"));
-					json_object_object_add(o, "path", json_object_new_string(target));
-					puts(json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN));
+	if (find_yt_id(yt_bin, query, ytid, sizeof(ytid)) == 0) {
+		char *argv[] = {yt_bin, "fetch", ytid, (char *)dest, NULL};
+		pid_t pid;
+		FILE *f = spawn_helper(argv, &pid);
+		if (f) {
+			char line[4096];
+			while (fgets(line, sizeof(line), f)) {
+				json_object *e = json_tokener_parse(line);
+				if (!e)
+					continue;
+				const char *type = jstr(e, "type");
+				if (type && !strcmp(type, "progress")) {
+					line[strcspn(line, "\n")] = 0;
+					puts(line);
 					fflush(stdout);
-					json_object_put(o);
-					saved = 1;
+				} else if (type && !strcmp(type, "saved")) {
+					const char *p = jstr(e, "path");
+					if (p && *p) {
+						const char *dot = strrchr(p, '.');
+						const char *ext = (dot && !strchr(dot, '/')) ? dot : ".m4a";
+						char target[1024];
+						snprintf(target, sizeof(target), "%s/%s%s", dest, id, ext);
+						if (strcmp(p, target) == 0 || rename(p, target) == 0) {
+							json_object *o = json_object_new_object();
+							json_object_object_add(o, "type", json_object_new_string("saved"));
+							json_object_object_add(o, "path", json_object_new_string(target));
+							puts(json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN));
+							fflush(stdout);
+							json_object_put(o);
+							saved = 1;
+						}
+					}
 				}
+				json_object_put(e);
 			}
-		} else if (type && !strcmp(type, "error")) {
-			line[strcspn(line, "\n")] = 0;
-			puts(line);
+			fclose(f);
+			waitpid(pid, NULL, 0);
+		}
+	}
+	if (!saved && sc_query[0]) {
+		char sc_saved[2048];
+		if (sc_fetch(sc_query, id, dest, sc_saved, sizeof(sc_saved)) == 0) {
+			json_object *o = json_object_new_object();
+			json_object_object_add(o, "type", json_object_new_string("saved"));
+			json_object_object_add(o, "path", json_object_new_string(sc_saved));
+			puts(json_object_to_json_string_ext(o, JSON_C_TO_STRING_PLAIN));
 			fflush(stdout);
+			json_object_put(o);
 			saved = 1;
 		}
-		json_object_put(e);
 	}
-	fclose(f);
-	waitpid(pid, NULL, 0);
 	if (!saved)
 		error_line("download failed");
 	return 0;

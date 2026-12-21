@@ -85,6 +85,9 @@ static pid_t hold_pid;
 static int retried;
 static int fails_in_row;
 static int awaiting_start;
+static int file_loaded;
+static int track_started;
+static double last_play_pos;
 static double t_request, t_resolved;
 static double start_pos;		/* where the next load begins */
 static double released_pos;
@@ -763,6 +766,7 @@ static int ensure_mpv(void)
 	set_opt("demuxer-max-bytes", "16M");
 	set_opt("demuxer-max-back-bytes", "8M");
 	set_opt("demuxer-lavf-analyzeduration", "0.1");
+	set_opt("stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5");
 	if (mpv_initialize(mpv) < 0) {
 		mpv_terminate_destroy(mpv);
 		mpv = NULL;
@@ -884,6 +888,9 @@ static void load_url(const char *url, const char *via, json_object *headers)
 	}
 	released = 0;
 	awaiting_start = 1;
+	file_loaded = 0;
+	track_started = 0;
+	last_play_pos = 0;
 	t_resolved = now_s();
 	set_state(ST_BUFFERING);
 }
@@ -973,6 +980,9 @@ static void stop_all(void)
 	free_mpv();
 	released = 0;
 	start_pos = 0;
+	file_loaded = 0;
+	track_started = 0;
+	last_play_pos = 0;
 	cur_url[0] = 0;
 	set_state(ST_STOPPED);
 }
@@ -990,38 +1000,72 @@ static void track_finished(void)
 	start_current(0);
 }
 
+static void on_file_loaded(void)
+{
+	file_loaded = 1;
+	json_object *t = cur_track();
+	const char *uri = t ? track_uri(t) : "";
+	json_object *o = ev("loaded");
+	json_object_object_add(o, "uri", json_object_new_string(uri));
+	json_object_object_add(o, "duration", json_object_new_double(cur_duration()));
+	broadcast(o);
+	broadcast(state_event());
+}
+
 static void on_end_file(mpv_event_end_file *e)
 {
 	if (e->playlist_entry_id != (int64_t)cur_entry)
 		return;
+	json_object *t = cur_track();
+	const char *uri = t ? track_uri(t) : "";
+	double pos = cur_pos();
+	double dur = cur_duration();
+	if (pos > 0)
+		last_play_pos = pos;
 	if (e->reason == MPV_END_FILE_REASON_EOF) {
+		int half_loaded = !file_loaded || !track_started || (dur > 10.0 && last_play_pos < dur - 5.0);
+		if (half_loaded) {
+			if (!retried) {
+				retried = 1;
+				start_pos = (file_loaded && last_play_pos > 1.0) ? last_play_pos : 0;
+				json_object *s = ev("status");
+				json_object_object_add(s, "uri", json_object_new_string(uri));
+				json_object_object_add(s, "text", json_object_new_string("reconnecting..."));
+				broadcast(s);
+				start_current(0);
+				return;
+			}
+			ev_error(uri, "stream ended early", 0);
+			stop_all();
+			return;
+		}
 		fails_in_row = 0;
+		json_object *end = ev("ended");
+		json_object_object_add(end, "uri", json_object_new_string(uri));
+		broadcast(end);
 		if (next_armed_pos < 0)
 			track_finished();
 		return;
 	}
 	if (e->reason != MPV_END_FILE_REASON_ERROR)
 		return;
-	json_object *t = cur_track();
-	const char *uri = t ? track_uri(t) : "";
-	if (!strcmp(cur_via, "fast") && !retried) {
-		/* a fast link that fails goes the slow, sure way */
+	if (!retried) {
 		retried = 1;
-		start_current(1);
+		start_pos = (file_loaded && last_play_pos > 1.0) ? last_play_pos : 0;
+		start_current(!strcmp(cur_via, "fast") ? 1 : 0);
 		return;
 	}
 	ev_error(uri, mpv_error_string(e->error), 0);
-	if (++fails_in_row >= 3 || njtracks() < 2) {
-		fails_in_row = 0;
-		stop_all();
-		return;
-	}
-	track_finished();
+	fails_in_row = 0;
+	stop_all();
 }
 
 static void on_start_file(mpv_event_start_file *e)
 {
 	cur_entry = e->playlist_entry_id;
+	file_loaded = 0;
+	track_started = 0;
+	last_play_pos = 0;
 	if (next_entry && (uint64_t)e->playlist_entry_id == next_entry) {
 		/* the track appended ahead of time has begun */
 		cur = next_armed_pos;
@@ -1039,10 +1083,14 @@ static void on_start_file(mpv_event_start_file *e)
 		broadcast(queue_event());
 		mpris_changed("Metadata", NULL);
 	}
+	if (state != ST_RESOLVING && state != ST_BUFFERING)
+		set_state(ST_BUFFERING);
 }
 
 static void on_restart(void)
 {
+	file_loaded = 1;
+	track_started = 1;
 	if (awaiting_start) {
 		awaiting_start = 0;
 		fails_in_row = 0;
@@ -1075,6 +1123,9 @@ static void mpv_drain(void)
 		switch (e->event_id) {
 		case MPV_EVENT_START_FILE:
 			on_start_file(e->data);
+			break;
+		case MPV_EVENT_FILE_LOADED:
+			on_file_loaded();
 			break;
 		case MPV_EVENT_END_FILE:
 			on_end_file(e->data);
@@ -1315,12 +1366,8 @@ static void on_helper_line(struct helper *h, const char *line)
 			broadcast(e);
 		} else if (!strcmp(type, "error")) {
 			ev_error(h->uri, jstr(o, "reason") ? jstr(o, "reason") : "source failed", 0);
-			if (++fails_in_row >= 3 || njtracks() < 2) {
-				fails_in_row = 0;
-				stop_all();
-			} else {
-				track_finished();
-			}
+			fails_in_row = 0;
+			stop_all();
 		}
 	} else if (h->kind == H_NEXT) {
 		json_object *x = NULL;
