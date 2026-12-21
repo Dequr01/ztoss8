@@ -10,12 +10,14 @@ WARN = -std=c11 -Wall -Wno-unused-parameter
 # with the sources by tar) look up to date to make. Delete every executable in
 # the tree that is not for this machine before make looks at anything, so it
 # builds them again here; check-arch below still refuses to install one.
+ifeq ($(CROSS_COMPILE),)
 HOST_MACHINE := $(shell od -An -tx1 -j18 -N2 /bin/sh | tr -d ' \n')
 FOREIGN := $(shell for f in $$(find . -type f -perm -u+x ! -name '*.sh' ! -name '*.py' ! -path './.git/*'); do \
 	[ "$$(od -An -tc -j1 -N3 $$f 2>/dev/null | tr -d ' ')" = ELF ] || continue; \
 	[ "$$(od -An -tx1 -j18 -N2 $$f | tr -d ' \n')" = "$(HOST_MACHINE)" ] || { rm -f $$f; echo $$f; }; done)
 ifneq ($(FOREIGN),)
 $(info removed programs built for another machine, to build them here: $(FOREIGN))
+endif
 endif
 
 all: auth/ztos-polkit-agent sounds/ztos-sounds ztmetro apps/ztapps settings/ztsettings devtest/zrndevtest devices/ztdevices perfd/zrnperfd touchkeyd/ztos-touchkeyd sensord/ztoscsf-sensord modemd/ztoscorenetworkingd \
