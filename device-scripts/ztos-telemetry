@@ -1,0 +1,32 @@
+#!/bin/bash
+# ztos-telemetry: periodic key=value log of frame time, modem, wifi, bt, rotation sensors.
+# Log: /var/log/ztos-telemetry/telemetry.log (rotated at 5 MB, 4 kept). No identifiers logged.
+INT=${ZT_TELEM_INTERVAL:-10}
+D=/var/log/ztos-telemetry; L=$D/telemetry.log
+U=${ZT_TELEM_USER:-zerone}; UID_=$(id -u "$U"); RT=/run/user/$UID_
+mkdir -p "$D"
+iio() { for d in /sys/bus/iio/devices/iio:device*; do [ "$(cat $d/name 2>/dev/null)" = "$1" ] && { echo $d; return; }; done; }
+ACC=$(iio ssp-accel); GYR=$(iio ssp-gyro)
+rd() { cat "$1" 2>/dev/null || echo -; }
+perf_on=0
+while :; do
+  # rotate
+  [ -f $L ] && [ $(stat -c %s $L) -gt 5242880 ] && { for i in 3 2 1; do [ -f $L.$i ] && mv $L.$i $L.$((i+1)); done; mv $L $L.1; }
+  # enable compositor frame telemetry once (runtime flag, no restart)
+  if [ -p $RT/ztmetro.ctl ] && [ $perf_on = 0 -o ! -f $RT/ztmetro-perf/perf_live ]; then
+    timeout 2 sh -c "echo 'perf on' > $RT/ztmetro.ctl" && perf_on=1
+  fi
+  fr=$(cat $RT/ztmetro-perf/perf_live 2>/dev/null || echo "frames=- over=- p95_ms=- screen=-")
+  st=/run/ztoscorenetworking/status
+  g() { sed -n "s/^$1=//p" $st 2>/dev/null | head -1; }
+  modem="sim=$(g sim) reg=$(g registered) cs=$(g cs_reg) ps=$(g ps_reg) eps=$(g eps_reg) tech=$(g tech) rssi=$(g rssi_dbm) ipc_rx=$(g ipc_last_rx) call=$(g call)"
+  wl=$(iw dev wlp1s0 link 2>/dev/null)
+  wsig=$(echo "$wl" | sed -n 's/.*signal: \(-\?[0-9]*\) dBm.*/\1/p'); wbit=$(echo "$wl" | sed -n 's/.*tx bitrate: \([0-9.]*\).*/\1/p')
+  wst=up; echo "$wl" | grep -q "Not connected" && wst=down
+  btp=$(btmgmt info 2>/dev/null | grep -o 'current settings:.*' | head -1)
+  btc=$(bluetoothctl devices Connected 2>/dev/null | wc -l)
+  rot="accel=$(rd $ACC/in_accel_x_raw),$(rd $ACC/in_accel_y_raw),$(rd $ACC/in_accel_z_raw) gyro=$(rd $GYR/in_anglvel_x_raw),$(rd $GYR/in_anglvel_y_raw),$(rd $GYR/in_anglvel_z_raw)"
+  bat="bat=$(rd /sys/class/power_supply/max170xx_battery/capacity)% bst=$(rd /sys/class/power_supply/max170xx_battery/status)"
+  echo "$(date +%FT%T%z) FRAME $fr | MODEM $modem | WIFI st=$wst sig=${wsig:--} txmbps=${wbit:--} | BT conn=$btc ${btp:-ctl=-} | ROT $rot | $bat | load=$(cut -d' ' -f1 /proc/loadavg)" >> $L
+  sleep $INT
+done

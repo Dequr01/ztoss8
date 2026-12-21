@@ -1,0 +1,11 @@
+[Unit]
+Description=ztOS telemetry logger (frame, modem, wifi, bt, rotation)
+After=multi-user.target
+
+[Service]
+ExecStart=/usr/local/sbin/ztos-telemetry
+Nice=10
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
