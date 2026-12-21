@@ -631,7 +631,9 @@ void uninstall_item(struct zt_server *server, int index) {
 
 int volume_hide(void *data) {
 	struct zt_server *server = data;
-	animate(server, &server->volume_y, (float)-(VOLUME_H + MEDIA_H + OUTPUT_H), ZT_ANIM_VOL_HIDE_MS, 0, false);
+	if (server->volume_timer)
+		wl_event_source_timer_update(server->volume_timer, 0);
+	animate(server, &server->volume_y, (float)-banner_h(server), ZT_ANIM_VOL_HIDE_MS, 0, false);
 	return 0;
 }
 

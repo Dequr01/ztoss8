@@ -739,7 +739,7 @@ int main(int argc, char *argv[]) {
 	server.pc_fd = server.pc_status_fd = -1;
 	server.pc_pressed = -1;
 	server.volume = 24;
-	server.volume_y = -(VOLUME_H + MEDIA_H + OUTPUT_H);
+	server.volume_y = (float)-banner_h(&server);
 	server.toast_y = 0.0f;
 	server.dialog_h = 240;
 	server.dialog_y = -240.0f;
