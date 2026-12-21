@@ -3501,6 +3501,13 @@ static double scroll_max(void) {
 static void set_scroll(double scroll) {
 	if (vl_frozen) return;
 	double max = scroll_max();
+	if (max <= 0) {
+		if (zmc.scroll != 0) {
+			zmc.scroll = 0;
+			present();
+		}
+		return;
+	}
 	if (scroll < 0) {
 		scroll *= 0.4;
 	} else if (scroll > max) {
@@ -3524,6 +3531,12 @@ static void fling_step(void) {
 		return;
 	}
 	double max = scroll_max();
+	if (max <= 0) {
+		zmc.scroll = 0;
+		zmc.vel = 0;
+		zmc.fling = false;
+		return;
+	}
 	zmc.scroll += zmc.vel * dt;
 	double bound = zmc.scroll < 0 ? 0 : zmc.scroll > max ? max : zmc.scroll;
 	if (bound != zmc.scroll) {
@@ -3780,7 +3793,7 @@ static void touch_motion(void *data, struct wl_touch *touch, uint32_t time, int3
 	if (zmc.swiping) {
 		zmc.swipe_dx = zmc.swipe_grab + dx;
 		present();
-	} else if (zmc.moved && zmc.axis == 2 && !zmc.app->fixed) {
+	} else if (zmc.moved && zmc.axis == 2 && !zmc.app->fixed && scroll_max() > 0) {
 		set_scroll(zmc.down_scroll - dy);
 	}
 }
