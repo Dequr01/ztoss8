@@ -64,6 +64,11 @@ PRESETS = {
     "Classical": [4, 3, 2, 1, -1, -1, 0, 2, 3, 4],
 }
 PRO_PRESETS = {
+    "Micro-Speaker": [-6.0, -4.0, -1.5, 0.0, -1.5, -0.5, -1.5, -5.5, -3.5, -0.5],
+    "Harman": [4.0, 3.5, 1.5, -1.0, -0.5, 0.0, 1.5, 1.0, -0.5, -1.5],
+    "ISO 226 Night": [5.5, 5.0, 2.5, 0.0, -0.5, 0.0, 0.5, 1.0, 2.0, 2.5],
+    "Clarity": [0.5, 0.0, -0.5, -2.0, -1.5, 0.5, 2.0, 1.5, 1.0, 0.5],
+    "Clean Bass": [5.5, 4.5, 2.5, -2.0, -1.5, 0.0, 1.0, 1.0, 0.5, 0.0],
     "Hi-Fi Ref": [3.0, 2.0, 0.5, 0.0, 0.5, 1.0, 2.0, 3.0, 3.5, 2.5],
     "Extreme Bass": [9.0, 8.0, 5.5, 2.0, -1.0, 0.0, 1.5, 2.5, 3.0, 2.0],
     "Studio": [1.5, 1.0, 0.0, 0.0, 0.0, 0.5, 1.5, 2.0, 1.5, 1.0],
@@ -72,6 +77,14 @@ PRO_PRESETS = {
 }
 PROFILES = ("speaker", "headphones", "bluetooth")
 SPATIAL = ("off", "surround51", "surround71", "atmos3d")
+SPEAKER_HPF_HZ = 180.0
+
+
+def apply_preset_dict(p, name, gains):
+    p["preset"] = name
+    p["preamp"] = 0.0
+    for i, g in enumerate(gains):
+        p["bands"][i].update({"f": float(FREQS[i]), "g": float(g), "q": 0.7 if i in (0, 9) else 1.0})
 
 
 def default_profile():
@@ -90,8 +103,16 @@ def default_config():
            "crossfade": False, "crossfade_seconds": 6.0,
            "profiles": {p: default_profile() for p in PROFILES},
            "presets": {}, "device_profiles": {}}
+    apply_preset_dict(cfg["profiles"]["speaker"], "Micro-Speaker", PRO_PRESETS["Micro-Speaker"])
+    cfg["profiles"]["speaker"]["leveler"] = False
     cfg["profiles"]["speaker"]["surround"] = False
+    cfg["profiles"]["speaker"]["crossfeed"] = False
+    apply_preset_dict(cfg["profiles"]["headphones"], "Harman", PRO_PRESETS["Harman"])
+    cfg["profiles"]["headphones"]["leveler"] = False
     cfg["profiles"]["headphones"]["crossfeed"] = False
+    apply_preset_dict(cfg["profiles"]["bluetooth"], "Harman", PRO_PRESETS["Harman"])
+    cfg["profiles"]["bluetooth"]["leveler"] = False
+    cfg["profiles"]["bluetooth"]["crossfeed"] = False
     return cfg
 
 
@@ -200,8 +221,9 @@ def spk_layout(mode):
 class Graph:
     """The node list as data: name -> (type, label, extra config, controls)."""
 
-    def __init__(self, mode):
+    def __init__(self, mode, speaker_hpf=False):
         self.mode = mode
+        self.speaker_hpf = speaker_hpf
         self.nodes = []   # (name, type, label, plugin, config, controls)
         self.links = []
         self.inputs = ["inL:In", "inR:In"]
@@ -222,6 +244,12 @@ class Graph:
             n("pre" + c, "linear")
             L("in%s:Out" % c, "pre%s:In" % c)
             prev = "pre%s:Out" % c
+            if self.speaker_hpf:
+                # 4th-order Linkwitz-Riley (24 dB/oct) excursion-protection HPF
+                for h in (1, 2):
+                    n("hpf%d%s" % (h, c), "bq_highpass")
+                    L(prev, "hpf%d%s:In" % (h, c))
+                    prev = "hpf%d%s:Out" % (h, c)
             for i in range(10):
                 n("eq%s%d" % (c, i), "bq_lowshelf" if i == 0 else "bq_highshelf" if i == 9 else "bq_peaking")
                 L(prev, "eq%s%d:In" % (c, i))
@@ -313,17 +341,24 @@ class Graph:
         return "sL:Out", "sR:Out"
 
 
-def controls(cfg, profile, wet):
+def controls(cfg, profile, wet, speaker_hpf=False):
     """Every control port of the graph for these settings: {"node:Port": float}.
     wet is 0..1, the bypass mixer (0 is the exact dry path)."""
     p = cfg["profiles"][profile]
     c = {}
     pre = p["preamp"]
     if cfg.get("auto_headroom", True):
-        pre -= peak_gain_db(p)
+        pk = peak_gain_db(p)
+        if pk > 0.01:
+            pre -= pk + 0.5
     for ch in "LR":
         c["pre%s:Mult" % ch] = lin(pre)
         c["pre%s:Add" % ch] = 0.0
+        if speaker_hpf:
+            c["hpf1%s:Freq" % ch] = SPEAKER_HPF_HZ
+            c["hpf1%s:Q" % ch] = 0.707
+            c["hpf2%s:Freq" % ch] = SPEAKER_HPF_HZ
+            c["hpf2%s:Q" % ch] = 0.707
         for i, b in enumerate(p["bands"]):
             c["eq%s%d:Freq" % (ch, i)] = float(b["f"])
             c["eq%s%d:Q" % (ch, i)] = float(b["q"])
@@ -601,7 +636,10 @@ class Daemon:
         if want != "auto" and want in names:
             target = want
         elif self.outputs:
-            target = max(self.outputs, key=lambda o: o["priority"])["name"]
+            def _rank(o):
+                ext = 1 if (o["profile"] == "bluetooth" or o["name"].startswith("bluez_output") or "usb" in o["name"].lower()) else 0
+                return (ext, o["priority"])
+            target = max(self.outputs, key=_rank)["name"]
         else:
             target = None
         for o in self.outputs:
@@ -625,7 +663,7 @@ class Daemon:
         return True
 
     def after_profile_change(self):
-        key = self.cfg["profiles"][self.active]["spatial"]
+        key = (self.cfg["profiles"][self.active]["spatial"], self.active == "speaker")
         if key != self.graph_key:
             self.rebuild()
         else:
@@ -653,12 +691,13 @@ class Daemon:
         self.last_build = time.time()
         self.stop_chain()
         mode = self.cfg["profiles"][self.active]["spatial"]
-        graph = Graph(mode)
-        ctl = controls(self.cfg, self.active, self.wet)
+        is_spk = self.active == "speaker"
+        graph = Graph(mode, speaker_hpf=is_spk)
+        ctl = controls(self.cfg, self.active, self.wet, speaker_hpf=is_spk)
         with open(CONF + ".new", "w") as f:
             f.write(conf_text(graph, ctl, self.target, "ztOS Sound"))
         os.replace(CONF + ".new", CONF)
-        self.graph_key = mode
+        self.graph_key = (mode, is_spk)
         env = dict(os.environ)
         self.chain = subprocess.Popen(["pipewire", "-c", CONF], env=env,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -745,7 +784,7 @@ class Daemon:
     def flush_params(self):
         if self.node_id is None:
             return
-        want = controls(self.cfg, self.active, self.wet)
+        want = controls(self.cfg, self.active, self.wet, speaker_hpf=(self.active == "speaker"))
         diff = {k: v for k, v in want.items() if k not in self.applied or abs(self.applied[k] - v) > 1e-9}
         # a mixer whose gain moves may not be sent half way: both gains in one call
         self.push(diff)
@@ -851,7 +890,7 @@ class Daemon:
             return
         self.touch_save()
         if prof == self.active:
-            if key == "spatial" and p["spatial"] != self.graph_key:
+            if key == "spatial" and (p["spatial"], prof == "speaker") != self.graph_key:
                 self.rebuild()
             else:
                 self.dirty_params = True
@@ -882,7 +921,7 @@ class Daemon:
         signal.signal(signal.SIGTERM, lambda *a: setattr(self, "running", False))
         signal.signal(signal.SIGINT, lambda *a: setattr(self, "running", False))
         self.eval_at = time.time()
-        self.jack_at = self.eval_at + 2.0
+        self.jack_at = self.eval_at + 1.0
         while self.running:
             now = time.time()
             self.open_sub()
@@ -918,7 +957,7 @@ class Daemon:
                     elif "on server" in data or "on sink #" in data or "on card" in data:
                         self.eval_at = now + 0.4
             if self.jack_at and now >= self.jack_at:
-                self.jack_at = now + 2.0
+                self.jack_at = now + 1.0
                 if self.target and self.target.startswith("alsa_output."):
                     jack = alsa_headphone_plugged(0)
                     if jack is not None and jack != self.last_jack:
@@ -962,7 +1001,7 @@ class Daemon:
         if cur != SINK:
             log("check_default: %r ok=%s node=%s" % (cur, self.default_ok, self.node_id))
         if cur and cur != SINK and self.node_id is not None and self.default_ok:
-            if any(o["name"] == cur for o in self.outputs):
+            if self.cfg["output"] != "auto" and any(o["name"] == cur for o in self.outputs):
                 log("default moved to %s: now the chain's output" % cur)
                 self.cfg["output"] = cur
                 self.touch_save()
@@ -994,8 +1033,9 @@ def main():
         prof = sys.argv[2] if len(sys.argv) > 2 else "speaker"
         if len(sys.argv) > 3:
             d.cfg["profiles"][prof]["spatial"] = sys.argv[3]
-        g = Graph(d.cfg["profiles"][prof]["spatial"])
-        sys.stdout.write(conf_text(g, controls(d.cfg, prof, 1.0), "TARGET", "ztOS Sound"))
+        is_spk = prof == "speaker"
+        g = Graph(d.cfg["profiles"][prof]["spatial"], speaker_hpf=is_spk)
+        sys.stdout.write(conf_text(g, controls(d.cfg, prof, 1.0, speaker_hpf=is_spk), "TARGET", "ztOS Sound"))
         return
     Daemon().run()
 
