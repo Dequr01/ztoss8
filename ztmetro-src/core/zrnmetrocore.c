@@ -3683,8 +3683,8 @@ static void touch_up(void *data, struct wl_touch *touch, uint32_t serial, uint32
 		pivot_go(target, vx);
 		return;
 	}
-	if (zmc.moved && zmc.app->fixed) {
-		return;		/* a fixed page: a drag was nothing */
+	if (zmc.moved && (zmc.app->fixed || scroll_max() <= 0)) {
+		return;		/* a fixed or non-overflowing page: a drag was nothing */
 	}
 	if (zmc.moved) {
 		/* let go: carry on at the speed it had, unless the finger had stopped */
@@ -3823,9 +3823,15 @@ static void touch_cancel(void *data, struct wl_touch *touch) {
 		zmc_redraw();
 	}
 	zmc.sliding = false;
-	zmc.fling = true;	/* back inside the ends, if it was past one */
-	zmc.vel = 0;
-	zmc.fling_last = now_ms();
+	if (scroll_max() > 0) {
+		zmc.fling = true;	/* back inside the ends, if it was past one */
+		zmc.vel = 0;
+		zmc.fling_last = now_ms();
+	} else {
+		zmc.scroll = 0;
+		zmc.vel = 0;
+		zmc.fling = false;
+	}
 	present();
 }
 
