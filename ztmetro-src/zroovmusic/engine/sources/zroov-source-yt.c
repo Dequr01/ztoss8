@@ -40,17 +40,59 @@ static size_t buf_write(char *d, size_t s, size_t m, void *u)
 	return s * m;
 }
 
-static json_object *client_context(const char *visitor)
+struct yt_client {
+	const char *name;
+	const char *version;
+	const char *header_id;
+	const char *user_agent;
+	const char *device_make;
+	const char *device_model;
+	const char *os_name;
+	const char *os_version;
+	int android_sdk;
+};
+
+static const struct yt_client YT_VISIONOS = {
+	.name = "VISIONOS",
+	.version = CLIENT_VERSION,
+	.header_id = "101",
+	.user_agent = USER_AGENT,
+	.device_make = "Apple",
+	.device_model = "RealityDevice17,1",
+	.os_name = "visionOS",
+	.os_version = "26.6.0.23O770",
+	.android_sdk = 0,
+};
+
+static const struct yt_client YT_ANDROID_VR = {
+	.name = "ANDROID_VR",
+	.version = "1.60.19",
+	.header_id = "28",
+	.user_agent = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+	.device_make = NULL,
+	.device_model = NULL,
+	.os_name = "Android",
+	.os_version = "12L",
+	.android_sdk = 32,
+};
+
+static json_object *client_context(const struct yt_client *cl, const char *visitor)
 {
 	json_object *c = json_object_new_object();
-	static const char *kv[][2] = {
-		{"clientName", "VISIONOS"}, {"clientVersion", CLIENT_VERSION},
-		{"deviceMake", "Apple"}, {"deviceModel", "RealityDevice17,1"},
-		{"osName", "visionOS"}, {"osVersion", "26.6.0.23O770"},
-		{"platform", "MOBILE"}, {"clientScreen", "WATCH"}, {"hl", "en"}, {"gl", "US"},
-	};
-	for (size_t i = 0; i < sizeof(kv) / sizeof(kv[0]); i++)
-		json_object_object_add(c, kv[i][0], json_object_new_string(kv[i][1]));
+	json_object_object_add(c, "clientName", json_object_new_string(cl->name));
+	json_object_object_add(c, "clientVersion", json_object_new_string(cl->version));
+	if (cl->device_make)
+		json_object_object_add(c, "deviceMake", json_object_new_string(cl->device_make));
+	if (cl->device_model)
+		json_object_object_add(c, "deviceModel", json_object_new_string(cl->device_model));
+	json_object_object_add(c, "osName", json_object_new_string(cl->os_name));
+	json_object_object_add(c, "osVersion", json_object_new_string(cl->os_version));
+	if (cl->android_sdk > 0)
+		json_object_object_add(c, "androidSdkVersion", json_object_new_int(cl->android_sdk));
+	json_object_object_add(c, "platform", json_object_new_string("MOBILE"));
+	json_object_object_add(c, "clientScreen", json_object_new_string("WATCH"));
+	json_object_object_add(c, "hl", json_object_new_string("en"));
+	json_object_object_add(c, "gl", json_object_new_string("US"));
 	if (visitor)
 		json_object_object_add(c, "visitorData", json_object_new_string(visitor));
 	json_object *ctx = json_object_new_object();
@@ -59,26 +101,28 @@ static json_object *client_context(const char *visitor)
 }
 
 /* POST body to the API; the parsed reply, or NULL with *why set. */
-static json_object *api_post(const char *path, json_object *body, const char *visitor, const char **why)
+static json_object *api_post(const struct yt_client *cl, const char *path, json_object *body, const char *visitor, const char **why)
 {
-	char url[256], vh[1024];
+	char url[256], vh[1024], ch_id[64], ch_ver[64];
 	struct buf b = {0};
 	json_object *r = NULL;
 	long code = 0;
 	snprintf(url, sizeof(url), API "%s", path);
+	snprintf(ch_id, sizeof(ch_id), "X-Youtube-Client-Name: %s", cl->header_id);
+	snprintf(ch_ver, sizeof(ch_ver), "X-Youtube-Client-Version: %s", cl->version);
 	CURL *c = curl_easy_init();
 	struct curl_slist *h = NULL;
 	h = curl_slist_append(h, "Content-Type: application/json");
 	h = curl_slist_append(h, "X-Goog-Api-Format-Version: 2");
-	h = curl_slist_append(h, "X-Youtube-Client-Name: 101");
-	h = curl_slist_append(h, "X-Youtube-Client-Version: " CLIENT_VERSION);
+	h = curl_slist_append(h, ch_id);
+	h = curl_slist_append(h, ch_ver);
 	if (visitor) {
 		snprintf(vh, sizeof(vh), "X-Goog-Visitor-Id: %s", visitor);
 		h = curl_slist_append(h, vh);
 	}
 	curl_easy_setopt(c, CURLOPT_URL, url);
 	curl_easy_setopt(c, CURLOPT_HTTPHEADER, h);
-	curl_easy_setopt(c, CURLOPT_USERAGENT, USER_AGENT);
+	curl_easy_setopt(c, CURLOPT_USERAGENT, cl->user_agent);
 	curl_easy_setopt(c, CURLOPT_POSTFIELDS, json_object_to_json_string_ext(body, JSON_C_TO_STRING_PLAIN));
 	curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, buf_write);
 	curl_easy_setopt(c, CURLOPT_WRITEDATA, &b);
@@ -126,9 +170,9 @@ static char *visitor_get(int fresh)
 		}
 	}
 	json_object *body = json_object_new_object();
-	json_object_object_add(body, "context", client_context(NULL));
+	json_object_object_add(body, "context", client_context(&YT_VISIONOS, NULL));
 	const char *why = NULL;
-	json_object *r = api_post("visitor_id?prettyPrint=false", body, NULL, &why);
+	json_object *r = api_post(&YT_VISIONOS, "visitor_id?prettyPrint=false", body, NULL, &why);
 	json_object_put(body);
 	json_object *rc, *v;
 	char *out = NULL;
@@ -157,7 +201,8 @@ static char *visitor_get(int fresh)
 	return out;
 }
 
-/* Ours is audio-only: Opus 251, else AAC 140, else the richest other audio. */
+/* Ours is audio-only at max quality: Opus 256k (774), AAC 256k (141),
+ * Opus 160k (251), AAC 128k (140), else the highest-bitrate audio stream. */
 static const char *pick_audio(json_object *adaptive)
 {
 	const char *best = NULL;
@@ -174,7 +219,7 @@ static const char *pick_audio(json_object *adaptive)
 		const char *u = json_object_get_string(x);
 		int itag = json_object_object_get_ex(f, "itag", &x) ? json_object_get_int(x) : 0;
 		long rate = json_object_object_get_ex(f, "bitrate", &x) ? json_object_get_int64(x) : 0;
-		int rank = itag == 251 ? 2 : itag == 140 ? 1 : 0;
+		int rank = itag == 774 ? 4 : itag == 141 ? 3 : itag == 251 ? 2 : itag == 140 ? 1 : 0;
 		if (rank > best_rank || (rank == best_rank && rate > best_rate)) {
 			best = u;
 			best_rank = rank;
@@ -187,7 +232,7 @@ static const char *pick_audio(json_object *adaptive)
 static char *fast_link;		/* what the fast path found */
 static char fast_ext[8];
 
-static int fast_attempt(const char *id, const char *visitor, const char **why)
+static int fast_attempt(const struct yt_client *cl, const char *id, const char *visitor, const char **why)
 {
 	static const char cs[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 	unsigned char rnd[16];
@@ -202,9 +247,9 @@ static int fast_attempt(const char *id, const char *visitor, const char **why)
 	json_object_object_add(body, "cpn", json_object_new_string(cpn));
 	json_object_object_add(body, "contentCheckOk", json_object_new_boolean(1));
 	json_object_object_add(body, "racyCheckOk", json_object_new_boolean(1));
-	json_object_object_add(body, "context", client_context(visitor));
+	json_object_object_add(body, "context", client_context(cl, visitor));
 	snprintf(path, sizeof(path), "player?prettyPrint=false&id=%s", id);
-	json_object *r = api_post(path, body, visitor, why);
+	json_object *r = api_post(cl, path, body, visitor, why);
 	json_object_put(body);
 	if (!r)
 		return -1;
@@ -215,7 +260,7 @@ static int fast_attempt(const char *id, const char *visitor, const char **why)
 		*why = "unreadable reply";
 	} else if (strcmp(json_object_get_string(x), "OK")) {
 		*why = "not playable";
-		fprintf(stderr, "fast: status %s\n", json_object_get_string(x));
+		fprintf(stderr, "fast(%s): status %s\n", cl->name, json_object_get_string(x));
 	} else if (!json_object_object_get_ex(r, "streamingData", &sd)
 		   || !json_object_object_get_ex(sd, "adaptiveFormats", &ad)) {
 		*why = "no streams";
@@ -239,16 +284,21 @@ static int fast_resolve(const char *id)
 {
 	const char *why = "no visitor ID";
 	char *v = visitor_get(0);
-	if (v && !fast_attempt(id, v, &why)) {
+	if (v && !fast_attempt(&YT_VISIONOS, id, v, &why)) {
 		free(v);
 		return 0;
 	}
 	/* a stale or rejected visitor ID is the usual failure: one fresh try */
 	free(v);
 	v = visitor_get(1);
+	if (v && !fast_attempt(&YT_VISIONOS, id, v, &why)) {
+		free(v);
+		return 0;
+	}
+	/* second native client: ANDROID_VR often serves full adaptive Opus/AAC */
 	int rc = -1;
-	if (v)
-		rc = fast_attempt(id, v, &why);
+	if (!fast_attempt(&YT_ANDROID_VR, id, v, &why))
+		rc = 0;
 	free(v);
 	if (rc)
 		fprintf(stderr, "fast path gave up: %s\n", why);
@@ -298,12 +348,69 @@ static FILE *ytdlp(char *const argv[], pid_t *pid)
 }
 
 /*
- * The fallback. Without a JS runtime yt-dlp is left with ANDROID links, and those
- * answer 403 past the first megabyte for the adaptive formats: "bestaudio" gets a
- * link that cannot play, which is the old app's failure. Muxed format 18 serves
- * the whole file, so that is what is asked for, at about 96 kb/s AAC.
+ * Two-tier yt-dlp fallback:
+ *   1. Max audio quality (Opus bestaudio, else M4A bestaudio, else best) with
+ *      optional cookies file ($XDG_CONFIG_HOME/zroovmusic/cookies.txt).
+ *   2. Legacy muxed format 18 if adaptive formats cannot be resolved.
  */
-#define YTDLP_FALLBACK "--extractor-args", "youtube:player_client=android", "-f", "18"
+
+static int cookies_path(char *out, size_t n)
+{
+	const char *x = getenv("XDG_CONFIG_HOME");
+	if (x && *x)
+		snprintf(out, n, "%s/zroovmusic/cookies.txt", x);
+	else
+		snprintf(out, n, "%s/.config/zroovmusic/cookies.txt", getenv("HOME") ? getenv("HOME") : "/tmp");
+	return access(out, R_OK) == 0;
+}
+
+static int ytdlp_resolve_try(const char *url, const char *cookies, int best_audio,
+			     char *line, size_t lsz, char *hdr, size_t hsz)
+{
+	char *argv[20];
+	int i = 0;
+	argv[i++] = "yt-dlp";
+	argv[i++] = "-q";
+	argv[i++] = "--no-warnings";
+	argv[i++] = "--no-playlist";
+	if (cookies) {
+		argv[i++] = "--cookies";
+		argv[i++] = (char *)cookies;
+	}
+	if (best_audio) {
+		argv[i++] = "--extractor-args";
+		argv[i++] = "youtube:player_client=android_vr,ios,tv,web";
+		argv[i++] = "-f";
+		argv[i++] = "bestaudio[acodec=opus]/bestaudio[ext=m4a]/bestaudio/best";
+	} else {
+		argv[i++] = "--extractor-args";
+		argv[i++] = "youtube:player_client=android";
+		argv[i++] = "-f";
+		argv[i++] = "18";
+	}
+	argv[i++] = "-O";
+	argv[i++] = "%(url)s";
+	argv[i++] = "-O";
+	argv[i++] = "%(http_headers)j";
+	argv[i++] = (char *)url;
+	argv[i] = NULL;
+
+	pid_t pid;
+	FILE *f = ytdlp(argv, &pid);
+	if (!f)
+		return -1;
+	line[0] = 0;
+	hdr[0] = 0;
+	char *got = fgets(line, (int)lsz, f);
+	if (got)
+		(void)fgets(hdr, (int)hsz, f);
+	fclose(f);
+	waitpid(pid, NULL, 0);
+	if (!got || strncmp(line, "http", 4))
+		return -1;
+	line[strcspn(line, "\n")] = 0;
+	return 0;
+}
 
 static int cmd_resolve(const char *id)
 {
@@ -316,26 +423,18 @@ static int cmd_resolve(const char *id)
 		return 0;
 	}
 	/* links from yt-dlp may need the headers it chose */
-	char url[128], line[8192] = "", hdr[4096] = "";
+	char url[128], cpath[512], line[8192] = "", hdr[4096] = "";
+	const char *cookies = cookies_path(cpath, sizeof(cpath)) ? cpath : NULL;
 	snprintf(url, sizeof(url), "https://www.youtube.com/watch?v=%s", id);
-	char *argv[] = {"yt-dlp", "-q", "--no-warnings", "--no-playlist", YTDLP_FALLBACK,
-		"-O", "%(url)s", "-O", "%(http_headers)j", url, NULL};
-	pid_t pid;
-	FILE *f = ytdlp(argv, &pid);
-	if (!f) {
-		error_line("cannot run yt-dlp");
+	if (!ytdlp_resolve_try(url, cookies, 1, line, sizeof(line), hdr, sizeof(hdr))) {
+		stream_line(line, "yt-dlp-hq", hdr[0] ? json_tokener_parse(hdr) : NULL);
 		return 0;
 	}
-	char *got = fgets(line, sizeof(line), f);
-	char *goth = got ? fgets(hdr, sizeof(hdr), f) : NULL;
-	fclose(f);
-	waitpid(pid, NULL, 0);
-	if (!got || strncmp(line, "http", 4)) {
-		error_line("yt-dlp found no stream");
+	if (!ytdlp_resolve_try(url, cookies, 0, line, sizeof(line), hdr, sizeof(hdr))) {
+		stream_line(line, "yt-dlp", hdr[0] ? json_tokener_parse(hdr) : NULL);
 		return 0;
 	}
-	line[strcspn(line, "\n")] = 0;
-	stream_line(line, "yt-dlp", goth ? json_tokener_parse(hdr) : NULL);
+	error_line("yt-dlp found no stream");
 	return 0;
 }
 
@@ -436,34 +535,69 @@ static int fetch_fast(const char *id, const char *dest)
 	return 0;
 }
 
-static int cmd_fetch(const char *id, const char *dest)
+static int ytdlp_fetch_try(const char *url, const char *out, const char *cookies,
+			   int best_audio, char *saved, size_t ssz)
 {
-	if (!fetch_fast(id, dest))
-		return 0;
-	char url[128], out[1024], line[2048], saved[2048] = "";
-	snprintf(url, sizeof(url), "https://www.youtube.com/watch?v=%s", id);
-	snprintf(out, sizeof(out), "%s/%s.%%(ext)s", dest, id);
-	char *argv[] = {"yt-dlp", "-q", "--no-warnings", "--no-playlist", YTDLP_FALLBACK,
-		"-O", "after_move:F %(filepath)s", "--no-simulate", "-o", out, url, NULL};
+	char *argv[22];
+	int i = 0;
+	argv[i++] = "yt-dlp";
+	argv[i++] = "-q";
+	argv[i++] = "--no-warnings";
+	argv[i++] = "--no-playlist";
+	if (cookies) {
+		argv[i++] = "--cookies";
+		argv[i++] = (char *)cookies;
+	}
+	if (best_audio) {
+		argv[i++] = "--extractor-args";
+		argv[i++] = "youtube:player_client=android_vr,ios,tv,web";
+		argv[i++] = "-f";
+		argv[i++] = "bestaudio[acodec=opus]/bestaudio[ext=m4a]/bestaudio/best";
+	} else {
+		argv[i++] = "--extractor-args";
+		argv[i++] = "youtube:player_client=android";
+		argv[i++] = "-f";
+		argv[i++] = "18";
+	}
+	argv[i++] = "-O";
+	argv[i++] = "after_move:F %(filepath)s";
+	argv[i++] = "--no-simulate";
+	argv[i++] = "-o";
+	argv[i++] = (char *)out;
+	argv[i++] = (char *)url;
+	argv[i] = NULL;
+
 	pid_t pid;
 	FILE *f = ytdlp(argv, &pid);
-	if (!f) {
-		error_line("cannot run yt-dlp");
-		return 0;
-	}
+	if (!f)
+		return -1;
+	char line[2048];
+	saved[0] = 0;
 	while (fgets(line, sizeof(line), f)) {
 		line[strcspn(line, "\n")] = 0;
 		if (line[0] == 'F' && line[1] == ' ')
-			snprintf(saved, sizeof(saved), "%s", line + 2);
+			snprintf(saved, ssz, "%s", line + 2);
 	}
 	fclose(f);
 	int st = 0;
 	waitpid(pid, &st, 0);
-	if (!*saved || !WIFEXITED(st) || WEXITSTATUS(st)) {
-		error_line("download failed");
+	return (*saved && WIFEXITED(st) && !WEXITSTATUS(st)) ? 0 : -1;
+}
+
+static int cmd_fetch(const char *id, const char *dest)
+{
+	if (!fetch_fast(id, dest))
+		return 0;
+	char url[128], out[1024], cpath[512], saved[2048] = "";
+	const char *cookies = cookies_path(cpath, sizeof(cpath)) ? cpath : NULL;
+	snprintf(url, sizeof(url), "https://www.youtube.com/watch?v=%s", id);
+	snprintf(out, sizeof(out), "%s/%s.%%(ext)s", dest, id);
+	if (!ytdlp_fetch_try(url, out, cookies, 1, saved, sizeof(saved))
+	    || !ytdlp_fetch_try(url, out, cookies, 0, saved, sizeof(saved))) {
+		saved_line(saved);
 		return 0;
 	}
-	saved_line(saved);
+	error_line("download failed");
 	return 0;
 }
 

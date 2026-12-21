@@ -47,7 +47,7 @@
 enum { P_LIB, P_LISTS, P_FAV, P_NOW, P_SEARCH, P_OFFER, P_NEWLIST };
 enum { A_NONE, A_ROW, A_PLAY_TOGGLE, A_PREV, A_NEXT, A_ART, A_LIST_OPEN, A_LIST_ROW, A_FAV_ROW,
 	A_SEARCH_BOX, A_RESULT, A_OFFER_PLAY, A_OFFER_NO, A_MENU, A_MENU_CANCEL, A_NAME_BOX, A_NAME_OK, A_CONSENT, A_VERIFY, A_NOW, A_RECENT,
-	A_OPEN_SEARCH, A_SEARCH_GO, A_SEARCH_SRC };
+	A_OPEN_SEARCH, A_SEARCH_GO, A_SEARCH_SRC, A_OPEN_LETTERS, A_JUMP_LETTER, A_NEW_LIST, A_LIST_PLAY_ALL, A_LIST_BACK, A_OPEN_QUEUE, A_SEARCH_CLEAR };
 
 struct track {
 	char *uri, *title, *artist, *album, *art;
@@ -310,6 +310,20 @@ static pthread_mutex_t art_lock = PTHREAD_MUTEX_INITIALIZER;
 #define ART_SLOTS 48
 static struct { char *path; int px; cairo_surface_t *s; uint32_t used; } art_cache[ART_SLOTS];
 static uint32_t art_clock;
+static unsigned long art_inflight[64];
+static int art_inflight_n;
+
+/* Defer redraws while page turns, pivot swipes, or tab slides are animating. */
+static bool ui_redraw_deferred;
+static bool search_focus_pending;
+static void safe_redraw(void) {
+	if (zmc.anim_active || zmc.swiping || zmc.slide_active) {
+		ui_redraw_deferred = true;
+		return;
+	}
+	ui_redraw_deferred = false;
+	zmc_redraw();
+}
 
 static cairo_surface_t *surface_from_pixbuf(GdkPixbuf *p) {
 	int w = gdk_pixbuf_get_width(p), h = gdk_pixbuf_get_height(p);
@@ -342,6 +356,14 @@ static void art_file(const char *art, char *out, size_t n) {
 	mkdir(dir, 0700);
 	snprintf(out, n, "%s/z%lx", dir, h);
 	if (access(out, F_OK) && !shot) {
+		bool already = false;
+		pthread_mutex_lock(&art_lock);
+		for (int i = 0; i < 64; i++) {
+			if (art_inflight[i] == h) { already = true; break; }
+		}
+		if (!already) art_inflight[art_inflight_n++ & 63] = h;
+		pthread_mutex_unlock(&art_lock);
+		if (already) return;
 		pid_t pid = fork();
 		if (pid == 0) {
 			if (fork() == 0) {
@@ -682,7 +704,8 @@ static void bar_refresh(void) {
 }
 static void bar_invalidate(void) {
 	bar_stale = true;
-	zmc_present();
+	if (zmc.page <= P_NOW && !zmc.anim_active && !zmc.swiping && !zmc.slide_active)
+		zmc_present();
 }
 static void atlas_build(void) {
 	if (atlas) return;
@@ -844,9 +867,8 @@ static double zv_pivot(cairo_t *cr, int page) {
 		search_glyph_at(cr, zmc.width - X(96), Y(205), 0.72, !on_photo);
 		zmc_add_hit(search_hit_x, 0, 52, 52, A_OPEN_SEARCH, 0);
 	}
-	/* the title before, its end showing, as in every frame but the first: not on
-	 * the tab about to arrive, which has the other titles beside it as it moves */
-	if (cur != P_LIB && page == zmc.page) {
+	/* Always draw prev when not on the first tab so pivot snapshots don't pop. */
+	if (cur != P_LIB) {
 		double pw = zmc_text_width(prev, FONT_SEMILIGHT, 47.5);
 		if (on_photo) zmc_set_rgb(cr, GREY);
 		else zmc_muted(cr);
@@ -885,8 +907,13 @@ static void draw_rows(cairo_t *cr, int r, const struct rows *rows, const struct 
 	const struct row *row = &rows->v[r];
 	if (row->letter) {
 		char c[2] = { row->letter, 0 };
-		zmc_set_rgb(cr, 0xFFFFFF);
-		zmc_text(cr, c, FONT_LIGHT, 37.5, X(56), X(134) - 1.079 * 37.5, 0);
+		double box = X(148);
+		double bx = X(56), by = (X(ROW_PX) - box) / 2.0;
+		zmc_set_rgb(cr, accent());
+		cairo_set_line_width(cr, 1.5);
+		cairo_rectangle(cr, bx, by, box, box);
+		cairo_stroke(cr);
+		zmc_text(cr, c, FONT_LIGHT, 26, bx + 9, by + box - 30, 0);
 		return;
 	}
 	const struct track *t = &l->v[row->track];
@@ -896,13 +923,28 @@ static void draw_lib(cairo_t *cr, int r) { draw_rows(cr, r, &lib_rows, &lib_all)
 static void draw_fav(cairo_t *cr, int r) { draw_rows(cr, r, &fav_rows, &favs); }
 static bool lib_head(int r) { return lib_rows.v[r].letter != 0; }
 static bool fav_head(int r) { return fav_rows.v[r].letter != 0; }
+static bool letter_has(int idx) {
+	const struct rows *rows = zmc.page == P_FAV ? &fav_rows : &lib_rows;
+	if (idx < 0 || idx > 26) return false;
+	char target = idx == 0 ? '#' : (char)('A' + idx - 1);
+	for (int i = 0; i < rows->n; i++) {
+		if (rows->v[i].letter == target) return true;
+	}
+	return false;
+}
 static bool lib_hit(int r, double x, double y, struct zmc_hit *h) {
-	if (lib_rows.v[r].letter) return false;
+	if (lib_rows.v[r].letter) {
+		*h = (struct zmc_hit){ 0, 0, zmc.width, X(ROW_PX), A_OPEN_LETTERS, 0 };
+		return true;
+	}
 	*h = (struct zmc_hit){ 0, 0, zmc.width, X(ROW_PX), A_ROW, lib_rows.v[r].track };
 	return true;
 }
 static bool fav_hit(int r, double x, double y, struct zmc_hit *h) {
-	if (fav_rows.v[r].letter) return false;
+	if (fav_rows.v[r].letter) {
+		*h = (struct zmc_hit){ 0, 0, zmc.width, X(ROW_PX), A_OPEN_LETTERS, 0 };
+		return true;
+	}
 	*h = (struct zmc_hit){ 0, 0, zmc.width, X(ROW_PX), A_FAV_ROW, fav_rows.v[r].track };
 	return true;
 }
@@ -1101,19 +1143,27 @@ static double page_lists(cairo_t *cr) {
 		zmc_text_line(cr, p->name, FONT_SEMILIGHT, 21, X(286), Y(716) - 1.079 * 21, zmc.width - X(342));
 		zmc_muted(cr);
 		zmc_text(cr, "by me", FONT_REGULAR, 12.2, X(286), Y(793) - 1.079 * 12.2, 0);
+		double ay = Y(840);
+		double bw = 112;
+		if (p->t.n > 0) {
+			zmc_button(cr, X(56), ay, bw, "play all", A_LIST_PLAY_ALL, 0);
+			zmc_button(cr, X(56) + bw + 10, ay, 128, "all playlists", A_LIST_BACK, 0);
+		} else {
+			zmc_button(cr, X(56), ay, 128, "all playlists", A_LIST_BACK, 0);
+		}
 		char s[48];
 		snprintf(s, sizeof(s), "ALL %d SONGS", p->t.n);
-		section(cr, s, 930.5);
+		section(cr, s, 1080.0);
 		struct zmc_list list = { .count = p->t.n, .row_h = X(ROW_PX), .revision = list_rev * 8 + 1 + (uint64_t)open_list * 1024,
 			.draw_row = draw_list_song, .row_hit = list_song_hit };
-		double end = zmc_list(cr, Y(997), &list);
+		double end = zmc_list(cr, Y(1140), &list);
 		bar_in_page(cr, P_LISTS);
 		return end + X(BAR_PX);
 	}
 	char s[48];
 	snprintf(s, sizeof(s), "ALL %d PLAYLISTS", n_lists);
 	section(cr, s, 674.5);
-	double y = Y(798);
+	double y = zmc_button(cr, X(56), Y(715), 160, "+ new playlist", A_NEW_LIST, 0) + 18;
 	char last = 0;
 	for (int i = 0; i < n_lists; i++) {
 		char c = lists[i].name[0];
@@ -1228,7 +1278,25 @@ static double page_now(cairo_t *cr) {
 	char fmt[220] = "";
 	if (st.status[0]) snprintf(fmt, sizeof(fmt), "%s", st.status);
 	else if (st.bits && st.rate) snprintf(fmt, sizeof(fmt), "%s %d bit %g kHz", st.codec, st.bits, st.rate / 1000.0);
-	if (fmt[0]) text_at(cr, fmt, FONT_REGULAR, 12.2, 56, 2062, 1328, GREY);
+	if (fmt[0]) text_at(cr, fmt, FONT_REGULAR, 12.2, 56, 2062, n_order > 0 ? 920 : 1328, GREY);
+	if (n_order > 0) {
+		char ql[32];
+		snprintf(ql, sizeof(ql), "queue (%d)", n_order);
+		double qw = 94, qh = 26;
+		double qx = X(1384) - qw, qy = Y(2016);
+		cairo_save(cr);
+		cairo_set_source_rgba(cr, 1, 1, 1, 0.14);
+		cairo_rectangle(cr, qx, qy, qw, qh);
+		cairo_fill(cr);
+		cairo_set_source_rgba(cr, 1, 1, 1, 0.45);
+		cairo_set_line_width(cr, 1.0);
+		cairo_rectangle(cr, qx, qy, qw, qh);
+		cairo_stroke(cr);
+		zmc_set_rgb(cr, 0xFFFFFF);
+		zmc_text_centred(cr, ql, FONT_SEMIBOLD, 11, qx + qw / 2.0, qy + 6);
+		cairo_restore(cr);
+		zmc_add_hit(qx, qy, qw, qh, A_OPEN_QUEUE, 0);
+	}
 	/* the track under the moving parts */
 	if (dots()) {
 		/* (its dots are the overlay's) */
@@ -1277,7 +1345,23 @@ static double page_search(cairo_t *cr) {
 		cx += cw + gap;
 	}
 	y = cy + chip_h + 10;
-	y = zmc_button(cr, ZMC_MARGIN, y, 128, "search", A_SEARCH_GO, 0) + 10;
+	if (query[0]) {
+		zmc_button(cr, ZMC_MARGIN, y, 120, "search", A_SEARCH_GO, 0);
+		y = zmc_button(cr, ZMC_MARGIN + 130, y, 92, "clear", A_SEARCH_CLEAR, 0) + 10;
+	} else {
+		y = zmc_button(cr, ZMC_MARGIN, y, 128, "search", A_SEARCH_GO, 0) + 10;
+	}
+	if (zmc.busy) {
+		zmc_accent(cr);
+		zmc_text(cr, "SEARCHING...", FONT_SEMIBOLD, 11.5, ZMC_MARGIN, y, 0);
+		y += 20;
+	} else if (results.n > 0) {
+		char cnt[48];
+		snprintf(cnt, sizeof(cnt), "%d RESULT%s", results.n, results.n == 1 ? "" : "S");
+		zmc_muted(cr);
+		zmc_text(cr, cnt, FONT_SEMIBOLD, 11.5, ZMC_MARGIN, y, 0);
+		y += 20;
+	}
 	if (!results.n) {
 		zmc_muted(cr);
 		zmc_text(cr, query[0] ? "Tap search or press enter."
@@ -1404,7 +1488,7 @@ static void help_ready(int fd, void *data) {
 		while (waitpid(-1, NULL, WNOHANG) > 0) {}
 		zmc_busy(false);
 	}
-	if (zmc.page == P_OFFER) zmc_redraw();
+	if (zmc.page == P_OFFER) safe_redraw();
 }
 static void help_run(const char *a, const char *b) {
 	if (help_fd >= 0) return;
@@ -1495,8 +1579,12 @@ static void on_state(const struct json *j) {
 	timer_update();
 	if (bar_changed) bar_invalidate();
 	if (page_changed) now_stale = true;
-	if (now_stale && zmc.page == P_NOW && !zmc.anim_active) { now_stale = false; zmc_redraw(); }
-	else zmc_present();
+	if (now_stale && zmc.page == P_NOW && !zmc.anim_active && !zmc.swiping && !zmc.slide_active) {
+		now_stale = false;
+		safe_redraw();
+	} else if (zmc.page == P_NOW) {
+		zmc_present();
+	}
 }
 static void on_queue(const struct json *j) {
 	tracks_clear(&queue_t);
@@ -1520,21 +1608,40 @@ static void on_queue(const struct json *j) {
 static int search_done;
 static void on_search(const struct json *j) {
 	struct json *r = json_get(j, "results");
+	int added = 0;
 	zmc_list_lock(true);
-	load_tracks(&results, r);
-	/* the offers first: the one thing a list of the same songs cannot show */
-	for (int i = 0, at = 0; i < results.n; i++) {
-		if (results.v[i].offer_id) {
-			struct track t = results.v[i];
-			memmove(&results.v[at + 1], &results.v[at], sizeof(t) * (size_t)(i - at));
-			results.v[at++] = t;
+	if (r && r->type == J_ARR) {
+		for (int i = 0; i < r->n; i++) {
+			struct json *it = r->items[i];
+			if (!it || it->type != J_OBJ) continue;
+			struct track t = track_from(it);
+			if (t.uri && tracks_find(&results, t.uri) < 0) {
+				tracks_add(&results, &t);
+				added++;
+			}
+			track_free(&t);
 		}
 	}
-	result_rev++;
+	if (added > 0) {
+		/* the offers first: the one thing a list of the same songs cannot show */
+		for (int i = 0, at = 0; i < results.n; i++) {
+			if (results.v[i].offer_id) {
+				struct track t = results.v[i];
+				memmove(&results.v[at + 1], &results.v[at], sizeof(t) * (size_t)(i - at));
+				results.v[at++] = t;
+			}
+		}
+		result_rev++;
+	}
 	zmc_list_lock(false);
 	struct json *d = json_get(j, "done");
-	if (d && d->num != 0 && ++search_done >= search_expected) { zmc_busy(false); search_done = 0; }
-	if (zmc.page == P_SEARCH) zmc_redraw();
+	bool finished = false;
+	if (d && d->num != 0 && ++search_done >= search_expected) {
+		zmc_busy(false);
+		search_done = 0;
+		finished = true;
+	}
+	if (zmc.page == P_SEARCH && (added > 0 || finished)) safe_redraw();
 }
 static void eng_line(char *line, size_t n) {
 	struct json *j = json_parse(line, n);
@@ -1546,9 +1653,9 @@ static void eng_line(char *line, size_t n) {
 		const char *e = json_str(j, "error");
 		if (ok && ok->num == 0) {
 			/* (a search that could not start ends here, not in an event) */
-			if (query[0] && zmc.page == P_SEARCH && ++search_done >= search_expected) { zmc_busy(false); search_done = 0; }
+			if (query[0] && zmc.page == P_SEARCH && ++search_done >= search_expected) { zmc_busy(false); search_done = 0; safe_redraw(); }
 			snprintf(st.status, sizeof(st.status), "%s", e ? e : "the player refused that");
-			if (zmc.page == P_NOW) zmc_redraw();
+			if (zmc.page == P_NOW) safe_redraw();
 		}
 	} else if (!strcmp(ev, "state")) on_state(j);
 	else if (!strcmp(ev, "queue")) on_queue(j);
@@ -1557,13 +1664,13 @@ static void eng_line(char *line, size_t n) {
 		tracks_clear(&saved);
 		load_tracks(&saved, json_get(j, "tracks"));
 		lib_rebuild();
-		if (zmc.page == P_LIB) zmc_redraw();
+		if (zmc.page == P_LIB) safe_redraw();
 	} else if (!strcmp(ev, "save")) {
 		if (json_get(j, "done")) eng_cmd("{\"cmd\":\"saved\"}");
 	} else if (!strcmp(ev, "status") || !strcmp(ev, "error")) {
 		const char *t = json_str(j, !strcmp(ev, "status") ? "text" : "reason");
 		snprintf(st.status, sizeof(st.status), "%s", t ? t : "");
-		if (zmc.page == P_NOW) zmc_redraw();
+		if (zmc.page == P_NOW) safe_redraw();
 	}
 	json_free(j);
 }
@@ -1633,7 +1740,6 @@ static void run_search(void) {
 	}
 	box_focus = false;
 	zmc_keyboard(false);
-	zmc_redraw();
 }
 static void activate(int action, int arg) {
 	switch (action) {
@@ -1641,6 +1747,32 @@ static void activate(int action, int arg) {
 	case A_FAV_ROW: play_from(&favs, arg); break;
 	case A_LIST_ROW: play_from(&lists[open_list].t, arg); break;
 	case A_LIST_OPEN: open_list = arg; zmc_turn(1); break;
+	case A_LIST_BACK: open_list = -1; zmc_turn(-1); break;
+	case A_LIST_PLAY_ALL:
+		if (open_list >= 0 && lists[open_list].t.n > 0)
+			play_from(&lists[open_list].t, 0);
+		break;
+	case A_NEW_LIST:
+		bar_open = bar_to = 0;
+		zmc_go(P_NEWLIST, 1);
+		break;
+	case A_OPEN_QUEUE:
+		bar_set(true);
+		break;
+	case A_OPEN_LETTERS:
+		zmc_letter_board(letter_has, A_JUMP_LETTER);
+		break;
+	case A_JUMP_LETTER: {
+		const struct rows *rows = zmc.page == P_FAV ? &fav_rows : &lib_rows;
+		char target = arg == 0 ? '#' : (char)('A' + arg - 1);
+		for (int i = 0; i < rows->n; i++) {
+			if (rows->v[i].letter == target) {
+				zmc_list_show(zmc.page, i);
+				break;
+			}
+		}
+		break;
+	}
 	case A_PLAY_TOGGLE: eng_cmd("{\"cmd\":\"toggle\"}"); break;
 	case A_PREV: eng_cmd("{\"cmd\":\"previous\"}"); break;
 	case A_NEXT: eng_cmd("{\"cmd\":\"next\"}"); break;
@@ -1651,22 +1783,32 @@ static void activate(int action, int arg) {
 		break;
 	}
 	case A_ART:
-		if (!dots()) { plain_layout = !plain_layout; lib_save(); zmc_redraw(); }
+		if (!dots()) { plain_layout = !plain_layout; lib_save(); }
 		break;
 	case A_SEARCH_BOX: case A_NAME_BOX: box_focus = true; zmc_keyboard(true); break;
 	case A_OPEN_SEARCH:
 		bar_open = bar_to = 0;
-		box_focus = true;
+		search_focus_pending = true;
 		zmc_go(P_SEARCH, 1);
-		zmc_keyboard(true);
 		break;
 	case A_SEARCH_GO:
 		run_search();
 		break;
+	case A_SEARCH_CLEAR:
+		query[0] = 0;
+		zmc_list_lock(true);
+		tracks_clear(&results);
+		result_rev++;
+		zmc_list_lock(false);
+		search_done = 0;
+		search_expected = 0;
+		zmc_busy(false);
+		box_focus = true;
+		zmc_keyboard(true);
+		break;
 	case A_SEARCH_SRC:
 		search_src = (arg >= 0 && arg < 5) ? arg : 0;
 		if (query[0]) run_search();
-		else zmc_redraw();
 		break;
 	case A_RESULT:
 		if (results.v[arg].offer_id) {
@@ -1749,13 +1891,23 @@ static bool back(void) {
 }
 static bool search_pending;
 static void arrived(int page) {
-	if (search_pending) { search_pending = false; run_search(); }
-	if (page <= P_SEARCH) zmc_pivot_changed();
-	if (page == P_NOW && now_stale) { now_stale = false; zmc_redraw(); }
-	bar_stale = true;
+	zmc_on_frame(NULL);
 	bar_open = bar_to = 0;
+	bar_stale = true;
+	if (search_pending) { search_pending = false; run_search(); }
+	if (page == P_SEARCH && search_focus_pending) {
+		search_focus_pending = false;
+		box_focus = true;
+		zmc_keyboard(true);
+	}
+	if (page <= P_SEARCH) zmc_pivot_changed();
+	if (ui_redraw_deferred || (page == P_NOW && now_stale)) {
+		ui_redraw_deferred = false;
+		now_stale = false;
+		zmc_redraw();
+	}
 	timer_update();
-	zmc_present();
+	if (page <= P_NOW) zmc_present();
 }
 
 /* ---- the fingers the core does not handle: the bar, the panel, the seek ---- */
