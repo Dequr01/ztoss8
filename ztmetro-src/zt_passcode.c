@@ -302,10 +302,6 @@ double pc_split_y(struct zt_server *server) {
 	return server->height > 0 ? pc_geo(server).peek_h : 0.0;
 }
 
-static float pc_sep_travel(struct zt_server *server) {
-	return (float)fmin(pc_split_y(server) * 0.55, 160.0);
-}
-
 /* which key (0..11), PC_EMERGENCY, or -1 */
 static int pc_hit(struct zt_server *server, double x, double y) {
 	struct pc_geo g = pc_geo(server);
@@ -326,22 +322,18 @@ void draw_pc(struct zt_server *server) {
 	double W = server->width, H = server->height;
 	double split_y = g.peek_h;
 	double sheet_h = H - split_y;
-	double pad_bottom = ceil((double)pc_sep_travel(server));
-	double buf_h = sheet_h + pad_bottom;
 	bool light = shell_light(server);
 	double ar = ((server->accent >> 16) & 0xff) / 255.0, ag = ((server->accent >> 8) & 0xff) / 255.0,
 		ab = (server->accent & 0xff) / 255.0;
 	bool waiting = pc_wait_left(server) > 0, off = waiting || server->pc_checking;
 	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, W, buf_h, &cr);
+	struct zt_buffer *buffer = zt_buffer_create(server, W, sheet_h, &cr);
 
-	/* Opaque lower-half passcode sheet; the live lockscreen wallpaper and
-	 * clock remain visible above split_y. Extra pad_bottom covers the screen
-	 * bottom during the downward separation animation. */
+	/* Opaque lower-half passcode sheet attached flush below the lockscreen. */
 	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
 	if (light) cairo_set_source_rgb(cr, ZT_RGB_PC_SHEET_LIGHT);
 	else cairo_set_source_rgb(cr, ZT_RGB_PC_SHEET_DARK);
-	cairo_rectangle(cr, 0, 0, W, buf_h);
+	cairo_rectangle(cr, 0, 0, W, sheet_h);
 	cairo_fill(cr);
 	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
 
@@ -353,7 +345,7 @@ void draw_pc(struct zt_server *server) {
 	/* Bottom hardware nav bar strip (opaque theme background + border) */
 	if (NAV_H > 0) {
 		set_rgb(cr, shell_bg_color(server));
-		cairo_rectangle(cr, 0, sheet_h - NAV_H, W, NAV_H + pad_bottom);
+		cairo_rectangle(cr, 0, sheet_h - NAV_H, W, NAV_H);
 		cairo_fill(cr);
 		if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
 		else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
@@ -422,22 +414,20 @@ void draw_pc(struct zt_server *server) {
 	}
 	draw_text(cr, "emergency call", FONT_REGULAR, ZT_FONT_PC_EMERGENCY, ex, ey, ew, eh, true);
 	if (g_dump_name && !strcmp(g_dump_name, "raw-pc")) g_dump_name = "pc-bg";
-	zt_buffer_show(server, &server->pc_layer, buffer, cr, W, buf_h);
+	zt_buffer_show(server, &server->pc_layer, buffer, cr, W, sheet_h);
 
 	/* Centered prompt + masked dots layer (both visible; shakes on wrong PIN) */
 	draw_pc_box(server);
 	damage(server);
 }
 
-/* the pad drawn underneath the lock strip (moves down as lock_y moves up) */
+/* the pad attached flush below the lockscreen bottom edge */
 void pc_render(struct zt_server *server) {
 	if (!lock_keypad_under(server) || !server->pc_layer.tex) return;
 	struct pc_geo g = pc_geo(server);
 	double split_y = g.peek_h;
-	float travel = (float)(server->height - split_y);
-	float p = travel > 1.0f ? fminf(1.0f, fmaxf(0.0f, -server->lock_y / travel)) : 1.0f;
-	float sep = pc_sep_travel(server);
-	float dy = -sep * (1.0f - p);
+	float dy = (server->lock_y + (float)server->height) - (float)split_y;
+	if (dy < 0.0f) dy = 0.0f;
 	layer_draw(server, &server->pc_layer, 0, (float)split_y + dy, 1.0f);
 	if (server->pc_box_layer.tex) {
 		float s = server->pc_shake;
