@@ -1029,7 +1029,7 @@ void render_frame(struct zt_server *server) {
 		layer_draw(server, &server->sensorhub_fail_layer, 0, 0, 1.0f);
 	}
 	/* the nav bar stays on top: the panel comes down behind it */
-	if (!server->sensorhub_fail_screen && !(retro_on(server) && server->locked)) {
+	if (!server->sensorhub_fail_screen && !server->locked) {
 		if (server->nav_clear) {
 			bar_back_mix(server, 1, scan.hit[1], frosted[1], diffuse, false);
 		}
@@ -1060,9 +1060,6 @@ void render_frame(struct zt_server *server) {
 			draw_pc(server);
 		}
 		pc_render(server);	/* opaque keypad underneath the sliding lock strip */
-		if (server->lock_state == LOCK_KEYPAD && !retro_on(server) && NAV_H > 0) {
-			nav_bar_draw(server, 0.0f);
-		}
 	}
 	if (server->lock_layer.tex && server->lock_y > 1.0f - server->height && !retro_on(server)) {
 		layer_draw(server, &server->lock_layer, 0, server->lock_y, 1.0f);

@@ -404,15 +404,6 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 		p->index = -1;
 		if (!retro_on(server)) {
 			if (server->lock_state == LOCK_KEYPAD) {
-				if (NAV_H > 0 && py >= server->height - NAV_H) {
-					p->role = ROLE_NAV;
-					p->index = (int)(px / (server->width / 3.0));
-					if (p->index > NAV_SEARCH) p->index = NAV_SEARCH;
-					server->nav_pressed = p->index;
-					draw_nav(server);
-					hap(server, HAP_TAP, HG_NAV);
-					return;
-				}
 				pc_touch_down(server, p, px, py);
 				return;
 			}

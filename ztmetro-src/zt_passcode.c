@@ -282,7 +282,7 @@ static struct pc_geo pc_geo(struct zt_server *server) {
 	g.kh = 54;
 	g.kw = (server->width - 2.0 * g.pad_x - 2.0 * g.gap) / 3.0;
 	double em_h = 40;
-	g.em_y = server->height - NAV_H - em_h - 10;
+	g.em_y = server->height - em_h - 14;
 	g.keys_y = g.em_y - 4 * g.kh - 3 * g.gap - 12;
 	double max_peek = g.keys_y - ZT_PC_BOX_H - 16;
 	double want_peek = round(server->height * ZT_PC_PEEK_FRAC);
@@ -341,17 +341,6 @@ void draw_pc(struct zt_server *server) {
 	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
 	cairo_rectangle(cr, 0, 0, W, 1.0);
 	cairo_fill(cr);
-
-	/* Bottom hardware nav bar strip (opaque theme background + border) */
-	if (NAV_H > 0) {
-		set_rgb(cr, shell_bg_color(server));
-		cairo_rectangle(cr, 0, sheet_h - NAV_H, W, NAV_H);
-		cairo_fill(cr);
-		if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
-		else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
-		cairo_rectangle(cr, 0, sheet_h - NAV_H, W, 1.0);
-		cairo_fill(cr);
-	}
 
 	/* Classic WP8 3x4 keypad grid (empty bottom-left cell at index 9) */
 	static const char *labels[PC_KEYS] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "" };
