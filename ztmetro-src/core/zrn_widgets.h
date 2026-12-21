@@ -13,6 +13,7 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include "zrn_shared_tokens.h"
 
 #ifndef ZRN_PI
 #define ZRN_PI 3.14159265358979323846
@@ -153,6 +154,50 @@ static inline void zmc_searchbox_draw(cairo_t *cr, double x, double y,
 	zmc_searchbox_bg_draw(cr, x, y, w, h, light, border_rgb);
 	zmc_searchbox_overlay_draw(cr, x, y, w, h, caret_x, caret_w, caret_rgb,
 		draw_glass, glass_rgb);
+}
+
+/*
+ * zmc_slider_hit_frac — Clamp a horizontal touch X onto [0, 1] along a slider
+ * track spanning [track_x, track_x + track_w].
+ */
+static inline double zmc_slider_hit_frac(double touch_x, double track_x, double track_w) {
+	if (track_w <= 0.0) return 0.0;
+	double f = (touch_x - track_x) / track_w;
+	if (f < 0.0) return 0.0;
+	if (f > 1.0) return 1.0;
+	return f;
+}
+
+/*
+ * zmc_slider_track_draw — Shared Metro slider track, accent fill, and sharp
+ * vertical bar thumb using global ZRN_SLIDER_* tokens.
+ */
+static inline void zmc_slider_track_draw(cairo_t *cr, double x, double track_y,
+		double w, double frac, uint32_t fill_rgb, bool light, uint32_t thumb_rgb) {
+	if (frac < 0.0) frac = 0.0;
+	if (frac > 1.0) frac = 1.0;
+	double trk = light ? ZRN_SLIDER_TRACK_LIGHT : ZRN_SLIDER_TRACK_DARK;
+	cairo_set_source_rgb(cr, trk, trk, trk);
+	cairo_rectangle(cr, x, track_y, w, ZRN_SLIDER_TRACK_H);
+	cairo_fill(cr);
+
+	double fill_w = w * frac;
+	cairo_set_source_rgb(cr,
+		((fill_rgb >> 16) & 0xff) / 255.0,
+		((fill_rgb >> 8) & 0xff) / 255.0,
+		(fill_rgb & 0xff) / 255.0);
+	cairo_rectangle(cr, x, track_y, fill_w, ZRN_SLIDER_TRACK_H);
+	cairo_fill(cr);
+
+	cairo_set_source_rgb(cr,
+		((thumb_rgb >> 16) & 0xff) / 255.0,
+		((thumb_rgb >> 8) & 0xff) / 255.0,
+		(thumb_rgb & 0xff) / 255.0);
+	cairo_rectangle(cr,
+		x + fill_w - ZRN_SLIDER_THUMB_W / 2.0,
+		track_y - (ZRN_SLIDER_THUMB_H - ZRN_SLIDER_TRACK_H) / 2.0,
+		ZRN_SLIDER_THUMB_W, ZRN_SLIDER_THUMB_H);
+	cairo_fill(cr);
 }
 
 #endif

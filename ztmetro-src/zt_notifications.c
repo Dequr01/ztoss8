@@ -90,7 +90,7 @@ static void draw_vol_row(struct zt_server *server, cairo_t *cr, double w, double
 		const char *label, const char *icon, int level, bool active, bool light) {
 	double ink = light ? 0.0 : 1.0;
 	double sub = light ? 0.36 : 0.65;
-	double tr = light ? 0.74 : 0.24;
+	uint32_t sub_rgb = light ? 0x5c5c5c : 0xa6a6a6;
 	cairo_set_source_rgb(cr, active ? ink : sub, active ? ink : sub, active ? ink : sub);
 	draw_icon(cr, icon, ZT_MARGIN_VOL + 7, y + 14, 14);
 	draw_text(cr, label, active ? FONT_SEMIBOLD : FONT_REGULAR, ZT_FONT_VOL_SUB,
@@ -101,14 +101,41 @@ static void draw_vol_row(struct zt_server *server, cairo_t *cr, double w, double
 	if (active) set_rgb(cr, server->accent);
 	else cairo_set_source_rgb(cr, sub, sub, sub);
 	draw_text(cr, num, FONT_SEMIBOLD, ZT_FONT_VOL_SUB, w - ZT_MARGIN_VOL - nw, y + 5, 0, 0, false);
-	cairo_set_source_rgb(cr, tr, tr, tr);
-	cairo_rectangle(cr, ZT_MARGIN_VOL, y + 30, w - 2 * ZT_MARGIN_VOL, 4.0);
-	cairo_fill(cr);
-	if (active) set_rgb(cr, server->accent);
-	else cairo_set_source_rgb(cr, sub, sub, sub);
 	double frac = level < 0 ? 0.0 : level > VOLUME_MAX ? 1.0 : (double)level / (double)VOLUME_MAX;
-	cairo_rectangle(cr, ZT_MARGIN_VOL, y + 30, (w - 2 * ZT_MARGIN_VOL) * frac, 4.0);
-	cairo_fill(cr);
+	zmc_slider_track_draw(cr, ZT_MARGIN_VOL, y + 30.0, w - 2.0 * ZT_MARGIN_VOL, frac,
+		active ? server->accent : sub_rgb, light,
+		active ? shell_fg_color(server) : sub_rgb);
+}
+
+void volume_slider_at(struct zt_server *server, bool is_media, double bxv, bool done) {
+	double f = zmc_slider_hit_frac(bxv, ZT_MARGIN_VOL, area_w(server) - 2.0 * ZT_MARGIN_VOL);
+	int lv = (int)lround(f * VOLUME_MAX);
+	int *level = is_media ? &server->volume : &server->ring_volume;
+	int prev = *level;
+	bool switched = server->volume_is_media != is_media;
+	server->volume_is_media = is_media;
+	if (lv != prev || switched) {
+		*level = lv;
+		int prev_notch = (prev * 100 / VOLUME_MAX) / ZRN_SLIDER_NOTCH_STEP;
+		int cur_notch = (lv * 100 / VOLUME_MAX) / ZRN_SLIDER_NOTCH_STEP;
+		if (lv != prev && (cur_notch != prev_notch || done)) {
+			hap(server, HAP_TICK, HG_SYSTEM);
+		}
+		if (is_media && lv != prev) {
+			char pct[16];
+			snprintf(pct, sizeof(pct), "%d%%", lv * 100 / VOLUME_MAX);
+			run_detached("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", pct);
+		}
+		draw_volume(server);
+		damage(server);
+	}
+	if (server->volume_timer) {
+		wl_event_source_timer_update(server->volume_timer, ZT_TIMER_VOL_HIDE_MS);
+	}
+	if (done) {
+		config_keep(is_media ? "media_volume" : "ring_volume",
+			(lv * 100 + VOLUME_MAX - 1) / VOLUME_MAX);
+	}
 }
 
 /* (the volume and notification banners span the apps' area of the view) */

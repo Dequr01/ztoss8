@@ -322,24 +322,10 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 		double bxv = x - area_x(server), vw = area_w(server);
 		if (y < VOLUME_DUAL_H) {
 			bool is_media = (y >= 54.0);
-			double f = (bxv - ZT_MARGIN_VOL) / fmax(1.0, vw - 2.0 * ZT_MARGIN_VOL);
-			if (f < 0.0) f = 0.0;
-			if (f > 1.0) f = 1.0;
-			int lv = (int)round(f * VOLUME_MAX);
-			server->volume_is_media = is_media;
-			if (is_media) {
-				server->volume = lv;
-				config_keep("media_volume", (lv * 100 + VOLUME_MAX - 1) / VOLUME_MAX);
-				char pct[16];
-				snprintf(pct, sizeof(pct), "%d%%", lv * 100 / VOLUME_MAX);
-				run_detached("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", pct);
-			} else {
-				server->ring_volume = lv;
-				config_keep("ring_volume", (lv * 100 + VOLUME_MAX - 1) / VOLUME_MAX);
-			}
-			hap(server, HAP_TICK, HG_SYSTEM);
-			draw_volume(server);
-			damage(server);
+			p->role = ROLE_VOLUME;
+			p->index = is_media ? 1 : 0;
+			volume_slider_at(server, is_media, bxv, false);
+			return;
 		} else if (y < VOLUME_DUAL_H + VOLUME_CTRL_H) {
 			double bw = 36.0, bx = vw - ZT_MARGIN_VOL - 2.0 * bw;
 			if (bxv < vw * 0.45) {
@@ -938,7 +924,15 @@ void touch_update(struct zt_server *server, int32_t id, double px, double py, ui
 			lock_drag_move(server, p, py, time);
 		}
 		break;
+	case ROLE_VOLUME:
+		volume_slider_at(server, p->index == 1, x - area_x(server), false);
+		break;
 	case ROLE_SHADE: {	/* (pulled on the glass; its list scrolls down the glass upright, down the view turned) */
+		if (p->index == 14) {
+			double bx = server->orient != 0 ? x - shade_sheet_x0(server) : px;
+			shade_brightness_at(server, bx);
+			break;
+		}
 		double list_at = server->orient != 0 ? y : py;
 		if (p->on_list) {
 			/* how fast the finger is going, evened out, for when it lets go */
@@ -993,11 +987,6 @@ void touch_update(struct zt_server *server, int32_t id, double px, double py, ui
 			server->note_v = 0;
 			server->note_scroll = scroll_resist(p->gx - (list_at - p->gy), server->note_max);
 			damage(server);
-			break;
-		}
-		if (p->index == 14) {
-			double bx = server->orient != 0 ? x - shade_sheet_x0(server) : px;
-			shade_brightness_at(server, bx);
 			break;
 		}
 		if (p->moved) {
@@ -1356,6 +1345,9 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 			break;
 		}
 		lock_drag_end(server, p, cancelled);
+		break;
+	case ROLE_VOLUME:
+		volume_slider_at(server, p->index == 1, p->x - area_x(server), true);
 		break;
 	case ROLE_SHADE:
 		wl_event_source_timer_update(server->long_press_timer, 0);

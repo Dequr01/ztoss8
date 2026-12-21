@@ -6,6 +6,7 @@ void perf_tell(const char *command);
 void output_next(struct zt_server *server);
 double banner_h(struct zt_server *server);
 void draw_volume(struct zt_server *server);
+void volume_slider_at(struct zt_server *server, bool is_media, double bxv, bool done);
 void draw_toast(struct zt_server *server);
 int toast_hide(void *data);
 void note_quiet(struct zt_server *server, const char *who, const char *app, const char *title, const char *text);

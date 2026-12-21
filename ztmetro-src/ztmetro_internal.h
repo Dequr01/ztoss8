@@ -387,6 +387,7 @@ enum touch_role {
 	ROLE_RETRO,	/* on a ztRetrofit style's home (the DotMatrix launcher) */
 	ROLE_COVER,	/* on landscape Start's cover-flow (or its icon rail) */
 	ROLE_DIVIDER,	/* the split's divider, dragged */
+	ROLE_VOLUME,	/* dragging a volume HUD slider */
 };
 
 struct touch_point {

@@ -1,4 +1,5 @@
 #include "ztmetro_internal.h"
+#include "core/zrn_widgets.h"
 #include "zt_shade.h"
 
 /*
@@ -44,12 +45,15 @@ static double shade_links_y(struct zt_server *server) {
 void shade_brightness_at(struct zt_server *server, double x) {
 	double x0 = ZT_MARGIN_SHADE + 24.0;
 	double x1 = server->width - ZT_MARGIN_SHADE;
-	double f = (x - x0) / fmax(1.0, x1 - x0);
-	if (f < 0.0) f = 0.0;
-	if (f > 1.0) f = 1.0;
-	int pct = (int)round(5.0 + f * 95.0);
-	if (pct != server->shade_brightness) {
+	double f = zmc_slider_hit_frac(x, x0, x1 - x0);
+	int pct = (int)lround(f * 100.0);
+	if (pct < 5) pct = 5;
+	int prev = server->shade_brightness;
+	if (pct != prev) {
 		server->shade_brightness = pct;
+		if (pct / ZRN_SLIDER_NOTCH_STEP != prev / ZRN_SLIDER_NOTCH_STEP) {
+			hap(server, HAP_TICK, HG_SYSTEM);
+		}
 		backlight_set(pct);
 		backlight_manual();
 		draw_shade(server);
@@ -545,13 +549,8 @@ void draw_shade(struct zt_server *server) {
 	double bw_t = text_width(btxt, FONT_REGULAR, ZT_FONT_SHADE_LINK + 1.0);
 	set_rgb(cr, server->accent);
 	draw_text(cr, btxt, FONT_SEMIBOLD, ZT_FONT_SHADE_LINK + 1.0, sx + sw - bw_t, by + 6, 0, 0, false);
-	if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
-	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
-	cairo_rectangle(cr, sx, by + 27, sw, 4.0);
-	cairo_fill(cr);
-	set_rgb(cr, server->accent);
-	cairo_rectangle(cr, sx, by + 27, sw * (br / 100.0), 4.0);
-	cairo_fill(cr);
+	zmc_slider_track_draw(cr, sx, by + 27.0, sw, br / 100.0,
+		server->accent, light, shell_fg_color(server));
 
 	set_rgb(cr, shell_fg_color(server));
 	draw_icon(cr, "close", ZT_MARGIN_SHADE + 5, links + 7, 10);

@@ -23,4 +23,13 @@
 #define ZRN_CORE_FONT_SEMIBOLD		"Segoe UI Semibold, Selawik Semibold, Selawik, Open Sans Semibold, sans-serif"
 #define ZRN_CORE_FONT_MONO		"DejaVu Sans Mono, Liberation Mono, monospace"
 
+/* Shared Metro slider geometry, track tones, and haptic notch step */
+#define ZRN_SLIDER_TRACK_H		4.0
+#define ZRN_SLIDER_THUMB_W		10.0
+#define ZRN_SLIDER_THUMB_H		18.0
+#define ZRN_SLIDER_HIT_H		46.0
+#define ZRN_SLIDER_TRACK_DARK		0.22
+#define ZRN_SLIDER_TRACK_LIGHT		0.84
+#define ZRN_SLIDER_NOTCH_STEP		10
+
 #endif /* ZRN_SHARED_TOKENS_H */

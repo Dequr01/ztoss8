@@ -1203,7 +1203,7 @@ void zmc_toggle(cairo_t *cr, double x, double y, bool on) {
 void zmc_slider(cairo_t *cr, double x, double y, double w, int percent, const char *caption,
 		int action) {
 	if (zmc.n_hits < MAX_HITS) {
-		zmc.hits[zmc.n_hits++] = (struct zmc_hit){ x, y, w, 46, action, 0, true };
+		zmc.hits[zmc.n_hits++] = (struct zmc_hit){ x, y, w, ZRN_SLIDER_HIT_H, action, 0, true };
 	}
 	if (caption) {
 		zmc_muted(cr);
@@ -1228,19 +1228,8 @@ void zmc_slider(cairo_t *cr, double x, double y, double w, int percent, const ch
 		}
 		return;
 	}
-	double trk = zmc.theme == ZMC_THEME_LIGHT ? 0.84 : 0.22;
-	cairo_set_source_rgb(cr, trk, trk, trk);
-	cairo_rectangle(cr, x, track_y, w, 4);
-	cairo_fill(cr);
-
-	double fill_w = w * (percent / 100.0);
-	zmc_set_rgb(cr, zmc.accent);
-	cairo_rectangle(cr, x, track_y, fill_w, 4);
-	cairo_fill(cr);
-
-	zmc_fg(cr);
-	cairo_rectangle(cr, x + fill_w - 5, track_y - 7, 10, 18);
-	cairo_fill(cr);
+	zmc_slider_track_draw(cr, x, track_y, w, percent / 100.0,
+		zmc.accent, zmc.theme == ZMC_THEME_LIGHT, zmc_fg_color());
 }
 
 static void buffer_release(void *data, struct wl_buffer *wl_buffer) {
@@ -4191,9 +4180,12 @@ static void draw_slider_live(double s) {
 		}
 		zmg_rect(h->x + fill - 2, track - 5, 4, 14, r, g, b);
 	} else {
-		zmg_rect(h->x, track, h->w, 4, 0.22f, 0.22f, 0.22f);
-		zmg_rect(h->x, track, fill, 4, r, g, b);
-		zmg_rect_theme(h->x + fill - 5, track - 7, 10, 18, true);
+		float trk = zmc.theme == ZMC_THEME_LIGHT ? (float)ZRN_SLIDER_TRACK_LIGHT : (float)ZRN_SLIDER_TRACK_DARK;
+		zmg_rect(h->x, track, h->w, ZRN_SLIDER_TRACK_H, trk, trk, trk);
+		zmg_rect(h->x, track, fill, ZRN_SLIDER_TRACK_H, r, g, b);
+		zmg_rect_theme(h->x + fill - ZRN_SLIDER_THUMB_W / 2.0,
+			track - (ZRN_SLIDER_THUMB_H - ZRN_SLIDER_TRACK_H) / 2.0,
+			ZRN_SLIDER_THUMB_W, ZRN_SLIDER_THUMB_H, true);
 	}
 	/* the percentage, where zmc_slider writes it */
 	digits_ensure((int)s);
@@ -4211,18 +4203,16 @@ static void draw_slider_live(double s) {
 }
 
 static void slider_set(double x, bool done) {
-	double frac = zmc.slider.w > 0 ? (x - zmc.slider.x) / zmc.slider.w : 0.0;
-	if (frac < 0.0) frac = 0.0;
-	if (frac > 1.0) frac = 1.0;
+	double frac = zmc_slider_hit_frac(x, zmc.slider.x, zmc.slider.w);
 	int value = (int)lround(frac * 100.0);
 	int fine = (int)lround(frac * 1000.0);
 	zmc.slider_permille = fine;
 	static int notch = -1;
-	if (value / 10 != notch) {
+	if (value / ZRN_SLIDER_NOTCH_STEP != notch) {
 		if (notch >= 0) {
 			zmc_haptic("tick slide");	/* a notch every tenth of the way */
 		}
-		notch = value / 10;
+		notch = value / ZRN_SLIDER_NOTCH_STEP;
 	}
 	if (done) {
 		notch = -1;
