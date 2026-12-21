@@ -685,11 +685,13 @@ void volume_step(struct zt_server *server, int by) {
     *level = to < 0 ? 0 : to > VOLUME_MAX ? VOLUME_MAX : to;
     config_keep(server->volume_is_media ? "media_volume" : "ring_volume",
         (*level * 100 + VOLUME_MAX - 1) / VOLUME_MAX);
-    outputs_refresh();	/* a headset may have come or gone: for the next look */
-    draw_volume(server);
-    animate(server, &server->volume_y, 0.0f, ZT_ANIM_VOL_SHOW_MS, 0, false);
-    wl_event_source_timer_update(server->volume_timer,
-        server->media ? ZT_TIMER_VOL_HIDE_MS : ZT_TIMER_VOL_HIDE_SHORT_MS);
+    if (server->screen_on) {
+        outputs_refresh();	/* a headset may have come or gone: for the next look */
+        draw_volume(server);
+        animate(server, &server->volume_y, 0.0f, ZT_ANIM_VOL_SHOW_MS, 0, false);
+        wl_event_source_timer_update(server->volume_timer,
+            server->media ? ZT_TIMER_VOL_HIDE_MS : ZT_TIMER_VOL_HIDE_SHORT_MS);
+    }
     if (server->volume_is_media) {
         char percent[16];
         snprintf(percent, sizeof(percent), "%d%%", *level * 100 / VOLUME_MAX);
@@ -706,8 +708,7 @@ void volume_step(struct zt_server *server, int by) {
 /* A held volume key steps on, as on a phone: after 400 ms, every 90 ms. */
 int volume_repeat(void *data) {
     struct zt_server *server = data;
-    if (!server->volume_repeat_by || !server->screen_on) {
-        server->volume_repeat_by = 0;	/* the key-up may never come with the screen off */
+    if (!server->volume_repeat_by) {
         return 0;
     }
     int *level = server->volume_is_media ? &server->volume : &server->ring_volume;
@@ -807,6 +808,8 @@ void screen_set(struct zt_server *server, bool on) {
 	}
 	wlr_log(WLR_INFO, "screen %s", on ? "on" : "off");
 	if (!on) {
+		server->volume_repeat_by = 0;
+		wl_event_source_timer_update(server->volume_repeat_timer, 0);
 		/* locked as it goes dark (lock_screen_off preserves KEYPAD with a partial PIN) */
 		lock_screen_off(server);
 		ui_sound(server, UIS_LOCK);

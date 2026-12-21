@@ -1818,6 +1818,26 @@ static void keyboard_handle_key(struct wl_listener *listener, void *data) {
 		server->hwkey_held = -1;	/* its release is not a Start press */
 		return;
 	}
+	if (event->keycode == KEY_VOLUMEUP || event->keycode == KEY_VOLUMEDOWN) {
+		/* DemoLoop owns volume down; three presses stop it, touches never do. */
+		if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
+			if (demoloop_active()) {
+				/* Volume down is handled above; volume up is suppressed too. */
+			} else {
+				if (server->screen_on) {
+					activity(server);
+				}
+				server->volume_repeat_by = 0;
+				volume_step(server, event->keycode == KEY_VOLUMEUP ? 1 : -1);
+				server->volume_repeat_by = event->keycode == KEY_VOLUMEUP ? 1 : -1;
+				wl_event_source_timer_update(server->volume_repeat_timer, ZT_TIMER_VOL_HOLD_MS);
+			}
+		} else {
+			server->volume_repeat_by = 0;
+			wl_event_source_timer_update(server->volume_repeat_timer, 0);
+		}
+		return;
+	}
 	if (!server->screen_on) {
 		return;
 	}
@@ -1847,23 +1867,6 @@ static void keyboard_handle_key(struct wl_listener *listener, void *data) {
 			if (!server->hwkey_long && !server->locked) {
 				nav_activate(server, nav);
 			}
-		}
-		return;
-	}
-	if (event->keycode == KEY_VOLUMEUP || event->keycode == KEY_VOLUMEDOWN) {
-		/* DemoLoop owns volume down; three presses stop it, touches never do. */
-		if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
-			if (demoloop_active()) {
-				/* Volume down is handled above; volume up is suppressed too. */
-			} else {
-				server->volume_repeat_by = 0;
-				volume_step(server, event->keycode == KEY_VOLUMEUP ? 1 : -1);
-				server->volume_repeat_by = event->keycode == KEY_VOLUMEUP ? 1 : -1;
-				wl_event_source_timer_update(server->volume_repeat_timer, ZT_TIMER_VOL_HOLD_MS);
-			}
-		} else {
-			server->volume_repeat_by = 0;
-			wl_event_source_timer_update(server->volume_repeat_timer, 0);
 		}
 		return;
 	}
