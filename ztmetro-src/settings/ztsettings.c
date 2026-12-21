@@ -4588,7 +4588,7 @@ static void slide(int action, int value, bool done) {
 	}
 	switch (action) {
 	case ACT_BRIGHTNESS_STEP:
-		app.brightness = value < 2 ? 2 : value;
+		app.brightness = value < 1 ? 1 : value;
 		if (app.autobrightness) {
 			/* a hand on the slider takes over from the light sensor */
 			app.autobrightness = false;
@@ -4598,7 +4598,7 @@ static void slide(int action, int value, bool done) {
 		 * finer than a percent. The lifted position always goes */
 		if (done || zmc_now_ms() - saved >= 16) {
 			saved = zmc_now_ms();
-			brightness_tell(zmc.slider_permille < 20 ? 20 : zmc.slider_permille);
+			brightness_tell(zmc.slider_permille < 10 ? 10 : zmc.slider_permille);
 		}
 		if (done) {
 			config_save();

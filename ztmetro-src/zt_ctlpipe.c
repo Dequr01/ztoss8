@@ -430,7 +430,7 @@ static void ctl_command(struct zt_server *server, char *line) {
 		wlr_log(WLR_INFO, "recording frames for %d ms into /tmp/ztrec", id);
 	} else if (sscanf(line, "brightness-fine %d", &id) == 1) {
 		/* the settings slider under a finger: tenths of a percent */
-		server->shade_brightness = id < 20 ? 2 : id > 1000 ? 100 : (id + 5) / 10;
+		server->shade_brightness = id < 10 ? 1 : id > 1000 ? 100 : (id + 5) / 10;
 		if (bl.mode == BL_TABLE) {
 			ramp_goal(id / 10.0, 0.0, false);
 		} else {
@@ -441,7 +441,7 @@ static void ctl_command(struct zt_server *server, char *line) {
 		}
 	} else if (sscanf(line, "brightness-auto %d", &id) == 1) {
 		/* the light sensor's goal, tenths of a percent: a slow glide here */
-		server->shade_brightness = id < 20 ? 2 : id > 1000 ? 100 : (id + 5) / 10;
+		server->shade_brightness = id < 10 ? 1 : id > 1000 ? 100 : (id + 5) / 10;
 		if (bl.mode == BL_TABLE) {
 			ramp_goal(id / 10.0, BL_AUTO_SPEED, true);
 		} else {

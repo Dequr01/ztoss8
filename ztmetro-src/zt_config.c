@@ -145,7 +145,7 @@ struct zt_bl_state bl = { PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, B
 #define BL_RAMP_TAU	0.070	/* s: the ease behind a finger */
 #define BL_RAMP_SNAP	0.05	/* L*: close enough to land */
 #define BL_L_FLOOR	18.03	/* level 0's L*: duty (3010-2934)/3010 */
-#define BL_L_MIN	2.0
+#define BL_L_MIN	1.0
 
 struct zt_ramp_state ramp = { .written = -1 };
 
@@ -325,7 +325,7 @@ static void *bl_thread(void *data) {
 			if (bl_sysfs_writable) {
 				int bfd = open(bl.path, O_WRONLY | O_CLOEXEC);
 				if (bfd >= 0) {
-					int target_raw = (int)lround((double)percent * bl.max / 100.0);
+					int target_raw = percent <= 1 ? 1 : (int)lround(lstar_to_y((double)percent) * bl.max);
 					if (target_raw < 1) target_raw = 1;
 					if (target_raw > bl.max) target_raw = bl.max;
 					char text[16];
@@ -335,8 +335,11 @@ static void *bl_thread(void *data) {
 				}
 			}
 			if (!wrote_sysfs) {
+				int hw_pct = percent <= 1 ? 1 : (int)lround(lstar_to_y((double)percent) * 100.0);
+				if (hw_pct < 1) hw_pct = 1;
+				if (hw_pct > 100) hw_pct = 100;
 				char arg[16];
-				snprintf(arg, sizeof(arg), "%d%%", percent);
+				snprintf(arg, sizeof(arg), "%d%%", hw_pct);
 				pid_t child = fork();
 				if (child == 0) {
 					int null = open("/dev/null", O_RDWR);
@@ -572,6 +575,10 @@ float backlight_darkening(int percent) {
 	}
 	if (bl.mode == BL_TABLE) {
 		return atomic_load(&ramp.dark);
+	}
+	if (bl.mode == BL_CTL && percent < 15) {
+		float t = (15.0f - (float)(percent < 1 ? 1 : percent)) / 14.0f;
+		return 0.65f * t * t;
 	}
 	return 0.0f;
 }

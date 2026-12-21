@@ -49,7 +49,7 @@ void shade_brightness_at(struct zt_server *server, double x, bool done) {
 	bool was_dragging = server->shade_bright_dragging;
 	double f = zmc_slider_hit_frac(x, x0, x1 - x0);
 	int permille = (int)lround(f * 1000.0);
-	if (permille < 20) permille = 20;
+	if (permille < 10) permille = 10;
 	int pct = (permille + 5) / 10;
 	server->shade_bright_dragging = !done;
 	server->shade_bright_frac = (float)(permille / 1000.0);
