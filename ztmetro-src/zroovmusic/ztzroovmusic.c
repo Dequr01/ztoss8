@@ -46,7 +46,8 @@
 
 enum { P_LIB, P_LISTS, P_FAV, P_NOW, P_SEARCH, P_OFFER, P_NEWLIST };
 enum { A_NONE, A_ROW, A_PLAY_TOGGLE, A_PREV, A_NEXT, A_ART, A_LIST_OPEN, A_LIST_ROW, A_FAV_ROW,
-	A_SEARCH_BOX, A_RESULT, A_OFFER_PLAY, A_OFFER_NO, A_MENU, A_MENU_CANCEL, A_NAME_BOX, A_NAME_OK, A_CONSENT, A_VERIFY, A_NOW, A_RECENT };
+	A_SEARCH_BOX, A_RESULT, A_OFFER_PLAY, A_OFFER_NO, A_MENU, A_MENU_CANCEL, A_NAME_BOX, A_NAME_OK, A_CONSENT, A_VERIFY, A_NOW, A_RECENT,
+	A_OPEN_SEARCH, A_SEARCH_GO, A_SEARCH_SRC };
 
 struct track {
 	char *uri, *title, *artist, *album, *art;
@@ -536,15 +537,19 @@ static void ring(cairo_t *cr, double cx, double cy, double d_px, double w_px, ui
 	cairo_stroke(cr);
 }
 /* the mock's lens: 45 px ring, handle down to the left */
-static void search_glyph(cairo_t *cr, double cx, double cy) {
-	cairo_set_source_rgb(cr, 1, 1, 1);
-	cairo_set_line_width(cr, X(10));
+static void search_glyph_at(cairo_t *cr, double cx, double cy, double scale, bool use_fg) {
+	if (use_fg) zmc_fg(cr);
+	else cairo_set_source_rgb(cr, 1, 1, 1);
+	cairo_set_line_width(cr, X(10) * scale);
 	cairo_new_sub_path(cr);
-	cairo_arc(cr, cx + X(9), cy - X(9), X(21), 0, 2 * M_PI);
+	cairo_arc(cr, cx + X(9) * scale, cy - X(9) * scale, X(21) * scale, 0, 2 * M_PI);
 	cairo_stroke(cr);
-	cairo_move_to(cr, cx - X(7), cy + X(7));
-	cairo_line_to(cr, cx - X(34), cy + X(34));
+	cairo_move_to(cr, cx - X(7) * scale, cy + X(7) * scale);
+	cairo_line_to(cr, cx - X(34) * scale, cy + X(34) * scale);
 	cairo_stroke(cr);
+}
+static void search_glyph(cairo_t *cr, double cx, double cy) {
+	search_glyph_at(cr, cx, cy, 1.0, false);
 }
 static void label(cairo_t *cr, const char *s, double cx_pt, double base_rel) {
 	cairo_set_source_rgb(cr, 1, 1, 1);
@@ -817,21 +822,28 @@ static void bar_in_page(cairo_t *cr, int page) {
 }
 
 /* ---- the header: caps and tabs, at the mock's sizes and places ---- */
-static const char *const tab_names[] = { "collection", "playlists", "favorites", "now playing" };
+static const char *const tab_names[5] = { "collection", "playlists", "favorites", "now playing", "search" };
 /* where the mock has each title (ink, less the face's side bearing) */
-static const double tab_x_px[] = { 58, 406, 366, 395 };
+static const double tab_x_px[5] = { 58, 406, 366, 395, 340 };
 #define TITLE_GAP 18.25		/* 73 px between one title and the next */
 
 static double zv_pivot(cairo_t *cr, int page) {
 	int cur = page;
-	const char *t = tab_names[cur], *next = tab_names[(cur + 1) % 4], *after = tab_names[(cur + 2) % 4];
-	const char *prev = tab_names[(cur + 3) % 4];
+	const char *t = tab_names[cur], *next = tab_names[(cur + 1) % 5], *after = tab_names[(cur + 2) % 5];
+	const char *prev = tab_names[(cur + 4) % 5];
 	bool on_photo = (page == P_NOW && !(plain_layout || dots()) && st.has_track);
 	double tx = X(tab_x_px[cur]), w = zmc_text_width(t, FONT_SEMILIGHT, 47.5);
 	double base = Y(406) - 1.079 * 47.5;
 	if (on_photo) zmc_set_rgb(cr, 0xFFFFFF);
 	else zmc_fg(cr);
 	zmc_text(cr, "MUSIC", FONT_SEMIBOLD, 13.5, X(56), Y(226.6) - 1.079 * 13.5, 0);
+	/* Top-right quick search icon on every hub tab except search itself */
+	double search_hit_x = zmc.width;
+	if (page != P_SEARCH) {
+		search_hit_x = zmc.width - 52;
+		search_glyph_at(cr, zmc.width - X(96), Y(205), 0.72, !on_photo);
+		zmc_add_hit(search_hit_x, 0, 52, 52, A_OPEN_SEARCH, 0);
+	}
 	/* the title before, its end showing, as in every frame but the first: not on
 	 * the tab about to arrive, which has the other titles beside it as it moves */
 	if (cur != P_LIB && page == zmc.page) {
@@ -848,11 +860,12 @@ static double zv_pivot(cairo_t *cr, int page) {
 	else zmc_muted(cr);
 	zmc_text(cr, next, FONT_SEMILIGHT, 47.5, nx, base, 0);
 	zmc_text(cr, after, FONT_SEMILIGHT, 47.5, nx + zmc_text_width(next, FONT_SEMILIGHT, 47.5) + TITLE_GAP, base, 0);
-	zmc_add_hit(nx, 0, zmc.width - nx, 90, ZMC_ACT_PIVOT, (cur + 1) % 4);
+	double piv_w = search_hit_x - nx;
+	if (piv_w > 0) zmc_add_hit(nx, 0, piv_w, 90, ZMC_ACT_PIVOT, (cur + 1) % 5);
 	zmc.pivot_set = true;
-	zmc.pivot_page = (cur + 1) % 4;
+	zmc.pivot_page = (cur + 1) % 5;
 	zmc.pivot_next_dx = nx;
-	zmc_add_hit(0, 0, zmc.width, 90, ZMC_ACT_BACK, 0);
+	zmc_add_hit(0, 0, search_hit_x, 90, ZMC_ACT_BACK, 0);
 	return ZMC_HEADER_H + 4;
 }
 
@@ -908,6 +921,31 @@ static void offer_line(char *o, size_t n, const struct track *t) {
 	if (t->bits && t->rate) snprintf(q, sizeof(q), "FLAC %d/%g", t->bits, t->rate / 1000.0);
 	snprintf(o, n, "%s  %s  %d seeders", q, t->offer_status && t->offer_status[0] ? t->offer_status : "unknown", t->seeders);
 }
+static const char *source_label_of(const char *uri) {
+	if (!uri) return NULL;
+	if (!strncmp(uri, "deezer:", 7)) return "deezer";
+	if (!strncmp(uri, "yt:", 3)) return "youtube";
+	if (!strncmp(uri, "itunes:", 7)) return "itunes";
+	if (!strncmp(uri, "audius:", 7)) return "audius";
+	if (!strncmp(uri, "torrent:", 8)) return "flac";
+	return NULL;
+}
+static void result_row(cairo_t *cr, const struct track *t) {
+	thumb(cr, t->art, X(56), 0, X(172), 172);
+	double max = zmc.width - X(274) - X(56);
+	zmc_fg(cr);
+	zmc_text_line(cr, t->title, FONT_SEMILIGHT, 21, X(274), X(THUMB_TITLE) - 1.079 * 21, max);
+	const char *src = source_label_of(t->uri);
+	char sub[256];
+	if (src && t->artist && t->artist[0])
+		snprintf(sub, sizeof(sub), "%s  ·  %s", t->artist, src);
+	else if (src)
+		snprintf(sub, sizeof(sub), "%s", src);
+	else
+		snprintf(sub, sizeof(sub), "%s", t->artist ? t->artist : "");
+	zmc_muted(cr);
+	zmc_text_line(cr, sub, FONT_REGULAR, 12.2, X(274), X(THUMB_ARTIST) - 1.079 * 12.2, max);
+}
 static void draw_result(cairo_t *cr, int r) {
 	const struct track *t = &results.v[r];
 	if (t->offer_id) {
@@ -916,11 +954,11 @@ static void draw_result(cairo_t *cr, int r) {
 		zmc_text_line(cr, t->title, FONT_SEMILIGHT, 21, X(56), X(THUMB_TITLE) - 1.079 * 21, max);
 		char l[96];
 		offer_line(l, sizeof(l), t);
-		zmc_set_rgb(cr, GREY);
+		zmc_muted(cr);
 		zmc_text_line(cr, l, FONT_REGULAR, 12.2, X(56), X(THUMB_ARTIST) - 1.079 * 12.2, max);
 		return;
 	}
-	song_row(cr, t, 0, false);
+	result_row(cr, t);
 }
 static bool result_hit(int r, double x, double y, struct zmc_hit *h) {
 	*h = (struct zmc_hit){ 0, 0, zmc.width, X(ROW_PX), A_RESULT, r };
@@ -1041,8 +1079,10 @@ static double page_songs(cairo_t *cr, int page, const struct rows *rows, const s
 	}
 	if (!l->n) {
 		zmc_muted(cr);
-		zmc_text(cr, page == P_FAV ? "No favourites yet. Hold a song to add it." : "Nothing here yet. Search for a song, or save one for offline.",
+		double hy = zmc_text(cr, page == P_FAV ? "No favourites yet. Hold a song to add it." : "Nothing here yet. Search for a song, or save one for offline.",
 			FONT_REGULAR, 14, X(56), list_y, zmc.width - X(112));
+		if (page != P_FAV)
+			zmc_button(cr, X(56), list_y + hy + 16, 152, "search music", A_OPEN_SEARCH, 0);
 		bar_in_page(cr, page);
 		return zmc.height;
 	}
@@ -1203,18 +1243,51 @@ static double page_now(cairo_t *cr) {
 	bar_in_page(cr, P_NOW);
 	return zmc.height;
 }
+static int search_src = 0;	/* 0=all, 1=deezer, 2=youtube, 3=itunes, 4=audius */
+static int search_expected = 0;
+static const char *const search_src_names[5] = { "all", "deezer", "youtube", "itunes", "audius" };
+
 static double page_search(cairo_t *cr) {
-	double y = zmc_header(cr, "search");
-	y = zmc_textbox(cr, y, "search", query, box_focus, A_SEARCH_BOX, 0);
+	double y = zv_pivot(cr, P_SEARCH);
+	y = zmc_textbox(cr, y, "song, artist, or album", query, box_focus, A_SEARCH_BOX, 0);
+	/* Engine selector chips */
+	double cx = ZMC_MARGIN, cy = y + 6, chip_h = 28, gap = 6;
+	for (int i = 0; i < 5; i++) {
+		const char *lbl = search_src_names[i];
+		double tw = zmc_text_width(lbl, FONT_SEMIBOLD, 11.5);
+		double cw = tw + 18;
+		if (cx + cw > zmc.width - ZMC_MARGIN && i > 0) {
+			cx = ZMC_MARGIN;
+			cy += chip_h + gap;
+		}
+		if (i == search_src) {
+			zmc_set_rgb(cr, accent());
+			cairo_rectangle(cr, cx, cy, cw, chip_h);
+			cairo_fill(cr);
+			zmc_set_rgb(cr, 0xFFFFFF);
+		} else {
+			if (zmc.theme == ZMC_THEME_LIGHT) cairo_set_source_rgb(cr, 0.90, 0.90, 0.90);
+			else cairo_set_source_rgb(cr, 0.13, 0.13, 0.13);
+			cairo_rectangle(cr, cx, cy, cw, chip_h);
+			cairo_fill(cr);
+			zmc_fg(cr);
+		}
+		zmc_text(cr, lbl, FONT_SEMIBOLD, 11.5, cx + 9, cy + 7, 0);
+		zmc_add_hit(cx, cy, cw, chip_h, A_SEARCH_SRC, i);
+		cx += cw + gap;
+	}
+	y = cy + chip_h + 10;
+	y = zmc_button(cr, ZMC_MARGIN, y, 128, "search", A_SEARCH_GO, 0) + 10;
 	if (!results.n) {
-		zmc_set_rgb(cr, GREY);
-		zmc_text(cr, query[0] ? "Press enter to search." : "A song or an artist. FLAC offers come up here too, and start only if you say so.",
-			FONT_REGULAR, 14, ZMC_MARGIN, y + 8, zmc.width - 2 * ZMC_MARGIN);
+		zmc_muted(cr);
+		zmc_text(cr, query[0] ? "Tap search or press enter."
+			: "Search free engines: Deezer, YouTube, iTunes & Audius — no account required.",
+			FONT_REGULAR, 14, ZMC_MARGIN, y + 6, zmc.width - 2 * ZMC_MARGIN);
 		return y + 80;
 	}
 	struct zmc_list list = { .count = results.n, .row_h = X(ROW_PX), .revision = result_rev * 8 + 3,
 		.draw_row = draw_result, .row_hit = result_hit };
-	return zmc_list(cr, y + 8, &list) + 16;
+	return zmc_list(cr, y + 4, &list) + 16;
 }
 static double page_offer(cairo_t *cr) {
 	double y = zmc_header(cr, "play FLAC?");
@@ -1460,7 +1533,7 @@ static void on_search(const struct json *j) {
 	result_rev++;
 	zmc_list_lock(false);
 	struct json *d = json_get(j, "done");
-	if (d && d->num != 0 && ++search_done >= 2) { zmc_busy(false); search_done = 0; }
+	if (d && d->num != 0 && ++search_done >= search_expected) { zmc_busy(false); search_done = 0; }
 	if (zmc.page == P_SEARCH) zmc_redraw();
 }
 static void eng_line(char *line, size_t n) {
@@ -1473,7 +1546,7 @@ static void eng_line(char *line, size_t n) {
 		const char *e = json_str(j, "error");
 		if (ok && ok->num == 0) {
 			/* (a search that could not start ends here, not in an event) */
-			if (query[0] && zmc.page == P_SEARCH && ++search_done >= 2) { zmc_busy(false); search_done = 0; }
+			if (query[0] && zmc.page == P_SEARCH && ++search_done >= search_expected) { zmc_busy(false); search_done = 0; }
 			snprintf(st.status, sizeof(st.status), "%s", e ? e : "the player refused that");
 			if (zmc.page == P_NOW) zmc_redraw();
 		}
@@ -1530,6 +1603,8 @@ static void run_search(void) {
 	tracks_clear(&results);
 	result_rev++;
 	zmc_list_lock(false);
+	search_done = 0;
+	search_expected = 0;
 	zmc_busy(true);
 	char q[400]; size_t o = 0;
 	for (const char *p = query; *p && o < sizeof(q) - 3; p++) {
@@ -1537,10 +1612,28 @@ static void run_search(void) {
 		q[o++] = *p;
 	}
 	q[o] = 0;
-	eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"yt\",\"limit\":25}", q);
-	eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"torrent\",\"limit\":8}", q);
+	if (search_src == 0) {
+		eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"deezer\",\"limit\":10}", q);
+		eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"yt\",\"limit\":10}", q);
+		eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"itunes\",\"limit\":8}", q);
+		eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"audius\",\"limit\":6}", q);
+		search_expected = 4;
+	} else if (search_src == 1) {
+		eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"deezer\",\"limit\":25}", q);
+		search_expected = 1;
+	} else if (search_src == 2) {
+		eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"yt\",\"limit\":25}", q);
+		search_expected = 1;
+	} else if (search_src == 3) {
+		eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"itunes\",\"limit\":25}", q);
+		search_expected = 1;
+	} else if (search_src == 4) {
+		eng_cmd("{\"cmd\":\"search\",\"query\":\"%s\",\"source\":\"audius\",\"limit\":25}", q);
+		search_expected = 1;
+	}
 	box_focus = false;
 	zmc_keyboard(false);
+	zmc_redraw();
 }
 static void activate(int action, int arg) {
 	switch (action) {
@@ -1561,6 +1654,20 @@ static void activate(int action, int arg) {
 		if (!dots()) { plain_layout = !plain_layout; lib_save(); zmc_redraw(); }
 		break;
 	case A_SEARCH_BOX: case A_NAME_BOX: box_focus = true; zmc_keyboard(true); break;
+	case A_OPEN_SEARCH:
+		bar_open = bar_to = 0;
+		box_focus = true;
+		zmc_go(P_SEARCH, 1);
+		zmc_keyboard(true);
+		break;
+	case A_SEARCH_GO:
+		run_search();
+		break;
+	case A_SEARCH_SRC:
+		search_src = (arg >= 0 && arg < 5) ? arg : 0;
+		if (query[0]) run_search();
+		else zmc_redraw();
+		break;
 	case A_RESULT:
 		if (results.v[arg].offer_id) {
 			track_free(&offer_copy);
@@ -1643,7 +1750,7 @@ static bool back(void) {
 static bool search_pending;
 static void arrived(int page) {
 	if (search_pending) { search_pending = false; run_search(); }
-	if (page <= P_NOW) zmc_pivot_changed();
+	if (page <= P_SEARCH) zmc_pivot_changed();
 	if (page == P_NOW && now_stale) { now_stale = false; zmc_redraw(); }
 	bar_stale = true;
 	bar_open = bar_to = 0;
