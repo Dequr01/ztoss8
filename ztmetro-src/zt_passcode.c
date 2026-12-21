@@ -279,7 +279,7 @@ static struct pc_geo pc_geo(struct zt_server *server) {
 	struct pc_geo g;
 	g.gap = ZT_PC_KEY_GAP;
 	g.pad_x = ZT_PC_PAD_X;
-	g.kh = 58;
+	g.kh = 54;
 	g.kw = (server->width - 2.0 * g.pad_x - 2.0 * g.gap) / 3.0;
 	double em_h = 40;
 	g.em_y = server->height - NAV_H - em_h - 10;
@@ -296,6 +296,14 @@ static struct pc_geo pc_geo(struct zt_server *server) {
 	g.top = g.peek_h;
 	g.note_y = g.box_y;
 	return g;
+}
+
+double pc_split_y(struct zt_server *server) {
+	return server->height > 0 ? pc_geo(server).peek_h : 0.0;
+}
+
+static float pc_sep_travel(struct zt_server *server) {
+	return (float)fmin(pc_split_y(server) * 0.55, 160.0);
 }
 
 /* which key (0..11), PC_EMERGENCY, or -1 */
@@ -316,99 +324,40 @@ void draw_pc(struct zt_server *server) {
 	if (!server->width) return;
 	struct pc_geo g = pc_geo(server);
 	double W = server->width, H = server->height;
+	double split_y = g.peek_h;
+	double sheet_h = H - split_y;
+	double pad_bottom = ceil((double)pc_sep_travel(server));
+	double buf_h = sheet_h + pad_bottom;
 	bool light = shell_light(server);
 	double ar = ((server->accent >> 16) & 0xff) / 255.0, ag = ((server->accent >> 8) & 0xff) / 255.0,
 		ab = (server->accent & 0xff) / 255.0;
 	bool waiting = pc_wait_left(server) > 0, off = waiting || server->pc_checking;
 	cairo_t *cr;
-	struct zt_buffer *buffer = zt_buffer_create(server, W, H, &cr);
+	struct zt_buffer *buffer = zt_buffer_create(server, W, buf_h, &cr);
 
-	/* Opaque base: top peeking lock wallpaper + themed passcode sheet below.
-	 * Sits underneath the lock strip so Start/app never shows through. */
+	/* Opaque lower-half passcode sheet; the live lockscreen wallpaper and
+	 * clock remain visible above split_y. Extra pad_bottom covers the screen
+	 * bottom during the downward separation animation. */
 	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-	cairo_set_source_rgb(cr, 0, 0, 0);
-	cairo_paint(cr);
-	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-
-	/* Top peeking lockscreen wallpaper band with system tray (cached) */
-	static cairo_surface_t *pc_peek_cache;
-	static cairo_surface_t *pc_peek_wall;
-	static int pc_peek_w, pc_peek_h, pc_peek_scale;
-	static uint32_t pc_peek_accent;
-	static uint64_t pc_peek_sgen;
-	int peek_ih = (int)ceil(g.peek_h);
-	if (!pc_peek_cache || pc_peek_wall != server->lock_wall ||
-			pc_peek_w != (int)W || pc_peek_h != peek_ih ||
-			pc_peek_scale != server->scale ||
-			pc_peek_accent != server->accent ||
-			pc_peek_sgen != server->status_gen) {
-		if (pc_peek_cache) cairo_surface_destroy(pc_peek_cache);
-		double s = server->scale > 0 ? server->scale : 1.0;
-		pc_peek_cache = cairo_image_surface_create(CAIRO_FORMAT_RGB24,
-			(int)ceil(W * s), (int)ceil(peek_ih * s));
-		cairo_t *pc = cairo_create(pc_peek_cache);
-		cairo_scale(pc, s, s);
-		cairo_save(pc);
-		cairo_rectangle(pc, 0, 0, W, g.peek_h);
-		cairo_clip(pc);
-		if (server->lock_wall) {
-			double wh = cairo_image_surface_get_height(server->lock_wall) / s;
-			cairo_scale(pc, 1.0 / s, 1.0 / s);
-			cairo_set_source_surface(pc, server->lock_wall, 0, -(wh - g.peek_h) * s);
-			cairo_paint(pc);
-		} else {
-			cairo_pattern_t *fade = cairo_pattern_create_linear(0, 0, 0, g.peek_h);
-			cairo_pattern_add_color_stop_rgb(fade, 0.0, 0.04, 0.05, 0.06);
-			cairo_pattern_add_color_stop_rgb(fade, 1.0, ar * 0.42, ag * 0.42, ab * 0.42);
-			cairo_set_source(pc, fade);
-			cairo_paint(pc);
-			cairo_pattern_destroy(fade);
-		}
-		cairo_restore(pc);
-		cairo_pattern_t *scrim = cairo_pattern_create_linear(0, 0, 0, g.peek_h);
-		cairo_pattern_add_color_stop_rgba(scrim, 0.0, 0.04, 0.05, 0.06, 0.72);
-		cairo_pattern_add_color_stop_rgba(scrim, 0.5, 0.0, 0.0, 0.0, 0.05);
-		cairo_pattern_add_color_stop_rgba(scrim, 1.0, 0.04, 0.05, 0.06, 0.40);
-		cairo_set_source(pc, scrim);
-		cairo_rectangle(pc, 0, 0, W, g.peek_h);
-		cairo_fill(pc);
-		cairo_pattern_destroy(scrim);
-		status_row(server, pc, false, false, false, 1);
-		cairo_destroy(pc);
-		pc_peek_wall = server->lock_wall;
-		pc_peek_w = (int)W;
-		pc_peek_h = peek_ih;
-		pc_peek_scale = server->scale;
-		pc_peek_accent = server->accent;
-		pc_peek_sgen = server->status_gen;
-	}
-	cairo_save(cr);
-	double ps = server->scale > 0 ? server->scale : 1.0;
-	cairo_scale(cr, 1.0 / ps, 1.0 / ps);
-	cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-	cairo_set_source_surface(cr, pc_peek_cache, 0, 0);
-	cairo_paint(cr);
-	cairo_restore(cr);
-	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-
-	/* Themed passcode sheet (dark surface in dark mode, light in light mode) */
 	if (light) cairo_set_source_rgb(cr, ZT_RGB_PC_SHEET_LIGHT);
 	else cairo_set_source_rgb(cr, ZT_RGB_PC_SHEET_DARK);
-	cairo_rectangle(cr, 0, g.peek_h, W, H - g.peek_h - NAV_H);
+	cairo_rectangle(cr, 0, 0, W, buf_h);
 	cairo_fill(cr);
+	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+
 	if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
 	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
-	cairo_rectangle(cr, 0, g.peek_h, W, 1.0);
+	cairo_rectangle(cr, 0, 0, W, 1.0);
 	cairo_fill(cr);
 
 	/* Bottom hardware nav bar strip (opaque theme background + border) */
 	if (NAV_H > 0) {
 		set_rgb(cr, shell_bg_color(server));
-		cairo_rectangle(cr, 0, H - NAV_H, W, NAV_H);
+		cairo_rectangle(cr, 0, sheet_h - NAV_H, W, NAV_H + pad_bottom);
 		cairo_fill(cr);
 		if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
 		else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
-		cairo_rectangle(cr, 0, H - NAV_H, W, 1.0);
+		cairo_rectangle(cr, 0, sheet_h - NAV_H, W, 1.0);
 		cairo_fill(cr);
 	}
 
@@ -417,7 +366,7 @@ void draw_pc(struct zt_server *server) {
 	for (int i = 0; i < PC_KEYS; i++) {
 		if (i == 9) continue; /* authentic empty bottom-left cell */
 		double x = g.pad_x + (i % 3) * (g.kw + g.gap);
-		double y = g.keys_y + (i / 3) * (g.kh + g.gap);
+		double y = (g.keys_y - split_y) + (i / 3) * (g.kh + g.gap);
 		bool down = server->pc_pressed == i && !off;
 		if (down) {
 			cairo_set_source_rgb(cr, ar, ag, ab);
@@ -454,7 +403,7 @@ void draw_pc(struct zt_server *server) {
 
 	/* Bottom-left sharp 2pt-bordered "emergency call" button */
 	double ew = text_width("emergency call", FONT_REGULAR, ZT_FONT_PC_EMERGENCY) + 26;
-	double ex = g.pad_x + 2, ey = g.em_y + 2, eh = 36;
+	double ex = g.pad_x + 2, ey = (g.em_y - split_y) + 2, eh = 36;
 	bool em_down = server->pc_pressed == PC_EMERGENCY;
 	if (!em_down) {
 		if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
@@ -473,21 +422,27 @@ void draw_pc(struct zt_server *server) {
 	}
 	draw_text(cr, "emergency call", FONT_REGULAR, ZT_FONT_PC_EMERGENCY, ex, ey, ew, eh, true);
 	if (g_dump_name && !strcmp(g_dump_name, "raw-pc")) g_dump_name = "pc-bg";
-	zt_buffer_show(server, &server->pc_layer, buffer, cr, W, H);
+	zt_buffer_show(server, &server->pc_layer, buffer, cr, W, buf_h);
 
 	/* Centered prompt + masked dots layer (both visible; shakes on wrong PIN) */
 	draw_pc_box(server);
 	damage(server);
 }
 
-/* the pad drawn underneath the lock strip (revealed by lock_y moving up) */
+/* the pad drawn underneath the lock strip (moves down as lock_y moves up) */
 void pc_render(struct zt_server *server) {
 	if (!lock_keypad_under(server) || !server->pc_layer.tex) return;
-	layer_draw(server, &server->pc_layer, 0, 0, 1.0f);
+	struct pc_geo g = pc_geo(server);
+	double split_y = g.peek_h;
+	float travel = (float)(server->height - split_y);
+	float p = travel > 1.0f ? fminf(1.0f, fmaxf(0.0f, -server->lock_y / travel)) : 1.0f;
+	float sep = pc_sep_travel(server);
+	float dy = -sep * (1.0f - p);
+	layer_draw(server, &server->pc_layer, 0, (float)split_y + dy, 1.0f);
 	if (server->pc_box_layer.tex) {
 		float s = server->pc_shake;
 		float dx = s > 0 ? 14.0f * s * sinf(s * 6.0f * (float)M_PI) : 0;
-		layer_draw(server, &server->pc_box_layer, dx, (float)pc_geo(server).box_y, 1.0f);
+		layer_draw(server, &server->pc_box_layer, dx, (float)g.box_y + dy, 1.0f);
 	}
 }
 

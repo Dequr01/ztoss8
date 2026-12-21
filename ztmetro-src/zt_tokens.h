@@ -165,7 +165,7 @@
 #define ZT_RGB_PC_INK_LIGHT		(23.0 / 255.0), (28.0 / 255.0), (32.0 / 255.0)
 #define ZT_RGB_PC_NOTE			0.75, 0.75, 0.75
 #define ZT_RGB_PC_NOTE_LIGHT		(62.0 / 255.0), (72.0 / 255.0), (80.0 / 255.0)
-#define ZT_PC_PEEK_FRAC			0.24
+#define ZT_PC_PEEK_FRAC			0.44
 #define ZT_PC_KEY_GAP			4.0
 #define ZT_PC_PAD_X			8.0
 #define ZT_PC_BOX_H			64.0

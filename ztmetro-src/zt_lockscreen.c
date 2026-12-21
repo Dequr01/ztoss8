@@ -445,6 +445,10 @@ const char *lock_state_name(enum zt_lock_state s) {
 	return "UNKNOWN";
 }
 
+float lock_keypad_y(struct zt_server *server) {
+	return server->height > 0 ? -(float)(server->height - pc_split_y(server)) : 0.0f;
+}
+
 bool lock_keypad_under(struct zt_server *server) {
 	if (!server->locked || retro_on(server)) return false;
 	return server->lock_state == LOCK_KEYPAD ||
@@ -503,7 +507,7 @@ void lock_drag_move(struct zt_server *server, struct touch_point *p, double py, 
 		p->t_last = time;
 	}
 	float target = server->lock_drag_start_y + (float)(py - p->py0);
-	float min_y = -(float)server->height;
+	float min_y = (server->pc_required || pc_needed(server)) ? lock_keypad_y(server) : -(float)server->height;
 	if (target < min_y) target = min_y;
 	if (target > 0.0f) target = 0.0f;
 	server->lock_y = target;
@@ -512,8 +516,10 @@ void lock_drag_move(struct zt_server *server, struct touch_point *p, double py, 
 
 void lock_drag_end(struct zt_server *server, struct touch_point *p, bool cancelled) {
 	if (!server->locked || server->lock_state != LOCK_DRAGGING) return;
-	float h = (float)server->height;
-	bool past = server->lock_y < -h / ZT_LOCK_THRESHOLD_FRAC;
+	bool need_pc = server->pc_required || pc_needed(server);
+	float dest = need_pc ? lock_keypad_y(server) : -(float)server->height;
+	float travel = -dest;
+	bool past = server->lock_y < -travel / ZT_LOCK_THRESHOLD_FRAC;
 	float flick_vy = p->vy;
 	if (p->moved) {
 		int32_t total_dt = (int32_t)(now_ms() - p->down_ms);
@@ -526,7 +532,7 @@ void lock_drag_end(struct zt_server *server, struct touch_point *p, bool cancell
 	anim_stop(server, &server->lock_y);
 	if (!cancelled && (past || flick)) {
 		server->lock_state = LOCK_SNAP_UP;
-		animate(server, &server->lock_y, -h, ZT_ANIM_LOCK_SNAP_MS, 0, false);
+		animate(server, &server->lock_y, dest, ZT_ANIM_LOCK_SNAP_MS, 0, false);
 	} else if (!p->moved && server->lock_drag_start_y > -1.0f) {
 		/* a tap at rest: brief upward hint and smooth return */
 		server->lock_y = -ZT_LOCK_TAP_NUDGE_PX;
@@ -542,7 +548,7 @@ void lock_drag_end(struct zt_server *server, struct touch_point *p, bool cancell
 void lock_enter_keypad(struct zt_server *server) {
 	bool was_keypad = server->lock_state == LOCK_KEYPAD;
 	anim_stop(server, &server->lock_y);
-	server->lock_y = -(float)server->height;
+	server->lock_y = lock_keypad_y(server);
 	server->lock_state = LOCK_KEYPAD;
 	server->pc_pad = true;
 	server->pc_slide = 1.0f;
@@ -579,7 +585,8 @@ void lock_anim_step(struct zt_server *server) {
 	if (!server->locked || retro_on(server) || animating(server, &server->lock_y)) {
 		return;
 	}
-	if (server->lock_state == LOCK_SNAP_UP && server->lock_y <= -(float)server->height + 0.5f) {
+	float snap_dest = (server->pc_required || pc_needed(server)) ? lock_keypad_y(server) : -(float)server->height;
+	if (server->lock_state == LOCK_SNAP_UP && server->lock_y <= snap_dest + 0.5f) {
 		if (pc_needed(server)) {
 			lock_enter_keypad(server);
 		} else {
@@ -603,7 +610,7 @@ void lock_screen_off(struct zt_server *server) {
 		}
 	}
 	if (server->locked && server->lock_state == LOCK_KEYPAD && server->pc_typed[0] != '\0') {
-		server->lock_y = -(float)server->height;
+		server->lock_y = lock_keypad_y(server);
 		server->pc_pad = true;
 		if (server->pc_idle_timer) {
 			wl_event_source_timer_update(server->pc_idle_timer, 0);
@@ -617,7 +624,7 @@ void lock_screen_off(struct zt_server *server) {
 
 void lock_screen_on(struct zt_server *server) {
 	if (server->locked && server->lock_state == LOCK_KEYPAD && server->pc_typed[0] != '\0') {
-		server->lock_y = -(float)server->height;
+		server->lock_y = lock_keypad_y(server);
 		server->pc_pad = true;
 		pc_status_refresh(server);
 		draw_pc(server);

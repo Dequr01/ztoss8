@@ -1066,28 +1066,53 @@ void render_frame(struct zt_server *server) {
 	}
 	if (server->lock_layer.tex && server->lock_y > 1.0f - server->height && !retro_on(server)) {
 		layer_draw(server, &server->lock_layer, 0, server->lock_y, 1.0f);
-		if (server->lock_status_layer.tex) {
-			layer_draw(server, &server->lock_status_layer, 0, server->lock_y, 1.0f);
-		}
-		/* the clock block rises by LOCK_LIFT as the notification row comes in;
-		 * depth parallax lifts clock/notes/media faster than wallpaper when sliding */
 		float lift = server->lock_lift < 0.0f ? 0.0f : server->lock_lift > 1.0f ? 1.0f : server->lock_lift;
-		float lp = fminf(1.0f, fmaxf(0.0f, -server->lock_y / (float)server->height));
-		float lalpha = fmaxf(0.0f, 1.0f - lp * 1.6f);
-		if (server->lock_clock_layer.tex) {
-			layer_draw(server, &server->lock_clock_layer, 0,
-				server->lock_y * 1.32f + (float)LOCK_CLOCK_Y(server) - LOCK_LIFT * lift, lalpha);
+		if (lock_pc_under) {
+			/* Split transition: wallpaper + live clock remain on the top half
+			 * while the passcode sheet separates downward underneath. */
+			float travel = (float)(server->height - pc_split_y(server));
+			float p = travel > 1.0f ? fminf(1.0f, fmaxf(0.0f, -server->lock_y / travel)) : 1.0f;
+			float fade = fmaxf(0.0f, 1.0f - p * 1.8f);
+			if (server->lock_status_layer.tex) {
+				layer_draw(server, &server->lock_status_layer, 0, 0.0f, 1.0f);
+			}
+			if (server->lock_clock_layer.tex) {
+				float clock_y0 = (float)LOCK_CLOCK_Y(server) - LOCK_LIFT * lift;
+				float clock_y1 = fmaxf((float)STATUS_H + 6.0f, (float)LOCK_CLOCK_Y(server) + lock_keypad_y(server));
+				layer_draw(server, &server->lock_clock_layer, 0, clock_y0 + (clock_y1 - clock_y0) * p, 1.0f);
+			}
+			if (server->lock_note_layer.tex && lift > 0.0f && fade > 0.0f) {
+				layer_draw(server, &server->lock_note_layer, 0,
+					server->lock_y * 1.24f + (float)LOCK_NOTE_Y(server) + LOCK_LIFT * (1.0f - lift), lift * fade);
+			}
+			if (server->lock_media_layer.tex && server->media && fade > 0.0f) {
+				layer_draw(server, &server->lock_media_layer, 0,
+					(float)LOCK_MEDIA_Y + server->lock_y * 1.18f, fade);
+			}
+			plug_over(server, 0.0f, true);
+		} else {
+			if (server->lock_status_layer.tex) {
+				layer_draw(server, &server->lock_status_layer, 0, server->lock_y, 1.0f);
+			}
+			/* the clock block rises by LOCK_LIFT as the notification row comes in;
+			 * depth parallax lifts clock/notes/media faster than wallpaper when sliding */
+			float lp = fminf(1.0f, fmaxf(0.0f, -server->lock_y / (float)server->height));
+			float lalpha = fmaxf(0.0f, 1.0f - lp * 1.6f);
+			if (server->lock_clock_layer.tex) {
+				layer_draw(server, &server->lock_clock_layer, 0,
+					server->lock_y * 1.32f + (float)LOCK_CLOCK_Y(server) - LOCK_LIFT * lift, lalpha);
+			}
+			if (server->lock_note_layer.tex && lift > 0.0f) {
+				layer_draw(server, &server->lock_note_layer, 0,
+					server->lock_y * 1.24f + (float)LOCK_NOTE_Y(server) + LOCK_LIFT * (1.0f - lift), lift * lalpha);
+			}
+			if (server->lock_media_layer.tex && server->media) {
+				float malpha = fmaxf(0.0f, 1.0f - lp * 1.5f);
+				layer_draw(server, &server->lock_media_layer, 0,
+					(float)LOCK_MEDIA_Y + server->lock_y * 1.18f, malpha);
+			}
+			plug_over(server, server->lock_y, true);
 		}
-		if (server->lock_note_layer.tex && lift > 0.0f) {
-			layer_draw(server, &server->lock_note_layer, 0,
-				server->lock_y * 1.24f + (float)LOCK_NOTE_Y(server) + LOCK_LIFT * (1.0f - lift), lift * lalpha);
-		}
-		if (server->lock_media_layer.tex && server->media) {
-			float malpha = fmaxf(0.0f, 1.0f - lp * 1.5f);
-			layer_draw(server, &server->lock_media_layer, 0,
-				(float)LOCK_MEDIA_Y + server->lock_y * 1.18f, malpha);
-		}
-		plug_over(server, server->lock_y, true);
 	}
 	/* The call: its backdrop over the whole screen, the nav bar's strip
 	 * included, as one picture, from the call's first frame to its last; then

@@ -33,5 +33,6 @@ void lock_screen_on(struct zt_server *server);
 void lock_pc_idle_arm(struct zt_server *server);
 int lock_pc_idle_fired(void *data);
 bool lock_keypad_under(struct zt_server *server);
+float lock_keypad_y(struct zt_server *server);
 
 #endif /* ZT_LOCKSCREEN_H */
