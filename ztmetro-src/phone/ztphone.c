@@ -772,8 +772,7 @@ static double draw_keypad(cairo_t *cr) {
 		zmc_text_centred(cr, emergency ? em_words[i] : words[i], FONT_REGULAR, 16, x + bw / 2, btn_y + 12);
 		zmc_add_hit(x, btn_y, bw, btn_h, actions[i], 0);
 	}
-	y = btn_y + btn_h;
-	return y + 60;
+	return zmc.height;
 }
 
 /* ---- a call --------------------------------------------------------------- */
