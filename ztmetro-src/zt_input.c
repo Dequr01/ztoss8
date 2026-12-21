@@ -457,7 +457,7 @@ void touch_begin(struct zt_server *server, int32_t id, double px, double py, uin
 		if (p->index >= 0 && p->index < 8) {
 			shade_tile_press(server, p->index, panel_x, panel_y);
 		} else if (p->index == 14) {
-			shade_brightness_at(server, panel_x);
+			shade_brightness_at(server, panel_x, false);
 		}
 		p->scroll0 = server->shade_h;
 		/* a drag that starts over the notifications scrolls them (see
@@ -930,7 +930,7 @@ void touch_update(struct zt_server *server, int32_t id, double px, double py, ui
 	case ROLE_SHADE: {	/* (pulled on the glass; its list scrolls down the glass upright, down the view turned) */
 		if (p->index == 14) {
 			double bx = server->orient != 0 ? x - shade_sheet_x0(server) : px;
-			shade_brightness_at(server, bx);
+			shade_brightness_at(server, bx, false);
 			break;
 		}
 		double list_at = server->orient != 0 ? y : py;
@@ -1360,7 +1360,8 @@ void touch_end(struct zt_server *server, int32_t id, uint32_t time, bool cancell
 			shade_tile_release(server, p->index);
 		}
 		if (p->index == 14) {
-			config_keep("brightness", server->shade_brightness);
+			double bx = server->orient != 0 ? p->x - shade_sheet_x0(server) : p->px;
+			shade_brightness_at(server, bx, true);
 		} else if (p->axis == 3) {
 			int ni = server->note_swipe_idx;
 			if (!cancelled && ni >= 0 && ni < server->n_notes &&

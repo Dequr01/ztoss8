@@ -976,6 +976,7 @@ void render_frame(struct zt_server *server) {
 		if (server->shade_row && server->peek_layer.tex) {
 			layer_draw(server, &server->peek_layer, 0, 0, 1.0f);
 		}
+		shade_bright_live_draw(server, 0.0f);
 		plug_over(server, 0.0f, false);
 		/* the notifications, through the window the list shows in: no
 		 * further down than the panel has been uncovered */

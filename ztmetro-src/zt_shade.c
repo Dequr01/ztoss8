@@ -42,10 +42,12 @@ static double shade_links_y(struct zt_server *server) {
 #define SHADE_MEDIA_H 68.0
 #define SHADE_MEDIA_Y(server) (shade_links_y(server) + 28.0)
 
-void shade_brightness_at(struct zt_server *server, double x) {
+void shade_brightness_at(struct zt_server *server, double x, bool done) {
 	double x0 = ZT_MARGIN_SHADE + 24.0;
 	double x1 = server->width - ZT_MARGIN_SHADE;
 	double f = zmc_slider_hit_frac(x, x0, x1 - x0);
+	server->shade_bright_dragging = !done;
+	server->shade_bright_frac = (float)f;
 	int pct = (int)lround(f * 100.0);
 	if (pct < 5) pct = 5;
 	int prev = server->shade_brightness;
@@ -56,9 +58,60 @@ void shade_brightness_at(struct zt_server *server, double x) {
 		}
 		backlight_set(pct);
 		backlight_manual();
-		draw_shade(server);
-		damage(server);
 	}
+	if (done) {
+		draw_shade(server);
+		config_keep("brightness", server->shade_brightness);
+	}
+	damage(server);
+}
+
+static void shade_gpu_rect(struct zt_server *server, float x, float y, float w, float h,
+		float r, float g, float b) {
+	if (w <= 0.0f || h <= 0.0f || !server->white_tex) return;
+	float saved[3] = { server->tint[0], server->tint[1], server->tint[2] };
+	server->tint[0] = saved[0] * r;
+	server->tint[1] = saved[1] * g;
+	server->tint[2] = saved[2] * b;
+	float m[16];
+	mat_identity(m);
+	mat_translate(m, x, y);
+	mat_scale(m, w, h);
+	quad(server, GL_TEXTURE_2D, server->white_tex, m, 1.0f, false, true, 1.0f, 1.0f);
+	memcpy(server->tint, saved, sizeof(saved));
+}
+
+void shade_bright_live_draw(struct zt_server *server, float x_off) {
+	if (!server->shade_bright_dragging) return;
+	bool light = shell_light(server);
+	double by = shade_bright_y(server);
+	double sx = ZT_MARGIN_SHADE + 24.0;
+	double sw = server->width - ZT_MARGIN_SHADE - sx;
+	double frac = server->shade_bright_frac;
+	if (frac < 0.0) frac = 0.0;
+	if (frac > 1.0) frac = 1.0;
+	double ty = by + 27.0;
+	double bg_l[3] = { ZT_RGB_SURFACE_LOW_LIGHT };
+	double bg_d[3] = { ZT_RGB_SURFACE_LOW_DARK };
+	const double *bg = light ? bg_l : bg_d;
+	float trk = (float)(light ? ZRN_SLIDER_TRACK_LIGHT : ZRN_SLIDER_TRACK_DARK);
+	uint32_t fg = shell_fg_color(server);
+	shade_gpu_rect(server, x_off + (float)(sx - 6.0), (float)(ty - 8.0),
+		(float)(sw + 12.0), 20.0f, (float)bg[0], (float)bg[1], (float)bg[2]);
+	shade_gpu_rect(server, x_off + (float)sx, (float)ty,
+		(float)sw, (float)ZRN_SLIDER_TRACK_H, trk, trk, trk);
+	shade_gpu_rect(server, x_off + (float)sx, (float)ty,
+		(float)(sw * frac), (float)ZRN_SLIDER_TRACK_H,
+		((server->accent >> 16) & 0xff) / 255.0f,
+		((server->accent >> 8) & 0xff) / 255.0f,
+		(server->accent & 0xff) / 255.0f);
+	shade_gpu_rect(server,
+		x_off + (float)(sx + sw * frac - ZRN_SLIDER_THUMB_W / 2.0),
+		(float)(ty - (ZRN_SLIDER_THUMB_H - ZRN_SLIDER_TRACK_H) / 2.0),
+		(float)ZRN_SLIDER_THUMB_W, (float)ZRN_SLIDER_THUMB_H,
+		((fg >> 16) & 0xff) / 255.0f,
+		((fg >> 8) & 0xff) / 255.0f,
+		(fg & 0xff) / 255.0f);
 }
 
 /* What is at (x, y) of the panel: 0..7 a quick action, 8 CLEAR ALL,

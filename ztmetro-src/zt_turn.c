@@ -1270,6 +1270,7 @@ void shade_sheet_draw(struct zt_server *server, bool shade_folded) {
 		if (server->shade_row && server->peek_layer.tex) {
 			layer_draw(server, &server->peek_layer, x0, 0, 1.0f);
 		}
+		shade_bright_live_draw(server, x0);
 		double win_top = server->note_top, win_end = server->note_top + server->note_view;
 		if (win_end > win_top) {
 			scissor_view_box(server, c0, c1, (float)win_top, (float)win_end, NULL);

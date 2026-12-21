@@ -867,6 +867,8 @@ struct zt_server {
 	bool shade_location;
 	bool shade_notifs_cleared;
 	int shade_brightness;
+	bool shade_bright_dragging;
+	float shade_bright_frac;
 	int shade_pressed;		/* -1: none, 0..7: quick toggles, 8: clear all, 9: collapse */
 	GLuint white_tex, black_tex;	/* 1x1 each, for plain rectangles */
 	/* The status and nav bars over Start and the app list: what passes
