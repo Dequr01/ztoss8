@@ -43,21 +43,37 @@ static double shade_links_y(struct zt_server *server) {
 #define SHADE_MEDIA_Y(server) (shade_links_y(server) + 28.0)
 
 void shade_brightness_at(struct zt_server *server, double x, bool done) {
+	static uint32_t last_bl_ms;
 	double x0 = ZT_MARGIN_SHADE + 24.0;
 	double x1 = server->width - ZT_MARGIN_SHADE;
+	bool was_dragging = server->shade_bright_dragging;
 	double f = zmc_slider_hit_frac(x, x0, x1 - x0);
+	int permille = (int)lround(f * 1000.0);
+	if (permille < 20) permille = 20;
+	int pct = (permille + 5) / 10;
 	server->shade_bright_dragging = !done;
-	server->shade_bright_frac = (float)f;
-	int pct = (int)lround(f * 100.0);
-	if (pct < 5) pct = 5;
+	server->shade_bright_frac = (float)(permille / 1000.0);
+	if (!was_dragging) {
+		backlight_manual();
+	}
+	uint32_t now = now_ms();
+	if (!done) {
+		motion_lease(now + 150);
+	}
 	int prev = server->shade_brightness;
 	if (pct != prev) {
 		server->shade_brightness = pct;
 		if (pct / ZRN_SLIDER_NOTCH_STEP != prev / ZRN_SLIDER_NOTCH_STEP) {
 			hap(server, HAP_TICK, HG_SYSTEM);
 		}
-		backlight_set(pct);
-		backlight_manual();
+	}
+	if (done || now - last_bl_ms >= 16) {
+		last_bl_ms = now;
+		if (bl.mode == BL_TABLE) {
+			ramp_goal(permille / 10.0, 0.0, false);
+		} else {
+			backlight_set(pct);
+		}
 	}
 	if (done) {
 		draw_shade(server);
@@ -91,13 +107,14 @@ void shade_bright_live_draw(struct zt_server *server, float x_off) {
 	if (frac < 0.0) frac = 0.0;
 	if (frac > 1.0) frac = 1.0;
 	double ty = by + 27.0;
-	double bg_l[3] = { ZT_RGB_SURFACE_LOW_LIGHT };
-	double bg_d[3] = { ZT_RGB_SURFACE_LOW_DARK };
-	const double *bg = light ? bg_l : bg_d;
+	uint32_t bg = shell_bg_color(server);
 	float trk = (float)(light ? ZRN_SLIDER_TRACK_LIGHT : ZRN_SLIDER_TRACK_DARK);
 	uint32_t fg = shell_fg_color(server);
 	shade_gpu_rect(server, x_off + (float)(sx - 6.0), (float)(ty - 8.0),
-		(float)(sw + 12.0), 20.0f, (float)bg[0], (float)bg[1], (float)bg[2]);
+		(float)(sw + 12.0), 20.0f,
+		((bg >> 16) & 0xff) / 255.0f,
+		((bg >> 8) & 0xff) / 255.0f,
+		(bg & 0xff) / 255.0f);
 	shade_gpu_rect(server, x_off + (float)sx, (float)ty,
 		(float)sw, (float)ZRN_SLIDER_TRACK_H, trk, trk, trk);
 	shade_gpu_rect(server, x_off + (float)sx, (float)ty,
@@ -190,15 +207,15 @@ static void shade_tile_draw(struct zt_server *server, cairo_t *cr, int i, double
 	if (on) {
 		set_rgb(cr, server->accent);
 	} else if (light) {
-		cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
+		cairo_set_source_rgb(cr, 0.90, 0.90, 0.90);
 	} else {
-		cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_DARK);
+		cairo_set_source_rgb(cr, 0.13, 0.13, 0.13);
 	}
 	cairo_rectangle(cr, 0, 0, w, h);
 	cairo_fill(cr);
 	if (!on) {
-		if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
-		else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+		if (light) cairo_set_source_rgb(cr, 0.80, 0.80, 0.80);
+		else cairo_set_source_rgb(cr, 0.20, 0.20, 0.20);
 		cairo_set_line_width(cr, 1.0);
 		cairo_rectangle(cr, 0.5, 0.5, w - 1.0, h - 1.0);
 		cairo_stroke(cr);
@@ -288,8 +305,8 @@ static void note_draw(struct zt_server *server, cairo_t *cr, int slot) {
 		? wrap_text(NULL, server->notes[i].text, FONT_REGULAR, ZT_FONT_SHADE_NOTE_BODY, 0, 0, card_w - 24, false)
 		: 19.0;
 	double card_h = 21.0 + body_h + 16.0;
-	if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_LIGHT);
-	else cairo_set_source_rgb(cr, ZT_RGB_SURFACE_CONTAINER_DARK);
+	if (light) cairo_set_source_rgb(cr, 0.93, 0.93, 0.93);
+	else cairo_set_source_rgb(cr, 0.10, 0.10, 0.10);
 	cairo_rectangle(cr, card_x, y, card_w, card_h);
 	cairo_fill(cr);
 	set_rgb(cr, server->accent);
@@ -558,13 +575,8 @@ void draw_shade(struct zt_server *server) {
 	struct zt_buffer *buffer = zt_buffer_create(server, server->width, height, &cr);
 	set_rgb(cr, shell_bg_color(server));
 	cairo_paint(cr);
-	/* Stitch WP8 elevated control header (status + quick toggles + brightness + links) */
-	if (light) cairo_set_source_rgb(cr, ZT_RGB_SURFACE_LOW_LIGHT);
-	else cairo_set_source_rgb(cr, ZT_RGB_SURFACE_LOW_DARK);
-	cairo_rectangle(cr, 0, 0, server->width, head_h);
-	cairo_fill(cr);
-	if (light) cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_LIGHT);
-	else cairo_set_source_rgb(cr, ZT_RGB_OUTLINE_VARIANT_DARK);
+	if (light) cairo_set_source_rgb(cr, 0.85, 0.85, 0.85);
+	else cairo_set_source_rgb(cr, 0.18, 0.18, 0.18);
 	cairo_rectangle(cr, 0, head_h - 1.0, server->width, 1.0);
 	cairo_fill(cr);
 	status_row(server, cr, true, false, true, -1);
