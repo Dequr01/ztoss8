@@ -99,7 +99,7 @@ def default_profile():
 
 
 def default_config():
-    cfg = {"version": 1, "enabled": True, "output": "auto", "auto_headroom": True,
+    cfg = {"version": 1, "enabled": True, "output": "auto", "auto_headroom": False,
            "crossfade": False, "crossfade_seconds": 6.0,
            "profiles": {p: default_profile() for p in PROFILES},
            "presets": {}, "device_profiles": {}}
@@ -288,16 +288,13 @@ class Graph:
         xl, xr = "cL:Out", "cR:Out"
         if self.mode != "off":
             xl, xr = self.spatial(xl, xr)
-        n("lim", LSP + "limiter_stereo", "ladspa", LADSPA)
-        L(xl, "lim:Input L")
-        L(xr, "lim:Input R")
         # the dry/wet mixer is the bypass: x*1 + y*0 is x, exactly
         n("oL", "mixer")
         n("oR", "mixer")
         L("inL:Out", "oL:In 1")
-        L("lim:Output L", "oL:In 2")
+        L(xl, "oL:In 2")
         L("inR:Out", "oR:In 1")
-        L("lim:Output R", "oR:In 2")
+        L(xr, "oR:In 2")
 
     def spatial(self, xl, xr):
         n, L = self.node, self.link
@@ -395,12 +392,6 @@ def controls(cfg, profile, wet, speaker_hpf=False):
         c["cfD%s:Delay (s)" % side] = 0.0003
     c["cL:Gain 1"] = c["cR:Gain 1"] = 1.0 / (1.0 + g2)
     c["cL:Gain 2"] = c["cR:Gain 2"] = g2 / (1.0 + g2)
-    # limiter: -1 dBFS ceiling, never lifts the level
-    c["lim:Threshold (G)"] = lin(-1.0)
-    c["lim:Gain boost"] = 0.0
-    c["lim:Automatic level regulation"] = 0.0
-    c["lim:Input gain (G)"] = 1.0
-    c["lim:Output gain (G)"] = 1.0
     # spatial
     mode = p["spatial"]
     if mode != "off":
