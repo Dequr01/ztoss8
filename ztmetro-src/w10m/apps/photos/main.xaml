@@ -1,0 +1,39 @@
+<Grid Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'>
+  <Grid x:Name='collection'>
+    <Grid.RowDefinitions><RowDefinition Height='48'/><RowDefinition/><RowDefinition Height='Auto'/></Grid.RowDefinitions>
+    <TextBlock Text='[[Pictures|图片]]' Margin='12,0' FontSize='15' FontWeight='SemiBold' VerticalAlignment='Center'/>
+    <TextBlock x:Name='count' Margin='12,0' FontSize='13' HorizontalAlignment='Right' VerticalAlignment='Center' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'/>
+    <ProgressBar x:Name='busy' IsIndeterminate='True' VerticalAlignment='Bottom'/>
+    <GridView x:Name='grid' Grid.Row='1' SelectionMode='None' IsItemClickEnabled='True' Padding='1,0'>
+      <GridView.ItemsPanel><ItemsPanelTemplate><ItemsWrapGrid Orientation='Horizontal' ItemWidth='119' ItemHeight='119'/></ItemsPanelTemplate></GridView.ItemsPanel>
+      <GridView.ItemContainerTransitions><TransitionCollection/></GridView.ItemContainerTransitions>
+      <GridView.ItemContainerStyle><Style TargetType='GridViewItem'>
+        <Setter Property='Margin' Value='1'/><Setter Property='Padding' Value='0'/><Setter Property='MinWidth' Value='0'/><Setter Property='MinHeight' Value='0'/>
+        <Setter Property='HorizontalAlignment' Value='Stretch'/><Setter Property='VerticalAlignment' Value='Stretch'/><Setter Property='HorizontalContentAlignment' Value='Stretch'/><Setter Property='VerticalContentAlignment' Value='Stretch'/>
+      </Style></GridView.ItemContainerStyle>
+      <GridView.ItemTemplate><DataTemplate><Grid Background='{ThemeResource SystemControlBackgroundListLowBrush}'><Image Stretch='UniformToFill' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid></DataTemplate></GridView.ItemTemplate>
+    </GridView>
+    <TextBlock x:Name='nothing' Grid.Row='1' Visibility='Collapsed' Margin='12' TextWrapping='Wrap' FontSize='15' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'
+      Text='[[There are no pictures yet. Those in Pictures, Camera Roll and Saved Pictures show up here.|还没有图片。“图片”“本机照片”和“保存的图片”里的图片会显示在这里。]]'/>
+    <CommandBar Grid.Row='2'><AppBarButton x:Name='refresh' Icon='Refresh' Label='[[Refresh|刷新]]'/></CommandBar>
+  </Grid>
+
+  <Grid x:Name='viewer' Visibility='Collapsed' Background='Black' RequestedTheme='Dark'>
+    <FlipView x:Name='flip' Background='Black'>
+      <FlipView.ItemContainerStyle><Style TargetType='FlipViewItem'><Setter Property='HorizontalContentAlignment' Value='Stretch'/><Setter Property='VerticalContentAlignment' Value='Stretch'/></Style></FlipView.ItemContainerStyle>
+      <FlipView.ItemTemplate><DataTemplate>
+        <ScrollViewer x:Name='z' ZoomMode='Enabled' MinZoomFactor='1' MaxZoomFactor='8' HorizontalScrollMode='Auto' VerticalScrollMode='Auto' HorizontalScrollBarVisibility='Hidden' VerticalScrollBarVisibility='Hidden' Background='Transparent'>
+          <Grid Width='{Binding ViewportWidth, ElementName=z}' Height='{Binding ViewportHeight, ElementName=z}'><Image Stretch='Uniform' Source='{Binding Converter={StaticResource picture}}'/></Grid>
+        </ScrollViewer>
+      </DataTemplate></FlipView.ItemTemplate>
+    </FlipView>
+    <Grid x:Name='top' Height='48' VerticalAlignment='Top' Background='#99000000' IsHitTestVisible='False'>
+      <TextBlock x:Name='name' Margin='12,0,90,0' FontSize='15' FontWeight='SemiBold' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+      <TextBlock x:Name='place' Margin='12,0' FontSize='13' HorizontalAlignment='Right' VerticalAlignment='Center'/>
+    </Grid>
+    <CommandBar x:Name='bottom' VerticalAlignment='Bottom' Background='#99000000'>
+      <AppBarButton x:Name='erase' Icon='Delete' Label='[[Delete|删除]]'/>
+      <AppBarButton x:Name='details' Label='[[Details|详细信息]]'><AppBarButton.Icon><FontIcon Glyph='&#xE946;'/></AppBarButton.Icon></AppBarButton>
+    </CommandBar>
+  </Grid>
+</Grid>

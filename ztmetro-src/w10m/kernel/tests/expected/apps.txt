@@ -1,0 +1,31 @@
+--- none
+[exit 0]
+[registry] the installer of the apps has ended, but Settings is not in apps/Data/ProgramData/Microsoft/Windows/AppRepository/Packages
+--- Packages
+[exit 0]
+POCKETNT.APPS
+[registry] the apps of the image have been installed
+--- PACKAGES
+[exit 0]
+POCKETNT.APPS
+[registry] the apps of the image have been installed
+--- C:\Programs\W10M\setup.exe /c exit
+[exit 0]
+--- C:\Programs\W10M\setup.exe /c C:\Windows\System32\reg.exe ChecksApps
+The operation completed successfully.
+[exit 0]
+[registry] W10MApps has ended, and has not said that all apps are there
+--- C:\Windows\System32\AppPreInstaller.exe /c exit
+[exit 0]
+--- C:\Programs\W10M\setup.exe /c for /l %i in (0,0,1) do @rem
+[exit 137]
+--- C:\Programs\W10M\setup.exe /c exit
+[exit 0]
+[registry] W10MApps has ended, and has not said that all apps are there
+--- C:\Programs\W10M\setup.exe /c C:\Windows\System32\reg.exe AppsComplete & for /l %i in (0,0,1) do @rem
+The operation completed successfully.
+[exit 137]
+--- C:\Programs\W10M\setup.exe /c exit
+[exit 0]
+POCKETNT.APPS
+[registry] the apps of the image have been installed

@@ -1,0 +1,43 @@
+a value is asked for: 103
+the same value again: no, 103
+a new key in it: no, 103
+a value below: no, 103
+another value: yes, 10c
+one more, and nobody waits: no, 10c
+the next call: 0, at once: yes, 10c
+the one after: no, 103
+the value is deleted: yes, 10c
+names: a value: no, 103
+names: a key below: no, 103
+names: a key is deleted: yes, 10c
+names: a key is renamed: yes, 10c
+the tree: a value two below, in what was renamed: yes, 10c
+the tree: a key below, whatever the second call asked for: yes, 10c
+the tree: a descriptor: yes, 10c
+one of two handles is closed: no, 103
+the other is closed: yes, 10b
+the key is deleted: yes, 10b
+and asked again: c000017c
+a call that waits: 10c, 10c
+with an APC: 103
+APC with 42, 10c, 0
+asleep: c0
+asked by a thread that ends: 103
+that thread has ended: yes, 10b
+asked by a thread that ends: 103
+one that outlives it: no, 0
+then a change: yes, 0
+that without an event: c000000d, with an APC: c000000d, a wrong filter: c000000d
+two keys: 103
+a value in the other: yes, 10c
+again: 103
+a value in the first: yes, 10c
+in a transaction: no, 103
+it is committed: yes, 10c
+another process sets a value: yes, 10c
+... two below: yes, 10c
+... again: yes, 10c
+... deletes the key: yes, 10b
+1000 changes: the last value is seen, after at most as many calls
+cleaned up: 0
+[exit 0]

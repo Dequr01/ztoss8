@@ -1,0 +1,28 @@
+The operation completed successfully.
+[exit 0]
+The operation completed successfully.
+The operation completed successfully.
+
+HKEY_LOCAL_MACHINE\SOFTWARE\Journal
+    before    REG_SZ    1
+    next    REG_SZ    2
+    after    REG_SZ    3
+
+[exit 0]
+2
+
+HKEY_LOCAL_MACHINE\SOFTWARE\Journal
+    before    REG_SZ    1
+    next    REG_SZ    2
+    after    REG_SZ    3
+
+[exit 0]
+
+HKEY_LOCAL_MACHINE\SOFTWARE\Journal
+    before    REG_SZ    1
+    next    REG_SZ    2
+    after    REG_SZ    3
+
+HKEY_LOCAL_MACHINE\SOFTWARE\Journal\key0
+
+[exit 0]

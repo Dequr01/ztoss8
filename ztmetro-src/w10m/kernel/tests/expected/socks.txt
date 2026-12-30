@@ -1,0 +1,38 @@
+WSAStartup: 0
+connected: 1, from this device 1, 16 bytes of address
+the other side's address: 0, the right port 1
+send 11, receive 11 "hello world"
+three buffers: 0, 9 bytes; into two: 0, 9 bytes "abcd" "efghi"
+receive later: pending, wait 0, 8 bytes "late" "r on", status 0
+with a routine: pending, wait c0, called 1 times: error 0, 7 bytes, the right OVERLAPPED 1
+cancelled: pending, 1, wait 0, status c0000120
+at a port: pending, 1, 9 bytes, key 1234, the right OVERLAPPED 1
+after the end: 0 bytes
+datagram: 0, 8 bytes; 0, 8 bytes "abcd" "efgh", from the right port 1, 16 bytes of address
+later: pending, wait 0, status 0, 8 bytes, from the right port 1, 16 bytes of address
+packet info: 0, WSARecvMsg 0, 1 bytes
+message: 0, 8 bytes; 0, 8 bytes "efgh", from the right port 1, control 1: level 0, type 19, to 127.0.0.1 1; without room: 10040
+connected: 1, from this device 1, 16 bytes of address
+select: 2, to read 0, to write 2; with data 1, the right one 1
+poll: 1, 0 110 0
+events: 0, wait 0, 0, 1, error 0, reset 1
+closed: wait 0, 0, 20
+AcceptEx: pending, ConnectEx: goes on, wait 0 0, status 0 0, sent 5, received 5 "first"
+addresses: 16 16, the right ports 1 1
+context: 0 0, back 5 "back"
+not waiting: 0, connect 10035, select 1, receive 10035
+nothing is sent: pending, connect 0, wait 102, the accepted one closes: wait 0, status c0000120
+nothing is sent: pending, connect 0, wait 102, the listener closes: wait 0, status c0000120
+nothing is sent: pending, wait 102, the accepted one closes: wait 0, status c0000120
+nothing is sent: pending, wait 102, the listener closes: wait 0, status c0000120
+no delay: 0 0 1, type 0 1, buffer 0 0 8000
+the owner of the channels that wake the device: 0
+GetAddrInfoW: 0, right 1
+adapters: 111 0, some 1, all with names 1, loopback 1 with 127.0.0.1 1
+addresses: 0, 127.0.0.1 1; interfaces: 0, some 1; the way to 127.0.0.1: 0, from it 1
+its interface: 0 0, the same 1, as in the row 1
+the way to ::1: 0, from it 1, by the same interface 1
+the list of who listens: 0, 0 entries (Android shows it to no app)
+echo: 1, status 0, from 127.0.0.1 1, 4 bytes "echo"
+end
+[exit 0]

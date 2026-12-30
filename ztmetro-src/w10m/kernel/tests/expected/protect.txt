@@ -1,0 +1,26 @@
+svchost at 51: level 51, said at creation 11, long basic information 0 flags 1
+  handles: process 103800, thread 101c02
+  read c0000022, write c0000022, allocate c0000022, set c0000022, thread c0000022, context c0000022
+  duplicate with all rights c0000022, with one 0, into it c0000022, out of it c0000022
+  opened by who made it: 1000 gets 1000 800 gets 800 2000 gets 2000 100000 gets 100000 1 gets 1 2 c0000022 8 c0000022 10 c0000022 20 c0000022 40 c0000022 200 c0000022 400 c0000022 1fffff c0000022 2000000 c0000022 80000000 c0000022
+  its thread: 2 gets 1002 800 gets 800 1000 gets 1000 1 c0000022 8 c0000022 10 c0000022 20 c0000022 40 c0000022 200 c0000022 1fffff c0000022
+System: 1000 gets 1000 800 c0000022 2000 c0000022 100000 gets 100000 1 c0000022 2 c0000022 8 c0000022 10 c0000022
+svchost as usual: level 0, said at creation 0, long basic information 0 flags 0
+  handles: process 1fffff, thread 1fffff
+  read 0, write 0, allocate 0, set 0, thread not refused, context not refused
+  duplicate with all rights 0, with one 0, into it 0, out of it not refused
+made with all rights: c0000022
+the attribute without the flag: c000000d
+the flag with level 0: level 0
+the flag alone: c0000428
+svchost at 61: c0000428
+svchost at 52: c0000428
+svchost at 31: c0000428
+services at 61: level 61
+cmd at 51: c0000428
+this program at 51: c0000428
+a copy of svchost at 51: level 51
+with one byte changed: c0000428
+a program with a strange DLL ends with c000007b, at 51 with c0000428
+CreateProcess: level 51
+[exit 0]

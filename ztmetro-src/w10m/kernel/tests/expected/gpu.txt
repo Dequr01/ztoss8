@@ -1,0 +1,223 @@
+--- the GPU is for: 0
+drawn by WARP
+  cleared, cc: cc, a shader reads cc000000
+  drawn, 66: 66, a shader reads 66000000
+  added to .2, 99: 99, a shader reads 99000000
+  over .2, ff: ff, a shader reads ff000000
+  times the target's .2, 33: 33, a shader reads 33000000
+  times the constant's .4, 66: 66, a shader reads 66000000
+  only alpha written, 99: 99, a shader reads 99000000
+  all but alpha written, 33: 33, a shader reads 33000000
+  a view for any order cleared, cc: cc, a shader reads cc000000
+  written by a compute shader, 66: 66, a shader reads 66000000
+  lists that a shader reads: ff996633 ff339999, ffcc3366 ff339999
+  both anew: ffcccccc ff339999, ff9933ff ff33ccff
+  far into long lists: ff996633 ff0080ff ff563412 ffffffff, outside of them: ff000000, how long: ff0000ff
+  a list that a shader adds to twice, in hundredths: 100 80 220 300
+  a picture of a camera's kind: c88001 a5a356, a shader reads c88001 a5a356
+  written into a staging texture: c88001 a5a356, a shader reads c88001 a5a356
+  its last quarter copied to the first: a6a245 a5a356, a shader reads a6a245 a5a356
+  the last quarter renewed, 55: a6a245 555555, a shader reads a6a245 555555
+  both parts drawn to, 33 66 99: 996633 996633, a shader reads 996633 996633
+  written into a staging texture: ff000003 ff000707
+  a part copied over itself: ff000000 ff000000 ff000606
+  two parts of a view cleared: ff0000ff ff000000 ff0000ff ff000000
+  constants from the middle of a buffer: ff6699cc, from its start: ff996633
+  black letters on white, by colour: ffffbf7f ff007fbf ff000000
+  sums of differences: c3ffbc0b
+  the other program draws with WARP
+  red, the view stays bound: seen
+  green, the view stays bound: seen
+  blue, the view is bound again: seen
+  white, the view is bound again: seen
+  yellow, copied: seen
+  cyan, copied: seen
+  the other draws red, its maker sees it: yes
+  the other draws green, its maker sees it: yes
+  the other draws blue, its maker sees it: yes
+  behind a mutex: red: seen
+  behind a mutex: the other has answered with white: yes
+  behind a mutex: green: seen
+  behind a mutex: the other has answered with yellow: yes
+  behind a mutex: blue: seen
+  behind a mutex: the other has answered with cyan: yes
+[exit 0]
+--- the GPU is for: gpu.exe
+drawn by the GPU
+  cleared, cc: cc, a shader reads cc000000
+  drawn, 66: 66, a shader reads 66000000
+  added to .2, 99: 99, a shader reads 99000000
+  over .2, ff: ff, a shader reads ff000000
+  times the target's .2, 33: 33, a shader reads 33000000
+  times the constant's .4, 66: 66, a shader reads 66000000
+  only alpha written, 99: 99, a shader reads 99000000
+  all but alpha written, 33: 33, a shader reads 33000000
+  a view for any order cleared, cc: cc, a shader reads cc000000
+  written by a compute shader, 66: 66, a shader reads 66000000
+  lists that a shader reads: ff996633 ff339999, ffcc3366 ff339999
+  both anew: ffcccccc ff339999, ff9933ff ff33ccff
+  far into long lists: ff996633 ff0080ff ff563412 ffffffff, outside of them: ff000000, how long: ff0000ff
+  a list that a shader adds to twice, in hundredths: 100 80 220 300
+  a picture of a camera's kind: c88001 a5a356, a shader reads c88001 a5a356
+  written into a staging texture: c88001 a5a356, a shader reads c88001 a5a356
+  its last quarter copied to the first: a6a245 a5a356, a shader reads a6a245 a5a356
+  the last quarter renewed, 55: a6a245 555555, a shader reads a6a245 555555
+  both parts drawn to, 33 66 99: 996633 996633, a shader reads 996633 996633
+  written into a staging texture: ff000003 ff000707
+  a part copied over itself: ff000000 ff000000 ff000606
+  two parts of a view cleared: ff0000ff ff000000 ff0000ff ff000000
+  constants from the middle of a buffer: ff6699cc, from its start: ff996633
+  black letters on white, by colour: ffffbf7f ff007fbf ff000000
+  sums of differences: c3ffbc0b
+  the kernel copies 64 KB: 0, 0; one byte more than there is: c0000005; to where that is too much: c0000005; to an end beyond all memory: c0000005
+  the other program draws with WARP
+  red, the view stays bound: seen
+  green, the view stays bound: seen
+  blue, the view is bound again: seen
+  white, the view is bound again: seen
+  yellow, copied: seen
+  cyan, copied: seen
+  the other draws red, its maker sees it: yes
+  the other draws green, its maker sees it: yes
+  the other draws blue, its maker sees it: yes
+  behind a mutex: red: seen
+  behind a mutex: the other has answered with white: yes
+  behind a mutex: green: seen
+  behind a mutex: the other has answered with yellow: yes
+  behind a mutex: blue: seen
+  behind a mutex: the other has answered with cyan: yes
+[exit 0]
+--- the GPU is for: gpu32.exe
+drawn by WARP
+  cleared, cc: cc, a shader reads cc000000
+  drawn, 66: 66, a shader reads 66000000
+  added to .2, 99: 99, a shader reads 99000000
+  over .2, ff: ff, a shader reads ff000000
+  times the target's .2, 33: 33, a shader reads 33000000
+  times the constant's .4, 66: 66, a shader reads 66000000
+  only alpha written, 99: 99, a shader reads 99000000
+  all but alpha written, 33: 33, a shader reads 33000000
+  a view for any order cleared, cc: cc, a shader reads cc000000
+  written by a compute shader, 66: 66, a shader reads 66000000
+  lists that a shader reads: ff996633 ff339999, ffcc3366 ff339999
+  both anew: ffcccccc ff339999, ff9933ff ff33ccff
+  far into long lists: ff996633 ff0080ff ff563412 ffffffff, outside of them: ff000000, how long: ff0000ff
+  a list that a shader adds to twice, in hundredths: 100 80 220 300
+  a picture of a camera's kind: c88001 a5a356, a shader reads c88001 a5a356
+  written into a staging texture: c88001 a5a356, a shader reads c88001 a5a356
+  its last quarter copied to the first: a6a245 a5a356, a shader reads a6a245 a5a356
+  the last quarter renewed, 55: a6a245 555555, a shader reads a6a245 555555
+  both parts drawn to, 33 66 99: 996633 996633, a shader reads 996633 996633
+  written into a staging texture: ff000003 ff000707
+  a part copied over itself: ff000000 ff000000 ff000606
+  two parts of a view cleared: ff0000ff ff000000 ff0000ff ff000000
+  constants from the middle of a buffer: ff6699cc, from its start: ff996633
+  black letters on white, by colour: ffffbf7f ff007fbf ff000000
+  sums of differences: c3ffbc0b
+  the other program draws with the GPU
+  red, the view stays bound: seen
+  green, the view stays bound: seen
+  blue, the view is bound again: seen
+  white, the view is bound again: seen
+  yellow, copied: seen
+  cyan, copied: seen
+  the other draws red, its maker sees it: yes
+  the other draws green, its maker sees it: yes
+  the other draws blue, its maker sees it: yes
+  behind a mutex: red: seen
+  behind a mutex: the other has answered with white: yes
+  behind a mutex: green: seen
+  behind a mutex: the other has answered with yellow: yes
+  behind a mutex: blue: seen
+  behind a mutex: the other has answered with cyan: yes
+[exit 0]
+--- the GPU is for: gpu.exe,gpu32.exe
+drawn by the GPU
+  cleared, cc: cc, a shader reads cc000000
+  drawn, 66: 66, a shader reads 66000000
+  added to .2, 99: 99, a shader reads 99000000
+  over .2, ff: ff, a shader reads ff000000
+  times the target's .2, 33: 33, a shader reads 33000000
+  times the constant's .4, 66: 66, a shader reads 66000000
+  only alpha written, 99: 99, a shader reads 99000000
+  all but alpha written, 33: 33, a shader reads 33000000
+  a view for any order cleared, cc: cc, a shader reads cc000000
+  written by a compute shader, 66: 66, a shader reads 66000000
+  lists that a shader reads: ff996633 ff339999, ffcc3366 ff339999
+  both anew: ffcccccc ff339999, ff9933ff ff33ccff
+  far into long lists: ff996633 ff0080ff ff563412 ffffffff, outside of them: ff000000, how long: ff0000ff
+  a list that a shader adds to twice, in hundredths: 100 80 220 300
+  a picture of a camera's kind: c88001 a5a356, a shader reads c88001 a5a356
+  written into a staging texture: c88001 a5a356, a shader reads c88001 a5a356
+  its last quarter copied to the first: a6a245 a5a356, a shader reads a6a245 a5a356
+  the last quarter renewed, 55: a6a245 555555, a shader reads a6a245 555555
+  both parts drawn to, 33 66 99: 996633 996633, a shader reads 996633 996633
+  written into a staging texture: ff000003 ff000707
+  a part copied over itself: ff000000 ff000000 ff000606
+  two parts of a view cleared: ff0000ff ff000000 ff0000ff ff000000
+  constants from the middle of a buffer: ff6699cc, from its start: ff996633
+  black letters on white, by colour: ffffbf7f ff007fbf ff000000
+  sums of differences: c3ffbc0b
+  the kernel copies 64 KB: 0, 0; one byte more than there is: c0000005; to where that is too much: c0000005; to an end beyond all memory: c0000005
+  the other program draws with the GPU
+  red, the view stays bound: seen
+  green, the view stays bound: seen
+  blue, the view is bound again: seen
+  white, the view is bound again: seen
+  yellow, copied: seen
+  cyan, copied: seen
+  the other draws red, its maker sees it: yes
+  the other draws green, its maker sees it: yes
+  the other draws blue, its maker sees it: yes
+  behind a mutex: red: seen
+  behind a mutex: the other has answered with white: yes
+  behind a mutex: green: seen
+  behind a mutex: the other has answered with yellow: yes
+  behind a mutex: blue: seen
+  behind a mutex: the other has answered with cyan: yes
+[exit 0]
+--- made by the 32-bit one, on a GPU with as small texel buffers as a phone's
+drawn by the GPU
+  cleared, cc: cc, a shader reads cc000000
+  drawn, 66: 66, a shader reads 66000000
+  added to .2, 99: 99, a shader reads 99000000
+  over .2, ff: ff, a shader reads ff000000
+  times the target's .2, 33: 33, a shader reads 33000000
+  times the constant's .4, 66: 66, a shader reads 66000000
+  only alpha written, 99: 99, a shader reads 99000000
+  all but alpha written, 33: 33, a shader reads 33000000
+  a view for any order cleared, cc: cc, a shader reads cc000000
+  written by a compute shader, 66: 66, a shader reads 66000000
+  lists that a shader reads: ff996633 ff339999, ffcc3366 ff339999
+  both anew: ffcccccc ff339999, ff9933ff ff33ccff
+  far into long lists: ff996633 ff0080ff ff563412 ffffffff, outside of them: ff000000, how long: ff0000ff
+  a list that a shader adds to twice, in hundredths: 100 80 220 300
+  a picture of a camera's kind: c88001 a5a356, a shader reads c88001 a5a356
+  written into a staging texture: c88001 a5a356, a shader reads c88001 a5a356
+  its last quarter copied to the first: a6a245 a5a356, a shader reads a6a245 a5a356
+  the last quarter renewed, 55: a6a245 555555, a shader reads a6a245 555555
+  both parts drawn to, 33 66 99: 996633 996633, a shader reads 996633 996633
+  written into a staging texture: ff000003 ff000707
+  a part copied over itself: ff000000 ff000000 ff000606
+  two parts of a view cleared: ff0000ff ff000000 ff0000ff ff000000
+  constants from the middle of a buffer: ff6699cc, from its start: ff996633
+  black letters on white, by colour: ffffbf7f ff007fbf ff000000
+  sums of differences: c3ffbc0b
+  the kernel copies 64 KB: 0, 0; one byte more than there is: c0000005; to where that is too much: c0000005; to an end beyond all memory: c0000005
+  the other program draws with the GPU
+  red, the view stays bound: seen
+  green, the view stays bound: seen
+  blue, the view is bound again: seen
+  white, the view is bound again: seen
+  yellow, copied: seen
+  cyan, copied: seen
+  the other draws red, its maker sees it: yes
+  the other draws green, its maker sees it: yes
+  the other draws blue, its maker sees it: yes
+  behind a mutex: red: seen
+  behind a mutex: the other has answered with white: yes
+  behind a mutex: green: seen
+  behind a mutex: the other has answered with yellow: yes
+  behind a mutex: blue: seen
+  behind a mutex: the other has answered with cyan: yes
+[exit 0]

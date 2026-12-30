@@ -1,0 +1,36 @@
+<Grid Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'>
+  <Grid.RowDefinitions><RowDefinition Height='48'/><RowDefinition Height='Auto'/><RowDefinition/><RowDefinition Height='Auto'/></Grid.RowDefinitions>
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='Auto'/></Grid.ColumnDefinitions>
+    <TextBlock x:Name='name' Margin='12,0' FontSize='15' FontWeight='SemiBold' VerticalAlignment='Center' TextTrimming='CharacterEllipsis'/>
+    <TextBlock x:Name='state' Grid.Column='1' Padding='12,14,12,14' FontSize='13' VerticalAlignment='Center' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'/>
+  </Grid>
+  <Grid x:Name='search' Grid.Row='1' Visibility='Collapsed' Padding='12,0,0,8'>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='Auto'/><ColumnDefinition Width='Auto'/><ColumnDefinition Width='Auto'/></Grid.ColumnDefinitions>
+    <TextBox x:Name='what' PlaceholderText='[[Find|查找]]' IsSpellCheckEnabled='False' IsTextPredictionEnabled='False' VerticalAlignment='Center'/>
+    <Button x:Name='up' Grid.Column='1' Width='44' Height='40' Padding='0' Background='Transparent' FontFamily='Segoe MDL2 Assets' Content='&#xE74A;'/>
+    <Button x:Name='down' Grid.Column='2' Width='44' Height='40' Padding='0' Background='Transparent' FontFamily='Segoe MDL2 Assets' Content='&#xE74B;'/>
+    <Button x:Name='shut' Grid.Column='3' Width='44' Height='40' Padding='0' Background='Transparent' FontFamily='Segoe MDL2 Assets' Content='&#xE711;'/>
+  </Grid>
+  <TextBox x:Name='text' Grid.Row='2' AcceptsReturn='True' TextWrapping='Wrap' IsSpellCheckEnabled='False' BorderThickness='0' Padding='12,4,12,12' VerticalAlignment='Stretch' FontSize='15'
+           PlaceholderText='[[Write something, or open a file.|写点什么，或者打开一个文件。]]' ScrollViewer.VerticalScrollBarVisibility='Auto' ScrollViewer.IsVerticalRailEnabled='True'>
+    <TextBox.Resources>
+      <SolidColorBrush x:Key='TextControlBackground' Color='Transparent'/><SolidColorBrush x:Key='TextControlBackgroundPointerOver' Color='Transparent'/><SolidColorBrush x:Key='TextControlBackgroundFocused' Color='Transparent'/>
+      <SolidColorBrush x:Key='TextControlForegroundFocused' Color='{StaticResource SystemBaseHighColor}'/><SolidColorBrush x:Key='TextControlPlaceholderForegroundFocused' Color='{StaticResource SystemBaseMediumLowColor}'/>
+    </TextBox.Resources>
+  </TextBox>
+  <ProgressBar x:Name='busy' Grid.Row='2' IsIndeterminate='True' VerticalAlignment='Top' Visibility='Collapsed'/>
+  <CommandBar Grid.Row='3'>
+    <AppBarButton x:Name='blank' Icon='Add' Label='[[New|新建]]'/>
+    <AppBarButton x:Name='open' Icon='OpenFile' Label='[[Open|打开]]'><AppBarButton.Flyout><MenuFlyout x:Name='recent' Placement='Top'/></AppBarButton.Flyout></AppBarButton>
+    <AppBarButton x:Name='save' Icon='Save' Label='[[Save|保存]]'/>
+    <AppBarButton x:Name='find' Icon='Find' Label='[[Find|查找]]'/>
+    <CommandBar.SecondaryCommands>
+      <AppBarButton x:Name='save_as' Label='[[Save as|另存为]]'/>
+      <AppBarToggleButton x:Name='wrap' Label='[[Word wrap|自动换行]]' IsChecked='True'/>
+      <AppBarButton x:Name='larger' Label='[[Larger letters|放大文字]]'/>
+      <AppBarButton x:Name='smaller' Label='[[Smaller letters|缩小文字]]'/>
+      <AppBarButton x:Name='coding' Label='[[Encoding|编码]]'/>
+    </CommandBar.SecondaryCommands>
+  </CommandBar>
+</Grid>

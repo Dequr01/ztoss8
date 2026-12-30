@@ -1,0 +1,30 @@
+load: c0000005, read there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+store and add: c0000005, write there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+subtract and load: c0000005, read there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+load many: c0000005, read there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+load many with the base: c0000005, read there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+store many: c0000005, write there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+store two: c0000005, write there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+store vectors: c0000005, write there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+load vectors: c0000005, read there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+load exclusive: c0000005, read there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+load a byte: c0000005, read there, at the instruction yes, base kept, r1 1, flags 6, then r1 2
+in an IT block: r1 1, flags 6, returned 105
+with others left: IT f, returned 101
+read only: c0000005, write
+illegal: c000001d with 0 parameters, at the instruction yes, returned 7
+breakpoint: 80000003 with 1 parameters, at the instruction yes, returned 7
+assertion: c0000420 with 0 parameters, at the instruction yes, returned 7
+division by zero: c0000094 with 0 parameters, at the instruction yes, returned 7
+illegal in an IT block: c000001d with 0 parameters, at the instruction yes, returned 9
+  IT a
+call of address 0: c0000005 at 0, returned 9
+no code: c0000005 at 100, read of 100
+data: c0000005, there, read
+guard page: 80000001, written 7
+raised: e0001234 with 11, 22
+debug print: 0
+apcs: 2, the last with 43, sleep c0, registers kept
+timer: 1, sleep c0
+read: 1, 64 bytes, sleep c0
+[exit 0]

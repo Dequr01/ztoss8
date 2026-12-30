@@ -1,0 +1,88 @@
+  a directory in C:\Windows: yes
+  a file in it: yes
+  a directory in it: yes
+  one in C:\Programs with a list: yes
+an app turns on a privilege
+  to debug: c0000061
+  to restore: c0000061
+  to take what is another's: c0000061
+  for a larger working set: 0
+an app opens a file there
+  read: yes
+  write: error 5
+  append: error 5
+  delete: error 5
+  change rights: error 5
+  take it: error 5
+  attributes: error 5
+  overwrite: error 5
+  empty: error 5
+  whatever is allowed: yes
+    then write: error 5
+    its attributes: error 5
+    delete: error 5
+    its rights: error 5
+by another name
+  capitals: error 5
+  a detour: error 5
+  the disk: error 5
+  a short name: error 3
+  its data: error 5
+  a stream: error 5
+new ones
+  a file: error 5
+  a directory: error 5
+  a DLL of Windows: error 5
+  among the programs: error 5
+  among the hives: error 5
+taken away
+  deleted: error 5
+  by its name: c0000022
+  on closing: error 5
+  a directory: error 5
+  a directory on closing: error 5
+  moved out: error 5
+  another name: error 5
+  a file of its own: yes
+    moved there: error 5
+    over one there: error 5
+    deleted: yes
+  the directory: error 5
+  all of Windows: error 5
+with a handle that it was given
+  write: error 5
+  longer: error 5
+  attributes: error 5
+  delete: error 5
+  another name: error 5
+  its rights: c0000022
+  a section of it to write into: error 5
+  a section it was given: error 5
+    to read: yes
+    then to write: error 87
+by the registry
+  a new hive: c0000022
+  the file as a hive: c0000022
+  a key into the file: c0000022
+where the list lets it
+  a new file: yes
+    deleted: yes
+the file: a file., 7 bytes
+  deleted: yes
+  below: yes
+  the directory: yes
+  the other: yes
+[exit 0]
+  a directory in C:\Windows: yes
+  a file in it: yes
+  a directory in it: yes
+  one in C:\Programs with a list: yes
+  write: yes
+  a new file: yes
+  deleted: yes
+the file: a file., 7 bytes
+  deleted: yes
+  below: yes
+  the directory: yes
+  the other: yes
+[exit 0]

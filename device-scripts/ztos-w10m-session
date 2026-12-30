@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export ZTOW10M_DIR="${ZTOW10M_DIR:-/var/lib/ztos-w10m}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export PIPEWIRE_RUNTIME_DIR="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
+
+if [ ! -d "$ZTOW10M_DIR/drive" ]; then
+    echo "[ztos-w10m-session] ERROR: W10M drive not found at $ZTOW10M_DIR/drive" >&2
+    echo "[ztos-w10m-session] Unpack a windows.w10p image into $ZTOW10M_DIR/drive first." >&2
+    exit 1
+fi
+
+exec /usr/local/bin/ztos-w10m-host \
+    --session ztos-w10m \
+    --dir "$ZTOW10M_DIR" \
+    --kernel /usr/local/bin/pocketnt

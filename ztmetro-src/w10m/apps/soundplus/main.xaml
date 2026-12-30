@@ -1,0 +1,39 @@
+<Grid Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'>
+  <Grid.RowDefinitions>
+    <RowDefinition Height='Auto'/>
+    <RowDefinition Height='Auto'/>
+    <RowDefinition Height='Auto'/>
+    <RowDefinition/>
+    <RowDefinition Height='Auto'/>
+  </Grid.RowDefinitions>
+  <StackPanel Padding='16,12,16,8'>
+    <TextBlock Text='SOUND+' FontSize='14' FontWeight='SemiBold' Foreground='{ThemeResource SystemControlHighlightAccentBrush}'/>
+    <TextBlock x:Name='status' Text='ztos-soundd' FontSize='20' FontWeight='Light'/>
+  </StackPanel>
+  <StackPanel Grid.Row='1' Padding='16,4' Spacing='6'>
+    <TextBlock Text='PRESETS' FontSize='12' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'/>
+    <StackPanel Orientation='Horizontal' Spacing='6'>
+      <Button x:Name='p_micro' Content='Micro-Speaker'/>
+      <Button x:Name='p_harman' Content='Harman'/>
+      <Button x:Name='p_clean' Content='Clean Bass'/>
+      <Button x:Name='p_clarity' Content='Clarity'/>
+    </StackPanel>
+  </StackPanel>
+  <StackPanel Grid.Row='2' Padding='16,8' Spacing='6'>
+    <TextBlock Text='OUTPUT' FontSize='12' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'/>
+    <StackPanel Orientation='Horizontal' Spacing='6'>
+      <Button x:Name='o_auto' Content='Auto'/>
+      <Button x:Name='o_spk' Content='Speaker'/>
+      <Button x:Name='o_hp' Content='Headphones'/>
+      <Button x:Name='o_bt' Content='Bluetooth'/>
+    </StackPanel>
+    <TextBox x:Name='bt_mac' PlaceholderText='Bluetooth MAC (AA:BB:CC:DD:EE:FF)' IsSpellCheckEnabled='False'/>
+  </StackPanel>
+  <ScrollViewer Grid.Row='3' Padding='16,4'>
+    <TextBlock x:Name='details' TextWrapping='Wrap' FontSize='13' Text='Loading audio &amp; Bluetooth state...'/>
+  </ScrollViewer>
+  <CommandBar Grid.Row='4'>
+    <AppBarButton x:Name='bt_connect' Icon='Link' Label='BT Connect'/>
+    <AppBarButton x:Name='refresh' Icon='Refresh' Label='Refresh'/>
+  </CommandBar>
+</Grid>

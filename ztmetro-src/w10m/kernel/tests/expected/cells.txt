@@ -1,0 +1,4 @@
+one process: 0 wrong
+one of two: 0 wrong
+the other: 0 wrong
+[exit 0]

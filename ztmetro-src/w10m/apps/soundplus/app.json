@@ -1,0 +1,7 @@
+{
+  "name": "W10M.SoundPlus", "exe": "soundplus", "version": "1.0.0",
+  "title": ["Sound+", "音效+"], "about": ["EQ, audio routing, and Bluetooth via ztos-soundd", "通过 ztos-soundd 控制均衡器、输出与蓝牙"],
+  "product": "5b8f3c10-7a4e-4d0b-9f51-57310d000103",
+  "capabilities": ["internetClient", "privateNetworkClientServer"],
+  "icon": [["line", 24, 30, 24, 70, 6], ["line", 42, 18, 42, 82, 6], ["line", 60, 38, 60, 62, 6], ["line", 78, 26, 78, 74, 6]]
+}

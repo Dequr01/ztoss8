@@ -1,0 +1,53 @@
+--- with C:\t\views.exe
+a view of 68 KB: 0, memory is there: 1
+the server gets: 0, the right data
+the same one back: 0, the right data, ours too: the right data, deleted twice: 0 0, a third time: c000000d
+one of the server's: 0, the right data
+a view of 2048 KB: 0, memory is there: 1
+the server gets: 0, the right data
+the same one back: 0, the right data, ours too: the right data, deleted twice: 0 0, a third time: c000000d
+one of the server's: 0, the right data
+what is not sent:
+  an address inside the view: c000000d
+  nothing there: c000000d
+  memory of the program: c000000d
+  a view of the server: c000000d
+  a page too much: c000000d
+  nearly 4 GB: c000000d
+  a view that is deleted: c000000d
+  more data than message: c000000d
+the server got 1 of them, one of them the question for its view
+10000 calls: 0 went wrong
+after them: the memory is back
+another client has 32 views: 1, after its end: the memory is back
+views of 16 MB until c000009a: some
+the server can still make one: 0, the right data
+then 0 of 100 calls went wrong
+the server ends: 0
+--- with C:\t\views32.exe
+a view of 68 KB: 0, memory is there: 1
+the server gets: 0, the right data
+the same one back: 0, the right data, ours too: the right data, deleted twice: 0 0, a third time: c000000d
+one of the server's: 0, the right data
+a view of 2048 KB: 0, memory is there: 1
+the server gets: 0, the right data
+the same one back: 0, the right data, ours too: the right data, deleted twice: 0 0, a third time: c000000d
+one of the server's: 0, the right data
+what is not sent:
+  an address inside the view: c000000d
+  nothing there: c000000d
+  memory of the program: c000000d
+  a view of the server: c000000d
+  a page too much: c000000d
+  nearly 4 GB: c000000d
+  a view that is deleted: c000000d
+  more data than message: c000000d
+the server got 1 of them, one of them the question for its view
+10000 calls: 0 went wrong
+after them: the memory is back
+another client has 32 views: 1, after its end: the memory is back
+views of 16 MB until c000009a: some
+the server can still make one: 0, the right data
+then 0 of 100 calls went wrong
+the server ends: 0
+[exit 0]

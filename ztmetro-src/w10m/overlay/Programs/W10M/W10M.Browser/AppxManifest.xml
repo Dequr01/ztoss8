@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by apps/build.py. Do not edit. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" IgnorableNamespaces="uap mp">
+  <Identity Name="W10M.Browser" Publisher="CN=W10M" Version="1.0.9.0" ProcessorArchitecture="arm64" />
+  <mp:PhoneIdentity PhoneProductId="5b8f3c10-7a4e-4d0b-9f51-57310d000005" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
+  <Properties><DisplayName>ms-resource:Title</DisplayName><PublisherDisplayName>W10M</PublisherDisplayName><Logo>Assets\Store.png</Logo></Properties>
+  <Dependencies><TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.14393.0" MaxVersionTested="10.0.15254.0" /></Dependencies>
+  <Resources><Resource Language="en-US" /><Resource Language="zh-CN" /></Resources>
+  <Applications>
+    <Application Id="App" Executable="browser.exe" EntryPoint="W10M.Browser.App">
+      <uap:VisualElements DisplayName="ms-resource:Title" Description="ms-resource:About" BackgroundColor="transparent" Square150x150Logo="Assets\Tile.png" Square44x44Logo="Assets\Small.png">
+        <uap:DefaultTile Square71x71Logo="Assets\Tile71.png" ShortName="ms-resource:Title"><uap:ShowNameOnTiles><uap:ShowOn Tile="square150x150Logo" /></uap:ShowNameOnTiles></uap:DefaultTile>
+        <uap:SplashScreen Image="Assets\Splash.png" />
+      </uap:VisualElements>
+      <Extensions><uap:Extension Category="windows.fileTypeAssociation"><uap:FileTypeAssociation Name="page"><uap:DisplayName>ms-resource:Type_page</uap:DisplayName><uap:Logo>Assets\Small.png</uap:Logo><uap:SupportedFileTypes><uap:FileType>.htm</uap:FileType><uap:FileType>.html</uap:FileType></uap:SupportedFileTypes></uap:FileTypeAssociation></uap:Extension><uap:Extension Category="windows.protocol"><uap:Protocol Name="http"><uap:DisplayName>ms-resource:Title</uap:DisplayName></uap:Protocol></uap:Extension><uap:Extension Category="windows.protocol"><uap:Protocol Name="https"><uap:DisplayName>ms-resource:Title</uap:DisplayName></uap:Protocol></uap:Extension></Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><Capability Name="internetClient" /><Capability Name="privateNetworkClientServer" /></Capabilities>
+</Package>

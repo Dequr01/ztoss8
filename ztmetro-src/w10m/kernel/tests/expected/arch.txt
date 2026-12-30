@@ -1,0 +1,6 @@
+this process: 0, 12 bytes: faa64 201c4 0
+no process: 0, 12 bytes: 7aa64 201c4 0
+no handle: c0000008, 12 bytes: eeeeeeee eeeeeeee eeeeeeee
+room for one: c0000023, 12 bytes: eeeeeeee eeeeeeee eeeeeeee
+19: C:\Windows\SysArm32
+[exit 0]

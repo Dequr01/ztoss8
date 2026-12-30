@@ -1,0 +1,6 @@
+a query: 0, state 1, objects 1, events 2
+  closed
+a query with updates: 0, state 1, objects 2, events 2
+  closed
+all at once: 0, 1 objects
+[exit 0]

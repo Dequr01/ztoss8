@@ -1,0 +1,103 @@
+<Grid Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'>
+  <Grid.Resources>
+    <Style x:Key='Key' TargetType='Button'>
+      <Setter Property='HorizontalAlignment' Value='Stretch'/><Setter Property='VerticalAlignment' Value='Stretch'/>
+      <Setter Property='Margin' Value='1'/><Setter Property='Padding' Value='0'/><Setter Property='BorderThickness' Value='0'/>
+      <Setter Property='MinWidth' Value='0'/><Setter Property='MinHeight' Value='0'/><Setter Property='FontSize' Value='18'/>
+      <Setter Property='Background' Value='{ThemeResource SystemControlBackgroundListLowBrush}'/>
+    </Style>
+    <Style x:Key='Digit' TargetType='Button' BasedOn='{StaticResource Key}'>
+      <Setter Property='FontSize' Value='24'/><Setter Property='FontWeight' Value='SemiBold'/><Setter Property='Background' Value='{ThemeResource SystemControlBackgroundBaseLowBrush}'/>
+    </Style>
+    <Style x:Key='Sign' TargetType='Button' BasedOn='{StaticResource Key}'><Setter Property='FontFamily' Value='Segoe MDL2 Assets'/><Setter Property='FontSize' Value='18'/></Style>
+    <Style x:Key='Small' TargetType='Button' BasedOn='{StaticResource Key}'><Setter Property='Background' Value='Transparent'/><Setter Property='FontSize' Value='14'/></Style>
+    <Style x:Key='Bar' TargetType='Button' BasedOn='{StaticResource Small}'><Setter Property='FontFamily' Value='Segoe MDL2 Assets'/><Setter Property='FontSize' Value='20'/><Setter Property='Width' Value='48'/><Setter Property='Height' Value='48'/><Setter Property='Margin' Value='0'/></Style>
+  </Grid.Resources>
+  <Grid.RowDefinitions><RowDefinition Height='48'/><RowDefinition Height='24*' MaxHeight='190'/><RowDefinition x:Name='memory_row' Height='40'/><RowDefinition Height='76*'/></Grid.RowDefinitions>
+  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name='side' Width='0'/></Grid.ColumnDefinitions>
+
+  <Button x:Name='menu' Style='{StaticResource Bar}' Content='&#xE700;' HorizontalAlignment='Left' AutomationProperties.Name='[[Mode|模式]]'>
+    <Button.Flyout><MenuFlyout>
+      <MenuFlyoutItem x:Name='standard' Text='[[Standard|标准]]'/><MenuFlyoutItem x:Name='scientific' Text='[[Scientific|科学]]'/>
+    </MenuFlyout></Button.Flyout>
+  </Button>
+  <TextBlock x:Name='title' Margin='60,0,0,0' FontSize='15' FontWeight='SemiBold' VerticalAlignment='Center'/>
+  <Button x:Name='past' Style='{StaticResource Bar}' Content='&#xE81C;' HorizontalAlignment='Right' AutomationProperties.Name='[[History|历史记录]]'/>
+
+  <Grid x:Name='display' Grid.Row='1' Background='Transparent' Padding='12,0'>
+    <Grid.RowDefinitions><RowDefinition Height='*'/><RowDefinition Height='3*'/></Grid.RowDefinitions>
+    <FlyoutBase.AttachedFlyout><MenuFlyout>
+      <MenuFlyoutItem x:Name='copy' Text='[[Copy|复制]]'/><MenuFlyoutItem x:Name='paste' Text='[[Paste|粘贴]]'/>
+    </MenuFlyout></FlyoutBase.AttachedFlyout>
+    <ScrollViewer x:Name='line_scroll' HorizontalScrollBarVisibility='Hidden' HorizontalScrollMode='Auto' VerticalScrollBarVisibility='Disabled' VerticalScrollMode='Disabled'>
+      <TextBlock x:Name='line' FontSize='15' HorizontalAlignment='Right' VerticalAlignment='Bottom' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'/>
+    </ScrollViewer>
+    <Viewbox Grid.Row='1' StretchDirection='DownOnly' HorizontalAlignment='Right' VerticalAlignment='Center'>
+      <TextBlock x:Name='number' FontSize='60' FontWeight='SemiBold' Text='0'/>
+    </Viewbox>
+  </Grid>
+
+  <Grid x:Name='memory' Grid.Row='2'>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Button Style='{StaticResource Small}' x:Name='mc' Tag='MC' Content='MC'/><Button Style='{StaticResource Small}' x:Name='mr' Tag='MR' Content='MR' Grid.Column='1'/>
+    <Button Style='{StaticResource Small}' Tag='M+' Content='M+' Grid.Column='2'/><Button Style='{StaticResource Small}' Tag='M-' Content='M−' Grid.Column='3'/><Button Style='{StaticResource Small}' Tag='MS' Content='MS' Grid.Column='4'/>
+  </Grid>
+
+  <!-- the scientific keys are above the others, or left of them where the screen is wide -->
+  <Grid x:Name='pads' Grid.Row='3' Padding='1'>
+    <Grid.RowDefinitions><RowDefinition x:Name='above' Height='0'/><RowDefinition Height='6*'/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition x:Name='left' Width='0'/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Grid x:Name='science'>
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button Style='{StaticResource Key}' x:Name='second' Tag='2nd' Content='2ⁿᵈ'/>
+      <Button Style='{StaticResource Key}' x:Name='turn' Tag='turn' Grid.Column='1' Content='DEG' FontSize='15'/>
+      <Button Style='{StaticResource Key}' Tag='F-E' Grid.Column='2' Content='F-E' FontSize='15'/>
+      <Button Style='{StaticResource Key}' Tag='(' Grid.Column='3' Content='('/>
+      <Button Style='{StaticResource Key}' Tag=')' Grid.Column='4' Content=')'/>
+      <Button Style='{StaticResource Key}' Tag='!' Grid.Column='5' Content='n!'/>
+      <Button Style='{StaticResource Key}' x:Name='sin' Tag='sin' Grid.Row='1' Content='sin'/>
+      <Button Style='{StaticResource Key}' x:Name='cos' Tag='cos' Grid.Row='1' Grid.Column='1' Content='cos'/>
+      <Button Style='{StaticResource Key}' x:Name='tan' Tag='tan' Grid.Row='1' Grid.Column='2' Content='tan'/>
+      <Button Style='{StaticResource Key}' x:Name='log' Tag='log' Grid.Row='1' Grid.Column='3' Content='log'/>
+      <Button Style='{StaticResource Key}' x:Name='ln' Tag='ln' Grid.Row='1' Grid.Column='4' Content='ln'/>
+      <Button Style='{StaticResource Key}' x:Name='pi' Tag='pi' Grid.Row='1' Grid.Column='5' Content='π'/>
+      <Button Style='{StaticResource Key}' x:Name='power' Tag='^' Grid.Row='2' Content='xʸ'/>
+      <Button Style='{StaticResource Key}' Tag='mod' Grid.Row='2' Grid.Column='1' Content='Mod' FontSize='15'/>
+      <Button Style='{StaticResource Key}' Tag='exp' Grid.Row='2' Grid.Column='2' Content='Exp' FontSize='15'/>
+      <Button Style='{StaticResource Key}' Tag='cube' Grid.Row='2' Grid.Column='3' Content='x³'/>
+      <Button Style='{StaticResource Key}' Tag='sqr' Grid.Row='2' Grid.Column='4' Content='x²'/>
+      <Button Style='{StaticResource Key}' Tag='inv' Grid.Row='2' Grid.Column='5' Content='1/x'/>
+    </Grid>
+    <Grid x:Name='keys' Grid.Row='1' Grid.Column='1'>
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button Style='{StaticResource Sign}' Tag='%' Content='&#xE94C;' AutomationProperties.Name='[[Percent|百分比]]'/>
+      <Button Style='{StaticResource Sign}' Tag='sqrt' Grid.Column='1' Content='&#xE94B;' AutomationProperties.Name='[[Square root|平方根]]'/>
+      <Button Style='{StaticResource Key}' x:Name='square' Tag='sqr' Grid.Column='2' Content='x²'/>
+      <Button Style='{StaticResource Key}' x:Name='inverse' Tag='inv' Grid.Column='3' Content='1/x'/>
+      <Button Style='{StaticResource Key}' Tag='CE' Grid.Row='1' Content='CE'/>
+      <Button Style='{StaticResource Key}' Tag='C' Grid.Row='1' Grid.Column='1' Content='C'/>
+      <Button Style='{StaticResource Sign}' Tag='rub' Grid.Row='1' Grid.Column='2' Content='&#xE94F;' AutomationProperties.Name='[[Backspace|退格]]'/>
+      <Button Style='{StaticResource Sign}' Tag='/' Grid.Row='1' Grid.Column='3' Content='&#xE94A;' AutomationProperties.Name='[[Divide|除]]'/>
+      <Button Style='{StaticResource Digit}' Tag='7' Grid.Row='2' Content='7'/><Button Style='{StaticResource Digit}' Tag='8' Grid.Row='2' Grid.Column='1' Content='8'/><Button Style='{StaticResource Digit}' Tag='9' Grid.Row='2' Grid.Column='2' Content='9'/>
+      <Button Style='{StaticResource Sign}' Tag='*' Grid.Row='2' Grid.Column='3' Content='&#xE947;' AutomationProperties.Name='[[Multiply|乘]]'/>
+      <Button Style='{StaticResource Digit}' Tag='4' Grid.Row='3' Content='4'/><Button Style='{StaticResource Digit}' Tag='5' Grid.Row='3' Grid.Column='1' Content='5'/><Button Style='{StaticResource Digit}' Tag='6' Grid.Row='3' Grid.Column='2' Content='6'/>
+      <Button Style='{StaticResource Sign}' Tag='-' Grid.Row='3' Grid.Column='3' Content='&#xE949;' AutomationProperties.Name='[[Minus|减]]'/>
+      <Button Style='{StaticResource Digit}' Tag='1' Grid.Row='4' Content='1'/><Button Style='{StaticResource Digit}' Tag='2' Grid.Row='4' Grid.Column='1' Content='2'/><Button Style='{StaticResource Digit}' Tag='3' Grid.Row='4' Grid.Column='2' Content='3'/>
+      <Button Style='{StaticResource Sign}' Tag='+' Grid.Row='4' Grid.Column='3' Content='&#xE948;' AutomationProperties.Name='[[Plus|加]]'/>
+      <Button Style='{StaticResource Sign}' Tag='neg' Grid.Row='5' Content='&#xE94D;' AutomationProperties.Name='[[Change the sign|正负号]]'/>
+      <Button Style='{StaticResource Digit}' Tag='0' Grid.Row='5' Grid.Column='1' Content='0'/><Button Style='{StaticResource Digit}' Tag='.' Grid.Row='5' Grid.Column='2' Content='.'/>
+      <Button Style='{StaticResource Sign}' Tag='=' Grid.Row='5' Grid.Column='3' Content='&#xE94E;' Background='{ThemeResource SystemControlBackgroundAccentBrush}' Foreground='White' AutomationProperties.Name='[[Equals|等于]]'/>
+    </Grid>
+  </Grid>
+
+  <Grid x:Name='history' Grid.Row='2' Grid.RowSpan='2' Visibility='Collapsed' Background='{ThemeResource SystemControlBackgroundChromeMediumBrush}'>
+    <Grid.RowDefinitions><RowDefinition/><RowDefinition Height='48'/></Grid.RowDefinitions>
+    <TextBlock x:Name='nothing' Margin='16' Text='[[There is no history yet|尚无历史记录]]' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'/>
+    <ListView x:Name='list' IsItemClickEnabled='True' SelectionMode='None'>
+      <ListView.ItemContainerStyle><Style TargetType='ListViewItem'><Setter Property='HorizontalContentAlignment' Value='Stretch'/></Style></ListView.ItemContainerStyle>
+    </ListView>
+    <Button x:Name='forget' Grid.Row='1' Style='{StaticResource Bar}' Content='&#xE74D;' HorizontalAlignment='Right' AutomationProperties.Name='[[Clear history|清除历史记录]]'/>
+  </Grid>
+</Grid>

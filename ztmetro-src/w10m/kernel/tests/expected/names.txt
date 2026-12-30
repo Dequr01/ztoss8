@@ -1,0 +1,9 @@
+directory: 0, again 40000000, without OPENIF c0000035
+link: 0, again 40000000, leads as before (0) to \BaseNamedObjects, without OPENIF c0000035
+link where a directory is: c0000024
+completion port: 0, again c0000035, with OPENIF 40000000
+event: 0, again c0000035, with OPENIF 40000000
+empty name: event 0, another 0 (0 102), port 0, directory 0, link 0, opened c0000024
+  with OPENIF 0, a backslash alone c0000024, opened c0000024
+CreateEventEx ok, error 0, CreateMutex ok, error 0, CreateFileMapping ok, error 0
+[exit 0]

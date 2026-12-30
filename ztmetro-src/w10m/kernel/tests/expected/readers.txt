@@ -1,0 +1,5 @@
+reader 0 has seen the last touch
+reader 1 has seen the last touch
+reader 2 has seen the last touch
+reader 3 has seen the last touch
+[exit 0]

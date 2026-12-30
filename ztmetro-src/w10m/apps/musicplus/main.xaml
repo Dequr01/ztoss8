@@ -1,0 +1,26 @@
+<Grid Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'>
+  <Grid.RowDefinitions>
+    <RowDefinition Height='Auto'/>
+    <RowDefinition Height='Auto'/>
+    <RowDefinition/>
+    <RowDefinition Height='Auto'/>
+  </Grid.RowDefinitions>
+  <StackPanel Padding='16,12,16,8'>
+    <TextBlock Text='MUSIC+' FontSize='14' FontWeight='SemiBold' Foreground='{ThemeResource SystemControlHighlightAccentBrush}'/>
+    <TextBlock x:Name='now' Text='Ready' FontSize='22' FontWeight='Light' TextTrimming='CharacterEllipsis'/>
+  </StackPanel>
+  <Grid Grid.Row='1' Padding='16,4'>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='Auto'/></Grid.ColumnDefinitions>
+    <TextBox x:Name='query' PlaceholderText='Search Deezer, YouTube, iTunes, Audius' IsSpellCheckEnabled='False'/>
+    <Button x:Name='go' Grid.Column='1' Margin='8,0,0,0' Content='Search'/>
+  </Grid>
+  <ScrollViewer Grid.Row='2' Padding='16,8'>
+    <TextBlock x:Name='results' TextWrapping='Wrap' FontSize='14' Text='Search or press Play to control zroovd.'/>
+  </ScrollViewer>
+  <CommandBar Grid.Row='3'>
+    <AppBarButton x:Name='prev' Icon='Previous' Label='Prev'/>
+    <AppBarButton x:Name='toggle' Icon='Play' Label='Play/Pause'/>
+    <AppBarButton x:Name='next' Icon='Next' Label='Next'/>
+    <AppBarButton x:Name='refresh' Icon='Refresh' Label='Status'/>
+  </CommandBar>
+</Grid>

@@ -1,0 +1,25 @@
+--- undone
+critical without the privilege: c0000061
+the privilege: 0
+critical: 0
+critical is 1
+critical no more: 0
+the session goes on
+--- process
+the privilege: 0
+critical: 0
+critical is 1
+[process] WINDOWS HAS TO START AGAIN: the critical process * has ended with 0x3 (process *: C:\t\critical.exe process child)
+--- thread
+the privilege: 0
+critical thread: 0
+[process] WINDOWS HAS TO START AGAIN: the critical thread * has ended with 0x5 (process *: C:\t\critical.exe thread child)
+--- asked
+the privilege: 0
+critical: 0
+critical is 1
+[process] WINDOWS HAS TO START AGAIN: the critical process * has ended with 0x9 (process *: C:\t\critical.exe asked child)
+--- shutdown
+the privilege: 0
+critical: 0
+critical is 1

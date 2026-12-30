@@ -1,0 +1,54 @@
+requests: open 0, register 1, 8 bytes, a state with a name
+  room for 256: 4 bytes, 0 of them
+  made: 0 SWD\PNTTEST\Two
+  the state says 180 bytes, change 1
+  the state says 356 bytes, change 2
+  room for 64: error 122
+  room for 180: 180 bytes, 1 of them, \\?\SWD#PNTTEST#Two#{7c1d9b52-3e0f-4c4b-9a11-5d2e860c41f3}\a
+  the state says 180 bytes, change 3
+  room for 1024: 180 bytes, 1 of them, \\?\SWD#PNTTEST#Two#{7c1d9b52-3e0f-4c4b-9a11-5d2e860c41f3}\b
+  room for 1024: 4 bytes, 0 of them
+  unknown request: 0
+  end: 1
+  the state says 0 bytes, change 0
+listen: 0 0 0
+a query that stays: 0, complete 1, found 0
+  made: 0 SWD\PNTTEST\One
+  heard of the device: 180
+  list before: 0, 2 characters, 
+  interface: 0 \\?\SWD#PNTTEST#One#{7c1d9b52-3e0f-4c4b-9a11-5d2e860c41f3}\part
+  came 1, went 0; query: 1 added
+  list after: 0, 65 characters, \\?\SWD#PNTTEST#One#{7c1d9b52-3e0f-4c4b-9a11-5d2e860c41f3}\part
+  property: 0, type 7, 4 bytes, 7
+  one without room: 26, type 12, needs 32
+  set: 0; query: 1 changed
+  one that is not there: 37
+  the device by its name: 0, enumerator 0 SWD
+  interfaces of the class: 0, 1, \\?\SWD#PNTTEST#One#{7c1d9b52-3e0f-4c4b-9a11-5d2e860c41f3}\part, 8, SWD\PNTTEST\One
+  those not enabled: 0, 0
+  devices, without regard to case: 0, 1, SWD\PNTTEST\One, 7, SWD\PNTTEST\One
+  one of two, and a property: 0, 1, SWD\PNTTEST\One, 7, SWD\PNTTEST\One
+  a number that is too large: 0, 0
+disabled: 0, went 1; query: 2 changed
+  list now: 0, 2 characters, 
+the same device again: refused
+closed: went 2; query: 1 removed; of the device 380
+  made: 0 SWD\PNTTEST\Child
+a child's device: came 1, killed: went 1
+  list then: 0, 2 characters, 
+  made: 0 SWD\PNTTEST\Stayed
+a child's device: came 1, killed: went 0
+  list then: 0, 63 characters, \\?\SWD#PNTTEST#Stayed#{7c1d9b52-3e0f-4c4b-9a11-5d2e860c41f3}
+  made: 0 SWD\PNTTEST\Stayed
+taken up: lifetime 0 1, a query hears of its properties: 1
+  its interface disabled 0, went 1
+closed: 19
+limits: 128 conditions 0, 1 found; 129 conditions 80070057, 129 properties 80070057
+  one process may listen 61 times more, then: 19; and after they have ended: 0 0
+end: 0 0 0
+[exit 0]
+--- as the user
+requests: open 0, register 1, 8 bytes, a state with a name
+  room for 256: 4 bytes, 0 of them
+  not made: 80070005
+[exit 5]

@@ -1,0 +1,13 @@
+an event
+  set and reset: 300 of 300
+  pulse: 300 of 300
+  thread pool: 50 of 50
+  afterwards: 102
+  who comes later is let go: 0
+an event with a name
+  set and reset: 300 of 300
+  pulse: 300 of 300
+  thread pool: 50 of 50
+  afterwards: 102
+  who comes later is let go: 0
+[exit 0]

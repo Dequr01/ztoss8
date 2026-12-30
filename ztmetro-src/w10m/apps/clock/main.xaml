@@ -1,0 +1,86 @@
+<Grid Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'>
+  <Grid.Resources>
+    <Style x:Key='Wide' TargetType='Button'><Setter Property='HorizontalAlignment' Value='Stretch'/><Setter Property='Height' Value='44'/><Setter Property='Margin' Value='2'/><Setter Property='FontSize' Value='15'/></Style>
+    <Style x:Key='Step' TargetType='RepeatButton'><Setter Property='HorizontalAlignment' Value='Stretch'/><Setter Property='Height' Value='48'/><Setter Property='Background' Value='Transparent'/><Setter Property='FontFamily' Value='Segoe MDL2 Assets'/><Setter Property='FontSize' Value='18'/></Style>
+    <Style x:Key='Part' TargetType='TextBlock'><Setter Property='FontSize' Value='40'/><Setter Property='FontWeight' Value='SemiLight'/><Setter Property='HorizontalAlignment' Value='Center'/><Setter Property='VerticalAlignment' Value='Center'/></Style>
+    <Style x:Key='Quiet' TargetType='TextBlock'><Setter Property='FontSize' Value='13'/><Setter Property='TextWrapping' Value='Wrap'/><Setter Property='Foreground' Value='{ThemeResource SystemControlForegroundBaseMediumBrush}'/></Style>
+  </Grid.Resources>
+  <Pivot x:Name='pages'>
+    <PivotItem Margin='0'>
+      <PivotItem.Header><TextBlock Text='[[World clock|世界时钟]]' FontSize='18'/></PivotItem.Header>
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height='Auto'/><RowDefinition/><RowDefinition Height='Auto'/></Grid.RowDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name='world_side' Width='0'/></Grid.ColumnDefinitions>
+        <StackPanel Margin='12,8,12,16'>
+          <TextBlock x:Name='here' FontSize='56' FontWeight='SemiLight'/>
+          <TextBlock x:Name='date' FontSize='15'/>
+          <TextBlock Text='[[Local time|本地时间]]' Style='{StaticResource Quiet}'/>
+        </StackPanel>
+        <ListView x:Name='cities' Grid.Row='1' SelectionMode='None'>
+          <ListView.ItemContainerStyle><Style TargetType='ListViewItem'><Setter Property='HorizontalContentAlignment' Value='Stretch'/><Setter Property='Padding' Value='12,0'/></Style></ListView.ItemContainerStyle>
+        </ListView>
+        <TextBlock x:Name='nothing' Grid.Row='1' Margin='12' Style='{StaticResource Quiet}' FontSize='15' Text='[[Add the cities whose time you want to see.|添加想要查看时间的城市。]]'/>
+        <CommandBar Grid.Row='2' Grid.ColumnSpan='2'><AppBarButton x:Name='add' Icon='Add' Label='[[Add|添加]]'/></CommandBar>
+      </Grid>
+    </PivotItem>
+    <PivotItem Margin='0'>
+      <PivotItem.Header><TextBlock Text='[[Timer|计时器]]' FontSize='18'/></PivotItem.Header>
+      <Grid Padding='12,0,12,12'>
+        <Grid.RowDefinitions><RowDefinition/><RowDefinition x:Name='timer_low' Height='Auto'/></Grid.RowDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name='timer_side' Width='0'/></Grid.ColumnDefinitions>
+        <Viewbox StretchDirection='DownOnly'>
+          <Grid Width='264' Height='264' Margin='0,4'>
+            <Ellipse StrokeThickness='6' Stroke='{ThemeResource SystemControlBackgroundBaseLowBrush}'/>
+            <Ellipse x:Name='ring' StrokeThickness='6' Stroke='{ThemeResource SystemControlHighlightAccentBrush}' StrokeDashArray='135.1 200' RenderTransformOrigin='0.5,0.5'><Ellipse.RenderTransform><RotateTransform Angle='-90'/></Ellipse.RenderTransform></Ellipse>
+            <Grid x:Name='setting' Width='212' VerticalAlignment='Center'>
+              <Grid.RowDefinitions><RowDefinition Height='Auto'/><RowDefinition Height='Auto'/><RowDefinition Height='Auto'/></Grid.RowDefinitions>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width='Auto'/><ColumnDefinition/><ColumnDefinition Width='Auto'/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <RepeatButton x:Name='more_h' Style='{StaticResource Step}' Content='&#xE70E;'/><RepeatButton x:Name='more_m' Grid.Column='2' Style='{StaticResource Step}' Content='&#xE70E;'/><RepeatButton x:Name='more_s' Grid.Column='4' Style='{StaticResource Step}' Content='&#xE70E;'/>
+              <TextBlock x:Name='h' Grid.Row='1' Style='{StaticResource Part}'/><TextBlock Grid.Row='1' Grid.Column='1' Style='{StaticResource Part}' Text=':'/><TextBlock x:Name='m' Grid.Row='1' Grid.Column='2' Style='{StaticResource Part}'/><TextBlock Grid.Row='1' Grid.Column='3' Style='{StaticResource Part}' Text=':'/><TextBlock x:Name='s' Grid.Row='1' Grid.Column='4' Style='{StaticResource Part}'/>
+              <RepeatButton x:Name='less_h' Grid.Row='2' Style='{StaticResource Step}' Content='&#xE70D;'/><RepeatButton x:Name='less_m' Grid.Row='2' Grid.Column='2' Style='{StaticResource Step}' Content='&#xE70D;'/><RepeatButton x:Name='less_s' Grid.Row='2' Grid.Column='4' Style='{StaticResource Step}' Content='&#xE70D;'/>
+            </Grid>
+            <StackPanel x:Name='running' VerticalAlignment='Center' Visibility='Collapsed'>
+              <TextBlock x:Name='left' Style='{StaticResource Part}' FontSize='48'/>
+              <TextBlock x:Name='until' Style='{StaticResource Quiet}' HorizontalAlignment='Center' TextAlignment='Center' Width='180'/>
+            </StackPanel>
+          </Grid>
+        </Viewbox>
+        <StackPanel x:Name='timer_keys' Grid.Row='1' VerticalAlignment='Bottom'>
+          <Grid x:Name='lengths' Margin='0,0,0,4'><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Button Style='{StaticResource Wide}' Padding='0' Tag='1' Content='[[1 min|1 分钟]]'/><Button Grid.Column='1' Style='{StaticResource Wide}' Padding='0' Tag='3' Content='[[3 min|3 分钟]]'/><Button Grid.Column='2' Style='{StaticResource Wide}' Padding='0' Tag='5' Content='[[5 min|5 分钟]]'/><Button Grid.Column='3' Style='{StaticResource Wide}' Padding='0' Tag='10' Content='[[10 min|10 分钟]]'/><Button Grid.Column='4' Style='{StaticResource Wide}' Padding='0' Tag='30' Content='[[30 min|30 分钟]]'/>
+          </Grid>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Button x:Name='go' Style='{StaticResource Wide}'/><Button x:Name='end' Grid.Column='1' Style='{StaticResource Wide}' Content='[[Reset|重置]]'/>
+          </Grid>
+          <TextBlock Margin='2,8,2,0' Style='{StaticResource Quiet}' Text='[[When the time is up, a message appears on the screen, without sound. It appears only while Windows is running and in view.|时间到时屏幕上会显示提示，没有声音。只有 Windows 正在运行并显示在屏幕上时才能看到。]]'/>
+        </StackPanel>
+      </Grid>
+    </PivotItem>
+    <PivotItem Margin='0'>
+      <PivotItem.Header><TextBlock Text='[[Stopwatch|秒表]]' FontSize='18'/></PivotItem.Header>
+      <Grid Padding='12,0,12,12'>
+        <Grid.RowDefinitions><RowDefinition x:Name='watch_top' Height='120'/><RowDefinition/><RowDefinition Height='Auto'/></Grid.RowDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name='watch_side' Width='0'/></Grid.ColumnDefinitions>
+        <StackPanel Orientation='Horizontal' HorizontalAlignment='Center' VerticalAlignment='Center'>
+          <TextBlock x:Name='watch' FontSize='56' FontWeight='SemiLight'/><TextBlock x:Name='parts' FontSize='28' FontWeight='SemiLight' VerticalAlignment='Bottom' Margin='2,0,0,8' Width='44' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'/>
+        </StackPanel>
+        <ListView x:Name='laps' Grid.Row='1' SelectionMode='None'>
+          <ListView.ItemContainerStyle><Style TargetType='ListViewItem'><Setter Property='HorizontalContentAlignment' Value='Stretch'/><Setter Property='Padding' Value='2,0'/><Setter Property='MinHeight' Value='36'/></Style></ListView.ItemContainerStyle>
+          <ListView.ItemContainerTransitions><TransitionCollection/></ListView.ItemContainerTransitions>
+        </ListView>
+        <Grid x:Name='watch_keys' Grid.Row='2'><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name='run' Style='{StaticResource Wide}'/><Button x:Name='lap' Grid.Column='1' Style='{StaticResource Wide}'/>
+        </Grid>
+      </Grid>
+    </PivotItem>
+  </Pivot>
+  <Grid x:Name='adding' Visibility='Collapsed' Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'>
+    <Grid.RowDefinitions><RowDefinition Height='48'/><RowDefinition Height='Auto'/><RowDefinition/></Grid.RowDefinitions>
+    <TextBlock Text='[[Add a city|添加城市]]' Margin='12,0' FontSize='15' FontWeight='SemiBold' VerticalAlignment='Center'/>
+    <TextBox x:Name='what' Grid.Row='1' Margin='12,4,12,8' PlaceholderText='[[City or country|城市或国家]]' IsSpellCheckEnabled='False' IsTextPredictionEnabled='False'/>
+    <ListView x:Name='choices' Grid.Row='2' SelectionMode='None' IsItemClickEnabled='True'>
+      <ListView.ItemContainerTransitions><TransitionCollection/></ListView.ItemContainerTransitions>
+      <ListView.ItemTemplate><DataTemplate><TextBlock Text='{Binding}' FontSize='15' TextTrimming='CharacterEllipsis'/></DataTemplate></ListView.ItemTemplate>
+    </ListView>
+  </Grid>
+</Grid>

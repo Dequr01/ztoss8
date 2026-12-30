@@ -1,0 +1,429 @@
+i inside, < into the page, > out of it, g guard page, r read only, u not aligned; then what the program goes on with
+ldrb r2, [r0]
+  first: i read+40 b4307de5 2d40d3d1 g guard+40 b4307de5 2d40d3d1 u none f9714229
+  last: i read+40 10b912b5 677c63fc g guard+40 10b912b5 677c63fc u none e2020714
+  alone: i read+40 74025b8d 2d40d3d1 g guard+40 74025b8d 2d40d3d1 u none f9714229
+ldrb.w r2, [r0, #-5]
+  first: i read+40 1804004c 6931b880 g guard+40 1804004c 6931b880 u none be59d72e
+  last: i read+40 4a250a3c 8f112f95 g guard+40 4a250a3c 8f112f95 u none a0fa9573
+  alone: i read+40 68ac75f4 6931b880 g guard+40 68ac75f4 6931b880 u none be59d72e
+ldrb r2, [r0], #3
+  first: i read+40 b4307de5 d037a88a g guard+40 b4307de5 d037a88a u none efa32c78
+  last: i read+40 10b912b5 81d92eef g guard+40 10b912b5 81d92eef u none 9727510d
+  alone: i read+40 74025b8d d037a88a g guard+40 74025b8d d037a88a u none efa32c78
+ldrb r2, [r0, #-3]!
+  first: i read+40 cf83d3b2 2d40d3d1 g guard+40 cf83d3b2 2d40d3d1 u none f9714229
+  last: i read+40 f7da662 677c63fc g guard+40 f7da662 677c63fc u none e2020714
+  alone: i read+40 6e45063a 2d40d3d1 g guard+40 6e45063a 2d40d3d1 u none f9714229
+ldrb.w r2, [r0, r1, lsl #2]
+  first: i read+40 46482981 758a81d g guard+40 46482981 758a81d u none aad2c775
+  last: i read+40 8f9b55d1 41df59c8 g guard+40 8f9b55d1 41df59c8 u none f90c3ce0
+  alone: i read+40 e7e8fda9 758a81d g guard+40 e7e8fda9 758a81d u none aad2c775
+ldrsb r2, [r0, r1]
+  first: i read+40 99149594 231285b3 g guard+40 99149594 231285b3 u none 482f76e5
+  last: i read+40 190683c4 47a31d6e g guard+40 190683c4 47a31d6e u none cce192d0
+  alone: i read+40 857d66ec 231285b3 g guard+40 857d66ec 231285b3 u none 482f76e5
+ldrsb.w r2, [r0, #9]
+  first: i read+40 275ed73e 4f862a45 g guard+40 275ed73e 4f862a45 u none ca4d4fb7
+  last: i read+40 91d3adee 8a006430 g guard+40 91d3adee 8a006430 u none d292c0f2
+  alone: i read+40 d7c64e46 4f862a45 g guard+40 d7c64e46 4f862a45 u none ca4d4fb7
+ldrh r2, [r0]
+  first: i read+40 b4307de5 4e36ab29 < read+0 f8e275b3 d0bf5444 > read+fff ecef1be3 66b68ef4 g guard+40 b4307de5 4e36ab29 u none a2892654
+  last: i read+40 10b912b5 36c77014 < read+0 ecbf2783 26e0a19 > read+fff 18be0073 370c7709 g guard+40 10b912b5 36c77014 u none 297b7a69
+  alone: i read+40 74025b8d 4e36ab29 < read+0 d74272fb d0bf5444 > read+fff d61041ab 66b68ef4 g guard+40 74025b8d 4e36ab29 u none a2892654
+ldrh r2, [r0], #-6
+  first: i read+40 b4307de5 c542ac57 < read+0 f8e275b3 f8d753ae > read+fff ecef1be3 21b6a4fe g guard+40 b4307de5 c542ac57 u none 5ec7b386
+  last: i read+40 10b912b5 bf96092 < read+0 ecbf2783 eb32c8f3 > read+fff 18be0073 cbe95783 g guard+40 10b912b5 bf96092 u none 16e2d90b
+  alone: i read+40 74025b8d c542ac57 < read+0 d74272fb f8d753ae > read+fff d61041ab 21b6a4fe g guard+40 74025b8d c542ac57 u none 5ec7b386
+ldrh r2, [r0, #6]!
+  first: i read+40 3630837 4e36ab29 < read+0 96423d69 d0bf5444 > read+fff 756fe679 66b68ef4 g guard+40 3630837 4e36ab29 u none a2892654
+  last: i read+40 3bdd8d87 36c77014 < read+0 32481879 26e0a19 > read+fff 4e1fa149 370c7709 g guard+40 3bdd8d87 36c77014 u none 297b7a69
+  alone: i read+40 37e8da2f 4e36ab29 < read+0 5e7a3241 d0bf5444 > read+fff ff6a94d1 66b68ef4 g guard+40 37e8da2f 4e36ab29 u none a2892654
+ldrsh.w r2, [r0, r1, lsl #1]
+  first: i read+40 3630837 30c8e035 < read+0 96423d69 f8d753ae > read+fff 756fe679 21b6a4fe g guard+40 3630837 30c8e035 u none 3c5b95a4
+  last: i read+40 3bdd8d87 1d8915a0 < read+0 32481879 eb32c8f3 > read+fff 4e1fa149 cbe95783 g guard+40 3bdd8d87 1d8915a0 u none c3367a79
+  alone: i read+40 37e8da2f 30c8e035 < read+0 5e7a3241 f8d753ae > read+fff ff6a94d1 21b6a4fe g guard+40 37e8da2f 30c8e035 u none 3c5b95a4
+ldrsh.w r2, [r0, #2]
+  first: i read+40 dd37eb43 8d481291 < read+0 cb94535d da158682 > read+fff 7c36428d add22c92 g guard+40 dd37eb43 8d481291 u none e8a10e98
+  last: i read+40 32f59c13 c80c4cbc < read+0 b1b555ed 35cf4547 > read+fff c03fe15d 671b7857 g guard+40 32f59c13 c80c4cbc u none dac1282d
+  alone: i read+40 d0e4370b 8d481291 < read+0 42d1ee75 da158682 > read+fff e83ee965 add22c92 g guard+40 d0e4370b 8d481291 u none e8a10e98
+ldr r2, [r0]
+  first: i read+40 b4307de5 e22b7a58 < read+0 f75f7606 51a2a2db > read+ffe aaceeef6 49a88eab g guard+40 b4307de5 e22b7a58 u none 1887e5f1
+  last: i read+40 10b912b5 b4ebc4ed < read+0 1b67d336 f9bcad56 > read+ffe 8de9d5e6 f4e7b926 g guard+40 10b912b5 b4ebc4ed u none 6762769c
+  alone: i read+40 74025b8d e22b7a58 < read+0 8fb625fe 51a2a2db > read+ffe b089952e 49a88eab g guard+40 74025b8d e22b7a58 u none 1887e5f1
+ldr r2, [r0, #-4]
+  first: i read+40 d816c1f1 9a6e5584 < read+0 d364b32f 42fc320e > read+ffe 619ed55f d917471e g guard+40 d816c1f1 9a6e5584 u none b299ab5
+  last: i read+40 88894881 42f3df59 < read+0 801d613f ad9231d3 > read+ffe 78145c6f 4c02a9a3 g guard+40 88894881 42f3df59 u none 2433bb20
+  alone: i read+40 2fcf3699 9a6e5584 < read+0 160c7437 42fc320e > read+ffe 952ee2a7 d917471e g guard+40 2fcf3699 9a6e5584 u none b299ab5
+ldr r2, [r0], #4
+  first: i read+40 b4307de5 9a6e5584 < read+0 f75f7606 42fc320e > read+ffe aaceeef6 d917471e g guard+40 b4307de5 9a6e5584 u none b299ab5
+  last: i read+40 10b912b5 42f3df59 < read+0 1b67d336 ad9231d3 > read+ffe 8de9d5e6 4c02a9a3 g guard+40 10b912b5 42f3df59 u none 2433bb20
+  alone: i read+40 74025b8d 9a6e5584 < read+0 8fb625fe 42fc320e > read+ffe b089952e d917471e g guard+40 74025b8d 9a6e5584 u none b299ab5
+ldr r2, [r0, #-8]!
+  first: i read+40 192cd91d e22b7a58 < read+0 53291adb 51a2a2db > read+ffe f7590a6b 49a88eab g guard+40 192cd91d e22b7a58 u none 1887e5f1
+  last: i read+40 c76490ad b4ebc4ed < read+0 622babab f9bcad56 > read+ffe 4a07f07b f4e7b926 g guard+40 c76490ad b4ebc4ed u none 6762769c
+  alone: i read+40 33d7dfb5 e22b7a58 < read+0 7fae0f93 51a2a2db > read+ffe e0023623 49a88eab g guard+40 33d7dfb5 e22b7a58 u none 1887e5f1
+ldr.w r2, [r0, r1, lsl #3]
+  first: i read+40 9cf948bd 9f993fb0 < read+0 56d2480e 6c654fa3 > read+ffe 833fc1de eb019eb3 g guard+40 9cf948bd 9f993fb0 u none a13025d9
+  last: i read+40 b72bae0d 72a6e2c5 < read+0 1053653e f979ed1e > read+ffe 83feedce f92366e g guard+40 b72bae0d 72a6e2c5 u none f3675f04
+  alone: i read+40 4addffd5 9f993fb0 < read+0 7c2b7356 6c654fa3 > read+ffe ec343f66 eb019eb3 g guard+40 4addffd5 9f993fb0 u none a13025d9
+ldr r0, [r0]
+  first: i read+40 b4307de5 8a675f48 < read+0 f75f7606 c2e8ecb0 > read+ffe aaceeef6 a278d010 g guard+40 b4307de5 8a675f48 u none 79a3dc0
+  last: i read+40 10b912b5 3b33ae9d < read+0 1b67d336 95f68fc5 > read+ffe 8de9d5e6 bf942025 g guard+40 10b912b5 3b33ae9d u none 743c6dd5
+  alone: i read+40 74025b8d 8a675f48 < read+0 8fb625fe c2e8ecb0 > read+ffe b089952e a278d010 g guard+40 74025b8d 8a675f48 u none 79a3dc0
+ldrbt r2, [r0, #4]
+  first: i read+40 b7540ef9 50002175 g guard+40 b7540ef9 50002175 u none 6894c01d
+  last: i read+40 9e2e3fc9 9e3996e0 g guard+40 9e2e3fc9 9e3996e0 u none a31b71c8
+  alone: i read+40 ec8bd851 50002175 g guard+40 ec8bd851 50002175 u none 6894c01d
+ldrht r2, [r0, #4]
+  first: i read+40 b7540ef9 1d62d8ed < read+0 5b6f976f 6fdafd70 > read+fff d239267f 44322240 g guard+40 b7540ef9 1d62d8ed u none 31281790
+  last: i read+40 9e2e3fc9 4aa28e58 < read+0 b93cef7f 2fb63985 > read+fff 72a84acf e98a0755 g guard+40 9e2e3fc9 4aa28e58 u none 7b973ca5
+  alone: i read+40 ec8bd851 1d62d8ed < read+0 f00379f7 6fdafd70 > read+fff 54549947 44322240 g guard+40 ec8bd851 1d62d8ed u none 31281790
+ldrt r2, [r0, #4]
+  first: i read+40 b7540ef9 7dd48a0c < read+0 9a41e9f2 3c0569a7 > read+ffe dcabeb62 463a6237 g guard+40 b7540ef9 7dd48a0c u none 3c5ef00d
+  last: i read+40 9e2e3fc9 c2bec61 < read+0 9c4f01a2 34405e2 > read+ffe 650b312 cbfc9272 g guard+40 9e2e3fc9 c2bec61 u none 94dacb78
+  alone: i read+40 ec8bd851 7dd48a0c < read+0 43208cfa 3c0569a7 > read+ffe 7b994b6a 463a6237 g guard+40 ec8bd851 7dd48a0c u none 3c5ef00d
+ldrsbt r2, [r0, #4]
+  first: i read+40 b7540ef9 ac477896 g guard+40 b7540ef9 ac477896 u none 95b7a52e
+  last: i read+40 9e2e3fc9 83a7451b g guard+40 9e2e3fc9 83a7451b u none 78586373
+  alone: i read+40 ec8bd851 ac477896 g guard+40 ec8bd851 ac477896 u none 95b7a52e
+ldrsht r2, [r0, #4]
+  first: i read+40 b7540ef9 99e5d13b < read+0 5b6f976f 6fdafd70 > read+fff d239267f 44322240 g guard+40 b7540ef9 99e5d13b u none fcddc80e
+  last: i read+40 9e2e3fc9 530d26b6 < read+0 b93cef7f 2fb63985 > read+fff 72a84acf e98a0755 g guard+40 9e2e3fc9 530d26b6 u none 6773c7d3
+  alone: i read+40 ec8bd851 99e5d13b < read+0 f00379f7 6fdafd70 > read+fff 54549947 44322240 g guard+40 ec8bd851 99e5d13b u none fcddc80e
+ldrd r4, r5, [r0]
+  first: i read+40 b4307de5 d0b1e70b < read+0 8c16af8 501649ae > read+ffc 745f9588 63e882be g guard+40 b4307de5 d0b1e70b u none 75f1b3f6
+  last: i read+40 10b912b5 1896c186 < read+0 a8855228 4271bef3 > read+ffc f70e2178 f6847843 g guard+40 10b912b5 1896c186 u none fc24417b
+  alone: i read+40 74025b8d d0b1e70b < read+0 81f37af0 501649ae > read+ffc cf790040 63e882be g guard+40 74025b8d d0b1e70b u none 75f1b3f6
+ldrd r4, r5, [r0, #8]!
+  first: i read+40 a616ead d0b1e70b < read+0 d12abd70 501649ae > read+ffc 407bfa60 63e882be g guard+40 a616ead d0b1e70b u none 75f1b3f6
+  last: i read+40 ae07ab3d 1896c186 < read+0 d847e5e0 4271bef3 > read+ffc 619aebd0 f6847843 g guard+40 ae07ab3d 1896c186 u none fc24417b
+  alone: i read+40 21d42905 d0b1e70b < read+0 d9d19bf8 501649ae > read+ffc 9a5627a8 63e882be g guard+40 21d42905 d0b1e70b u none 75f1b3f6
+ldrd r4, r5, [r0], #-8
+  first: i read+40 b4307de5 413042b3 < read+0 8c16af8 17c9e4c6 > read+ffc 745f9588 70eec1f6 g guard+40 b4307de5 413042b3 u none af4cc94e
+  last: i read+40 10b912b5 65c0da6e < read+0 a8855228 7954d94b > read+ffc f70e2178 f7214f7b g guard+40 10b912b5 65c0da6e u none 81b9c713
+  alone: i read+40 74025b8d 413042b3 < read+0 81f37af0 17c9e4c6 > read+ffc cf790040 70eec1f6 g guard+40 74025b8d 413042b3 u none af4cc94e
+ldm r0, {r2, r3, r4, r5}
+  first: i read+40 b4307de5 6b823430 < read+0 partly 4d6da073 af29ec99 > read+ff8 4e9da734 a6e89989 g guard+40 b4307de5 6b823430 u none b9449135
+  last: i read+40 10b912b5 3107fa45 < read+0 partly 819fc643 fccffdc4 > read+ff8 db750424 91fb9474 g guard+40 10b912b5 3107fa45 u none a604c6a0
+  alone: i read+40 74025b8d 6b823430 < read+0 partly 75bee43b af29ec99 > read+ff8 8ef2bb8c a6e89989 g guard+40 74025b8d 6b823430 u none b9449135
+ldm r0!, {r2, r3, r4, r5}
+  first: i read+40 b4307de5 42cbf720 < read+0 partly 4d6da073 dfdc64d0 > read+ff8 4e9da734 590cb680 g guard+40 b4307de5 42cbf720 u none 5d7cb905
+  last: i read+40 10b912b5 29c1d6b5 < read+0 partly 819fc643 5b2a48e5 > read+ff8 db750424 7eec2d95 g guard+40 10b912b5 29c1d6b5 u none 2505fbf0
+  alone: i read+40 74025b8d 42cbf720 < read+0 partly 75bee43b dfdc64d0 > read+ff8 8ef2bb8c 590cb680 g guard+40 74025b8d 42cbf720 u none 5d7cb905
+ldmdb r0!, {r2, r3, r4, r5, r6, r7}
+  first: i read+40 7e63e78d 9467d787 < read+0 partly 641f2e84 680c42ea > read+ff4 a12378d9 8ab1ff1a g guard+40 7e63e78d 9467d787 u none ab93a572
+  last: i read+40 c26d865d f96e6c2 < read+0 partly fe07b74 6ba868cf > read+ff4 a2089269 286b4d3f g guard+40 c26d865d f96e6c2 u none 25d17537
+  alone: i read+40 ea6c8e65 9467d787 < read+0 partly a099bedc 680c42ea > read+ff4 36cf44b1 8ab1ff1a g guard+40 ea6c8e65 9467d787 u none ab93a572
+ldm.w r0, {r0, r3, r4}
+  first: i read+40 b4307de5 4174cc55 < read+0 8c16af8 1bdc85ed > read+ffc 745f9588 40b0650d g guard+40 b4307de5 4174cc55 u none d0b2ceb5
+  last: i read+40 10b912b5 9c1ce740 < read+0 a8855228 491c3b58 > read+ffc f70e2178 992c4078 g guard+40 10b912b5 9c1ce740 u none e9bcef20
+  alone: i read+40 74025b8d 4174cc55 < read+0 81f37af0 1bdc85ed > read+ffc cf790040 40b0650d g guard+40 74025b8d 4174cc55 u none d0b2ceb5
+ldr.w r2, [r0]
+  first: i read+40 b4307de5 c4273c20 < read+0 f75f7606 cf6b9fb > read+ffe aaceeef6 8c197ab g guard+40 b4307de5 c4273c20 u none 1887e5f1
+  last: i read+40 10b912b5 ab1d1bb5 < read+0 1b67d336 fdde0376 > read+ffe 8de9d5e6 b400c226 g guard+40 10b912b5 ab1d1bb5 u none 6762769c
+  alone: i read+40 74025b8d c4273c20 < read+0 8fb625fe cf6b9fb > read+ffe b089952e 8c197ab g guard+40 74025b8d c4273c20 u none 1887e5f1
+ldrex r2, [r0]
+  first: i read+40 b4307de5 e22b7a58 g guard+40 b4307de5 e22b7a58 u none 1887e5f1
+  last: i read+40 10b912b5 b4ebc4ed g guard+40 10b912b5 b4ebc4ed u none 6762769c
+  alone: i read+40 74025b8d e22b7a58 g guard+40 74025b8d e22b7a58 u none 1887e5f1
+ldrexb r2, [r0]
+  first: i read+40 b4307de5 2d40d3d1 g guard+40 b4307de5 2d40d3d1 u none f9714229
+  last: i read+40 10b912b5 677c63fc g guard+40 10b912b5 677c63fc u none e2020714
+  alone: i read+40 74025b8d 2d40d3d1 g guard+40 74025b8d 2d40d3d1 u none f9714229
+ldrexh r2, [r0]
+  first: i read+40 b4307de5 4e36ab29 g guard+40 b4307de5 4e36ab29 u none a2892654
+  last: i read+40 10b912b5 36c77014 g guard+40 10b912b5 36c77014 u none 297b7a69
+  alone: i read+40 74025b8d 4e36ab29 g guard+40 74025b8d 4e36ab29 u none a2892654
+ldrexd r2, r3, [r0]
+  first: i read+40 b4307de5 145576ff g guard+40 b4307de5 145576ff u none 9163d64a
+  last: i read+40 10b912b5 e8be88da g guard+40 10b912b5 e8be88da u none 1d3df6af
+  alone: i read+40 74025b8d 145576ff g guard+40 74025b8d 145576ff u none 9163d64a
+lda r2, [r0]
+  first: i read+40 b4307de5 e22b7a58 g guard+40 b4307de5 e22b7a58 u none 1887e5f1
+  last: i read+40 10b912b5 b4ebc4ed g guard+40 10b912b5 b4ebc4ed u none 6762769c
+  alone: i read+40 74025b8d e22b7a58 g guard+40 74025b8d e22b7a58 u none 1887e5f1
+vldr s5, [r0]
+  first: i read+40 b4307de5 eafa19e4 g guard+40 b4307de5 eafa19e4 u none aa17e659
+  last: i read+40 10b912b5 89b3ebe1 g guard+40 10b912b5 89b3ebe1 u none b2ad5cdc
+  alone: i read+40 74025b8d eafa19e4 g guard+40 74025b8d eafa19e4 u none aa17e659
+vldr d9, [r0, #8]
+  first: i read+40 a616ead 4aef48c9 < read+0 d12abd70 1321930 > read+ffc 407bfa60 74d64860 g guard+40 a616ead 4aef48c9 u none 5918cf0
+  last: i read+40 ae07ab3d b0830520 < read+0 d847e5e0 9e5060e9 > read+ffc 619aebd0 808f959 g guard+40 ae07ab3d b0830520 u none 4377afc1
+  alone: i read+40 21d42905 4aef48c9 < read+0 d9d19bf8 1321930 > read+ffc 9a5627a8 74d64860 g guard+40 21d42905 4aef48c9 u none 5918cf0
+vldmia r0!, {s4, s5, s6, s7, s8, s9}
+  first: i read+40 b4307de5 9e8a7867 < read+0 partly 21414a36 c039adcb > read+ff4 407bfa60 129d49b g guard+40 b4307de5 9e8a7867 u none fae99f2a
+  last: i read+40 10b912b5 29e3388a < read+0 partly 70b5c6c6 610374fe > read+ff4 619aebd0 54c841ce g guard+40 10b912b5 29e3388a u none de72828f
+  alone: i read+40 74025b8d 9e8a7867 < read+0 partly c4c88bfe c039adcb > read+ff4 9a5627a8 129d49b g guard+40 74025b8d 9e8a7867 u none fae99f2a
+vldmia r0, {d8, d9, d10, d11}
+  first: i read+40 b4307de5 511fe122 < read+0 partly c3787a5d aa08c52b > read+ff0 2f92022c bebbfd7b g guard+40 b4307de5 511fe122 u none 78ea2d57
+  last: i read+40 10b912b5 30fb1647 < read+0 partly c134628d 70848bb6 > read+ff0 d19d5c 309a9486 g guard+40 10b912b5 30fb1647 u none 38be5212
+  alone: i read+40 74025b8d 511fe122 < read+0 partly e5b3c6d5 aa08c52b > read+ff0 2480d0d4 bebbfd7b g guard+40 74025b8d 511fe122 u none 78ea2d57
+vldmdb r0!, {d16, d17, d18, d19}
+  first: i read+40 243e9645 f1a18501 < read+0 partly c236e200 19a32c58 > read+ff0 c0782405 4e8c5308 g guard+40 243e9645 f1a18501 u none 4c6a76f4
+  last: i read+40 6fa89d55 2838b964 < read+0 partly 72ac2b90 d4aed3c5 > read+ff0 64d2c315 fabb7175 g guard+40 6fa89d55 2838b964 u none cb1ee0f1
+  alone: i read+40 81c868ed f1a18501 < read+0 partly 90912908 19a32c58 > read+ff0 20435f2d 4e8c5308 g guard+40 81c868ed f1a18501 u none 4c6a76f4
+vld1.8 {d8}, [r0]
+  first: i read+40 b4307de5 61607298 < read+0 8c16af8 50e80d0d > read+ffc 745f9588 dd7b33d g guard+40 b4307de5 61607298 u none 2335aded
+  last: i read+40 10b912b5 45fed88d < read+0 a8855228 30cdb928 > read+ffc f70e2178 abbe2f8 g guard+40 10b912b5 45fed88d u none 2ed1e390
+  alone: i read+40 74025b8d 61607298 < read+0 81f37af0 50e80d0d > read+ffc cf790040 dd7b33d g guard+40 74025b8d 61607298 u none 2335aded
+vld1.16 {d8, d9}, [r0]!
+  first: i read+40 b4307de5 ac6a6249 < read+0 46679e04 785f9809 > read+ff8 4e9da734 ad199259 g guard+40 b4307de5 ac6a6249 u none 3ffe2110
+  last: i read+40 10b912b5 dbcf3fd0 < read+0 c18990f4 2b39a018 > read+ff8 db750424 9dad1668 g guard+40 10b912b5 dbcf3fd0 u none ab751999
+  alone: i read+40 74025b8d ac6a6249 < read+0 837d1d5c 785f9809 > read+ff8 8ef2bb8c ad199259 g guard+40 74025b8d ac6a6249 u none 3ffe2110
+vld1.32 {d8, d9, d10}, [r0], r1
+  first: i read+40 b4307de5 5f2053de < read+0 d12abd70 64f007c3 > read+ff4 407bfa60 69351c13 g guard+40 b4307de5 5f2053de u none 564faa8d
+  last: i read+40 10b912b5 c1c0a54f < read+0 d847e5e0 1a89a672 > read+ff4 619aebd0 1dd6f262 g guard+40 10b912b5 c1c0a54f u none a28486ac
+  alone: i read+40 74025b8d 5f2053de < read+0 d9d19bf8 64f007c3 > read+ff4 9a5627a8 69351c13 g guard+40 74025b8d 5f2053de u none 564faa8d
+vld1.64 {d8, d9, d10, d11}, [r0]!
+  first: i read+40 b4307de5 eda2d3c2 < read+0 partly c3787a5d db8f072 > read+ff0 2f92022c 4bd36e42 g guard+40 b4307de5 eda2d3c2 u none 260f837
+  last: i read+40 10b912b5 6f4ba8e7 < read+0 partly c134628d efbff607 > read+ff0 d19d5c 73b4d4d7 g guard+40 10b912b5 6f4ba8e7 u none f2151df2
+  alone: i read+40 74025b8d eda2d3c2 < read+0 partly e5b3c6d5 db8f072 > read+ff0 2480d0d4 4bd36e42 g guard+40 74025b8d eda2d3c2 u none 260f837
+vld2.8 {d8, d9}, [r0]
+  first: i read+40 partly 91def5b0 2e7476b9 < read+0 partly 634ba945 48eedc8c > read+ff8 partly d41ed935 fa9e4adc g guard+40 partly 91def5b0 2e7476b9 u none 26bc9770
+  last: i read+40 partly 82b56660 7c44a370 < read+0 partly 273c8b95 e1bc2a95 > read+ff8 partly b75a2f05 3526b905 g guard+40 partly 82b56660 7c44a370 u none 3357d6a9
+  alone: i read+40 partly 8babc468 2e7476b9 < read+0 partly 31cf77d 48eedc8c > read+ff8 partly 2cd8041d fa9e4adc g guard+40 partly 8babc468 2e7476b9 u none 26bc9770
+vld2.16 {d8, d9, d10, d11}, [r0]!
+  first: i read+40 partly 11acd0d7 9da88e52 < read+0 partly 4ccc512e 74785812 > read+ff0 partly b7a475d6 90c93862 g guard+40 partly 11acd0d7 9da88e52 u none 97278a7
+  last: i read+40 partly 71c93c7 538792b7 < read+0 partly 21e31c9e f879bdc7 > read+ff0 partly 2d515266 1321b6b7 g guard+40 partly 71c93c7 538792b7 u none caaac062
+  alone: i read+40 partly 8c2c226f 9da88e52 < read+0 partly ff17d486 74785812 > read+ff0 partly a85aa8ce 90c93862 g guard+40 partly 8c2c226f 9da88e52 u none 97278a7
+vld3.16 {d8, d9, d10}, [r0]!
+  first: i read+40 partly cb5de050 3d227199 < read+0 partly b66b5f69 d354b50d > read+ff4 partly 5482cfa9 996ab71d g guard+40 partly cb5de050 3d227199 u none 5d2dda58
+  last: i read+40 partly 6363ff00 3f0b84b0 < read+0 partly 35efde39 57ce8eac > read+ff4 partly 2d873c79 643f7fc g guard+40 partly 6363ff00 3f0b84b0 u none bacbfc79
+  alone: i read+40 partly e48a1338 3d227199 < read+0 partly 87632c21 d354b50d > read+ff4 partly e286fcb1 996ab71d g guard+40 partly e48a1338 3d227199 u none 5d2dda58
+vld4.32 {d8, d9, d10, d11}, [r0]!
+  first: i read+40 partly 11acd0d7 73c87d62 < read+0 partly edd687b6 bb383232 > read+ff0 partly b7a475d6 666a71a2 g guard+40 partly 11acd0d7 73c87d62 u none 7a0bf737
+  last: i read+40 partly 71c93c7 316e5127 < read+0 partly d99e8366 a4b8e3f7 > read+ff0 partly 2d515266 8a2d5927 g guard+40 partly 71c93c7 316e5127 u none bc300892
+  alone: i read+40 partly 8c2c226f 73c87d62 < read+0 partly 4e32118e bb383232 > read+ff0 partly a85aa8ce 666a71a2 g guard+40 partly 8c2c226f 73c87d62 u none 7a0bf737
+vld4.8 {d8, d10, d12, d14}, [r0]
+  first: i read+40 partly 76cd41ef 53a9229e < read+0 partly a890c152 3843a0f3 > read+ff0 partly d18c7c3a f9f58223 g guard+40 partly 76cd41ef 53a9229e u none 71777acf
+  last: i read+40 partly 902c09f 886cfbdf < read+0 partly d68dbb02 d26422a > read+ff0 partly e5d1ffca 7ab2647a g guard+40 partly 902c09f 886cfbdf u none d5ae10de
+  alone: i read+40 partly cc4f73b7 53a9229e < read+0 partly 3f9bf21a 3843a0f3 > read+ff0 partly 7865bd22 f9f58223 g guard+40 partly cc4f73b7 53a9229e u none 71777acf
+vld1.8 {d8[3]}, [r0]
+  first: i read+40 b4307de5 5c5d93d2 g guard+40 b4307de5 5c5d93d2 u none 384a18e0
+  last: i read+40 10b912b5 ae99d103 g guard+40 10b912b5 ae99d103 u none f7544b55
+  alone: i read+40 74025b8d 5c5d93d2 g guard+40 74025b8d 5c5d93d2 u none 384a18e0
+vld1.16 {d8[1]}, [r0]!
+  first: i read+40 b4307de5 189b9116 < read+0 f8e275b3 ce36087a > read+fff ecef1be3 b3f3480a g guard+40 b4307de5 189b9116 u none 4e7de6d7
+  last: i read+40 10b912b5 28b38beb < read+0 ecbf2783 8662e6cb > read+fff 18be0073 69eae4db g guard+40 10b912b5 28b38beb u none 8f1d65b2
+  alone: i read+40 74025b8d 189b9116 < read+0 d74272fb ce36087a > read+fff d61041ab b3f3480a g guard+40 74025b8d 189b9116 u none 4e7de6d7
+vld1.32 {d8[1]}, [r0], r1
+  first: i read+40 b4307de5 dab7806f < read+0 f75f7606 661ee45d > read+ffe aaceeef6 c09d18d g guard+40 b4307de5 dab7806f u none 7baaf654
+  last: i read+40 10b912b5 f84bc076 < read+0 1b67d336 927d90b4 > read+ffe 8de9d5e6 af6a8184 g guard+40 10b912b5 f84bc076 u none ef893df5
+  alone: i read+40 74025b8d dab7806f < read+0 8fb625fe 661ee45d > read+ffe b089952e c09d18d g guard+40 74025b8d dab7806f u none 7baaf654
+vld2.16 {d8[1], d9[1]}, [r0]
+  first: i read+40 b4307de5 b00fd7a3 < read+0 partly d75fff2 92cd1520 > read+ffe aaceeef6 fb9ba490 g guard+40 b4307de5 b00fd7a3 u none dbf3d52e
+  last: i read+40 10b912b5 3de88f5a < read+0 partly 6671ba02 d212199 > read+ffe 8de9d5e6 306e9929 g guard+40 10b912b5 3de88f5a u none 1f5ee9af
+  alone: i read+40 74025b8d b00fd7a3 < read+0 partly a399719a 92cd1520 > read+ffe b089952e fb9ba490 g guard+40 74025b8d b00fd7a3 u none dbf3d52e
+vld3.8 {d8[2], d9[2], d10[2]}, [r0]!
+  first: i read+40 b4307de5 46b998b5 < read+0 partly 792f96e6 ad0a85a2 > read+fff ecef1be3 941bb62 g guard+40 b4307de5 46b998b5 u none 8084e50d
+  last: i read+40 10b912b5 162aee60 < read+0 partly b46adab6 75166a4f > read+fff 18be0073 2897428f g guard+40 10b912b5 162aee60 u none 19028750
+  alone: i read+40 74025b8d 46b998b5 < read+0 partly 77b6cffe ad0a85a2 > read+fff d61041ab 941bb62 g guard+40 74025b8d 46b998b5 u none 8084e50d
+vld4.32 {d8[1], d9[1], d10[1], d11[1]}, [r0]
+  first: i read+40 b4307de5 33486834 < read+0 partly 4afc5960 a41b85d5 > read+ff8 4e9da734 6a3ada65 g guard+40 b4307de5 33486834 u none 807c8419
+  last: i read+40 10b912b5 40f81ff9 < read+0 partly b36b1ab0 5cea51f8 > read+ff8 db750424 7597e968 g guard+40 10b912b5 40f81ff9 u none 614b15c4
+  alone: i read+40 74025b8d 33486834 < read+0 partly 90d4f998 a41b85d5 > read+ff8 8ef2bb8c 6a3ada65 g guard+40 74025b8d 33486834 u none 807c8419
+vld1.32 {d8[]}, [r0]!
+  first: i read+40 b4307de5 70adf904 < read+0 f75f7606 ae698f4a > read+ffe aaceeef6 cc06b01a g guard+40 b4307de5 70adf904 u none 9a012051
+  last: i read+40 10b912b5 2e5aeb71 < read+0 1b67d336 27662af > read+ffe 8de9d5e6 9bca235f g guard+40 10b912b5 2e5aeb71 u none c60ca3ac
+  alone: i read+40 74025b8d 70adf904 < read+0 8fb625fe ae698f4a > read+ffe b089952e cc06b01a g guard+40 74025b8d 70adf904 u none 9a012051
+vld2.8 {d8[], d9[]}, [r0]
+  first: i read+40 b4307de5 e6af9601 < read+0 partly cbb6b0bb e40c1cab > read+fff ecef1be3 b68d93fb g guard+40 b4307de5 e6af9601 u none eb31a728
+  last: i read+40 10b912b5 4696788 < read+0 partly 90134dcb a18a89da > read+fff 18be0073 98cfa26a g guard+40 10b912b5 4696788 u none b02410b1
+  alone: i read+40 74025b8d e6af9601 < read+0 partly 3b7f3d63 e40c1cab > read+fff d61041ab b68d93fb g guard+40 74025b8d e6af9601 u none eb31a728
+vld3.16 {d8[], d9[], d10[]}, [r0]
+  first: i read+40 b4307de5 939258f1 < read+0 partly 69e79aa6 4deac26a > read+ffe aaceeef6 55e43cfa g guard+40 b4307de5 939258f1 u none 97af8dc8
+  last: i read+40 10b912b5 5fa9fdd8 < read+0 partly 489c87d6 b3ebcffb > read+ffe 8de9d5e6 ebd02e6b g guard+40 10b912b5 5fa9fdd8 u none ac1634c1
+  alone: i read+40 74025b8d 939258f1 < read+0 partly 847bef5e 4deac26a > read+ffe b089952e 55e43cfa g guard+40 74025b8d 939258f1 u none 97af8dc8
+vld4.16 {d8[], d9[], d10[], d11[]}, [r0]!
+  first: i read+40 b4307de5 3a0cbe4a < read+0 partly f9e86e99 eb589476 > read+ffc 745f9588 2f4a5a6 g guard+40 b4307de5 3a0cbe4a u none 5ab1373f
+  last: i read+40 10b912b5 66daab0f < read+0 partly 67d7ad29 f78925fb > read+ffc f70e2178 38aacb4b g guard+40 10b912b5 66daab0f u none ace5411a
+  alone: i read+40 74025b8d 3a0cbe4a < read+0 partly b77c4ea1 eb589476 > read+ffc cf790040 2f4a5a6 g guard+40 74025b8d 3a0cbe4a u none 5ab1373f
+strb r2, [r0]
+  first: i write+40 b4307de5 9bdf3873 g guard+40 b4307de5 9bdf3873 r write+40 b4307de5 9bdf3873 u none a7435813
+  last: i write+40 10b912b5 67a6626 g guard+40 10b912b5 67a6626 r write+40 10b912b5 67a6626 u none 9ef4f0c2
+  alone: i write+40 74025b8d 9bdf3873 g guard+40 74025b8d 9bdf3873 r write+40 74025b8d 9bdf3873 u none a7435813
+strb r2, [r0, #-3]!
+  first: i write+40 cf83d3b2 9bdf3873 g guard+40 cf83d3b2 9bdf3873 r write+40 cf83d3b2 9bdf3873 u none a7435813
+  last: i write+40 f7da662 67a6626 g guard+40 f7da662 67a6626 r write+40 f7da662 67a6626 u none 9ef4f0c2
+  alone: i write+40 6e45063a 9bdf3873 g guard+40 6e45063a 9bdf3873 r write+40 6e45063a 9bdf3873 u none a7435813
+strb.w r2, [r0, r1, lsl #2]
+  first: i write+40 46482981 3c14edaf g guard+40 46482981 3c14edaf r write+40 46482981 3c14edaf u none 13359f1f
+  last: i write+40 8f9b55d1 70026ec2 g guard+40 8f9b55d1 70026ec2 r write+40 8f9b55d1 70026ec2 u none c4c55a7e
+  alone: i write+40 e7e8fda9 3c14edaf g guard+40 e7e8fda9 3c14edaf r write+40 e7e8fda9 3c14edaf u none 13359f1f
+strh r2, [r0]
+  first: i write+40 b4307de5 a1f2efbb < write+0 f8e275b3 e1233342 > write+fff ecef1be3 d3cd3372 g guard+40 b4307de5 a1f2efbb r write+40 b4307de5 a1f2efbb u none 48d8e814
+  last: i write+40 10b912b5 f6e0018e < write+0 ecbf2783 44d27d3f > write+fff 18be0073 3f22a86f g guard+40 10b912b5 f6e0018e r write+40 10b912b5 f6e0018e u none c39ac015
+  alone: i write+40 74025b8d a1f2efbb < write+0 d74272fb e1233342 > write+fff d61041ab d3cd3372 g guard+40 74025b8d a1f2efbb r write+40 74025b8d a1f2efbb u none 48d8e814
+strh r2, [r0], #-6
+  first: i write+40 b4307de5 47b7a699 < write+0 f8e275b3 fb5253d4 > write+fff ecef1be3 2a942784 g guard+40 b4307de5 47b7a699 r write+40 b4307de5 47b7a699 u none c8e8d8e6
+  last: i write+40 10b912b5 f98d2bec < write+0 ecbf2783 adbd8dc9 > write+fff 18be0073 263a7659 g guard+40 10b912b5 f98d2bec r write+40 10b912b5 f98d2bec u none 5db834cf
+  alone: i write+40 74025b8d 47b7a699 < write+0 d74272fb fb5253d4 > write+fff d61041ab 2a942784 g guard+40 74025b8d 47b7a699 r write+40 74025b8d 47b7a699 u none c8e8d8e6
+strh.w r2, [r0, r1, lsl #1]
+  first: i write+40 3630837 47b7a699 < write+0 96423d69 fb5253d4 > write+fff 756fe679 2a942784 g guard+40 3630837 47b7a699 r write+40 3630837 47b7a699 u none c8e8d8e6
+  last: i write+40 3bdd8d87 f98d2bec < write+0 32481879 adbd8dc9 > write+fff 4e1fa149 263a7659 g guard+40 3bdd8d87 f98d2bec r write+40 3bdd8d87 f98d2bec u none 5db834cf
+  alone: i write+40 37e8da2f 47b7a699 < write+0 5e7a3241 fb5253d4 > write+fff ff6a94d1 2a942784 g guard+40 37e8da2f 47b7a699 r write+40 37e8da2f 47b7a699 u none c8e8d8e6
+str r2, [r0]
+  first: i write+40 b4307de5 1113015c < write+0 f75f7606 f0b85097 > write+ffe aaceeef6 2f23f627 g guard+40 b4307de5 1113015c r write+40 b4307de5 1113015c u none bfc50ac1
+  last: i write+40 10b912b5 5dcf63cd < write+0 1b67d336 c52f80be > write+ffe 8de9d5e6 2fd0090e g guard+40 10b912b5 5dcf63cd r write+40 10b912b5 5dcf63cd u none 26a9f43c
+  alone: i write+40 74025b8d 1113015c < write+0 8fb625fe f0b85097 > write+ffe b089952e 2f23f627 g guard+40 74025b8d 1113015c r write+40 74025b8d 1113015c u none bfc50ac1
+str r2, [r0], #4
+  first: i write+40 b4307de5 692e9578 < write+0 f75f7606 51c5bad2 > write+ffe aaceeef6 c7ac1242 g guard+40 b4307de5 692e9578 r write+40 b4307de5 692e9578 u none 724d6b15
+  last: i write+40 10b912b5 3e699bd9 < write+0 1b67d336 ae64b6db > write+ffe 8de9d5e6 ffcd792b g guard+40 10b912b5 3e699bd9 r write+40 10b912b5 3e699bd9 u none 54ae12a0
+  alone: i write+40 74025b8d 692e9578 < write+0 8fb625fe 51c5bad2 > write+ffe b089952e c7ac1242 g guard+40 74025b8d 692e9578 r write+40 74025b8d 692e9578 u none 724d6b15
+str r2, [r0, #-8]!
+  first: i write+40 192cd91d 1113015c < write+0 53291adb f0b85097 > write+ffe f7590a6b 2f23f627 g guard+40 192cd91d 1113015c r write+40 192cd91d 1113015c u none bfc50ac1
+  last: i write+40 c76490ad 5dcf63cd < write+0 622babab c52f80be > write+ffe 4a07f07b 2fd0090e g guard+40 c76490ad 5dcf63cd r write+40 c76490ad 5dcf63cd u none 26a9f43c
+  alone: i write+40 33d7dfb5 1113015c < write+0 7fae0f93 f0b85097 > write+ffe e0023623 2f23f627 g guard+40 33d7dfb5 1113015c r write+40 33d7dfb5 1113015c u none bfc50ac1
+str.w r2, [r0, r1, lsl #3]
+  first: i write+40 9cf948bd 4d7b5214 < write+0 56d2480e 62a70ddf > write+ffe 833fc1de b8674f4f g guard+40 9cf948bd 4d7b5214 r write+40 9cf948bd 4d7b5214 u none 5f96c4a9
+  last: i write+40 b72bae0d 2f02ed25 < write+0 1053653e 4a7135e6 > write+ffe 83feedce ba73f016 g guard+40 b72bae0d 2f02ed25 r write+40 b72bae0d 2f02ed25 u none d0411f44
+  alone: i write+40 4addffd5 4d7b5214 < write+0 7c2b7356 62a70ddf > write+ffe ec343f66 b8674f4f g guard+40 4addffd5 4d7b5214 r write+40 4addffd5 4d7b5214 u none 5f96c4a9
+strbt r2, [r0, #4]
+  first: i write+40 b7540ef9 809f4867 g guard+40 b7540ef9 809f4867 r write+40 b7540ef9 809f4867 u none 99a794a7
+  last: i write+40 9e2e3fc9 5909005a g guard+40 9e2e3fc9 5909005a r write+40 9e2e3fc9 5909005a u none 2b95b826
+  alone: i write+40 ec8bd851 809f4867 g guard+40 ec8bd851 809f4867 r write+40 ec8bd851 809f4867 u none 99a794a7
+strht r2, [r0, #4]
+  first: i write+40 b7540ef9 33329a2f < write+0 5b6f976f b0875ebe > write+fff d239267f b80be4ce g guard+40 b7540ef9 33329a2f r write+40 b7540ef9 33329a2f u none eb5cbe70
+  last: i write+40 9e2e3fc9 96bb80a2 < write+0 b93cef7f cb58febb > write+fff 72a84acf f24817eb g guard+40 9e2e3fc9 96bb80a2 r write+40 9e2e3fc9 96bb80a2 u none af6ff8b1
+  alone: i write+40 ec8bd851 33329a2f < write+0 f00379f7 b0875ebe > write+fff 54549947 b80be4ce g guard+40 ec8bd851 33329a2f r write+40 ec8bd851 33329a2f u none eb5cbe70
+strt r2, [r0, #4]
+  first: i write+40 b7540ef9 cc207d60 < write+0 9a41e9f2 3b3535e3 > write+ffe dcabeb62 e9fe3993 g guard+40 b7540ef9 cc207d60 r write+40 b7540ef9 cc207d60 u none 8961284d
+  last: i write+40 9e2e3fc9 c41ed4e1 < write+0 9c4f01a2 c5828eba > write+ffe 650b312 df36f1ea g guard+40 9e2e3fc9 c41ed4e1 r write+40 9e2e3fc9 c41ed4e1 u none b6b831d8
+  alone: i write+40 ec8bd851 cc207d60 < write+0 43208cfa 3b3535e3 > write+ffe 7b994b6a e9fe3993 g guard+40 ec8bd851 cc207d60 r write+40 ec8bd851 cc207d60 u none 8961284d
+strd r4, r5, [r0]
+  first: i write+40 b4307de5 59ab2b8f < write+0 8c16af8 8278e106 > write+ffc 745f9588 a34c23b6 g guard+40 b4307de5 59ab2b8f r write+40 b4307de5 59ab2b8f u none 577a7fb8
+  last: i write+40 10b912b5 1e723e4a < write+0 a8855228 e70f7b9b > write+ffc f70e2178 fdd53fab g guard+40 10b912b5 1e723e4a r write+40 10b912b5 1e723e4a u none 6e35e5e9
+  alone: i write+40 74025b8d 59ab2b8f < write+0 81f37af0 8278e106 > write+ffc cf790040 a34c23b6 g guard+40 74025b8d 59ab2b8f r write+40 74025b8d 59ab2b8f u none 577a7fb8
+strd r4, r5, [r0, #-8]!
+  first: i write+40 192cd91d 59ab2b8f < write+0 d2535eb1 8278e106 > write+ffc b0e01d01 a34c23b6 g guard+40 192cd91d 59ab2b8f r write+40 192cd91d 59ab2b8f u none 577a7fb8
+  last: i write+40 c76490ad 1e723e4a < write+0 df6d3141 e70f7b9b > write+ffc 98b51d51 fdd53fab g guard+40 c76490ad 1e723e4a r write+40 c76490ad 1e723e4a u none 6e35e5e9
+  alone: i write+40 33d7dfb5 59ab2b8f < write+0 c579ffd9 8278e106 > write+ffc 5562ca29 a34c23b6 g guard+40 33d7dfb5 59ab2b8f r write+40 33d7dfb5 59ab2b8f u none 577a7fb8
+stm r0!, {r2, r3, r4, r5}
+  first: i write+40 b4307de5 afd6f5a8 < write+0 written before 46679e04 2dee72d8 > write+ff8 4e9da734 4d6b6028 g guard+40 b4307de5 afd6f5a8 r write+40 b4307de5 afd6f5a8 u none 3c6ea64d
+  last: i write+40 10b912b5 8265f305 < write+0 written before c18990f4 9d6f953d > write+ff8 db750424 18ba56d g guard+40 10b912b5 8265f305 r write+40 10b912b5 8265f305 u none 58699e70
+  alone: i write+40 74025b8d afd6f5a8 < write+0 written before 837d1d5c 2dee72d8 > write+ff8 8ef2bb8c 4d6b6028 g guard+40 74025b8d afd6f5a8 r write+40 74025b8d afd6f5a8 u none 3c6ea64d
+stm.w r0, {r0, r2, r7}
+  first: i write+40 b4307de5 fc3e4f07 < write+0 written before 8c16af8 a9fffc6b > write+ffc 745f9588 d3b0daeb g guard+40 b4307de5 fc3e4f07 r write+40 b4307de5 fc3e4f07 u none 46ef37db
+  last: i write+40 10b912b5 d709fd56 < write+0 written before a8855228 2e0916da > write+ffc f70e2178 f7455e5a g guard+40 10b912b5 d709fd56 r write+40 10b912b5 d709fd56 u none 2d6e1b4a
+  alone: i write+40 74025b8d fc3e4f07 < write+0 written before 81f37af0 a9fffc6b > write+ffc cf790040 d3b0daeb g guard+40 74025b8d fc3e4f07 r write+40 74025b8d fc3e4f07 u none 46ef37db
+stmdb r0!, {r2, r3, r4, r5, r6, r7}
+  first: i write+40 7e63e78d 40fef38b < write+0 written before 4ae76769 79396302 > write+ff4 a12378d9 5fc1aef2 g guard+40 7e63e78d 40fef38b r write+40 7e63e78d 40fef38b u none 7df9561c
+  last: i write+40 c26d865d 9e4516b6 < write+0 written before e6ed4279 3c7c89bf > write+ff4 a2089269 32e8afcf g guard+40 c26d865d 9e4516b6 r write+40 c26d865d 9e4516b6 u none c76ad68d
+  alone: i write+40 ea6c8e65 40fef38b < write+0 written before 131f5c41 79396302 > write+ff4 36cf44b1 5fc1aef2 g guard+40 ea6c8e65 40fef38b r write+40 ea6c8e65 40fef38b u none 7df9561c
+stl r2, [r0]
+  first: i write+40 b4307de5 1113015c g guard+40 b4307de5 1113015c r write+40 b4307de5 1113015c u none bfc50ac1
+  last: i write+40 10b912b5 5dcf63cd g guard+40 10b912b5 5dcf63cd r write+40 10b912b5 5dcf63cd u none 26a9f43c
+  alone: i write+40 74025b8d 1113015c g guard+40 74025b8d 1113015c r write+40 74025b8d 1113015c u none bfc50ac1
+strex r3, r2, [r0]
+  first: i none cc2bb36e g none cc2bb36e r none cc2bb36e u none 45f71b9b
+  last: i none a79b1bb3 g none a79b1bb3 r none a79b1bb3 u none 26dfaa16
+  alone: i none cc2bb36e g none cc2bb36e r none cc2bb36e u none 45f71b9b
+strex r3, r2, [r0]
+  first: r write+40 87eef5d1 2bbc655a u none 91a75ffa
+  last: r write+40 5459fc1 c3539043 u none e665d0f3
+  alone: r write+40 9d83acf9 2bbc655a u none 91a75ffa
+strexb r3, r2, [r0]
+  first: r write+40 62d1776c d8542543 u none 4f17a2c0
+  last: r write+40 54d6d1c 18f5f9be u none a3646c91
+  alone: r write+40 85620294 d8542543 u none 4f17a2c0
+strexh r3, r2, [r0]
+  first: r write+40 a47a9274 ff83e6cb u none fcca7182
+  last: r write+40 1b345d04 772a3436 u none fd42ff83
+  alone: r write+40 186da84c ff83e6cb u none fcca7182
+strexd r3, r4, r5, [r0]
+  first: r write+40 3653d0be 50952b9 u none 576737e4
+  last: r write+40 844eac6e 6a40361c u none f5fa0005
+  alone: r write+40 d9ef96c6 50952b9 u none 576737e4
+vstr s5, [r0]
+  first: i write+40 b4307de5 62f146c g guard+40 b4307de5 62f146c r write+40 b4307de5 62f146c u none 408af451
+  last: i write+40 10b912b5 5e2f66e9 g guard+40 10b912b5 5e2f66e9 r write+40 10b912b5 5e2f66e9 u none 662caf44
+  alone: i write+40 74025b8d 62f146c g guard+40 74025b8d 62f146c r write+40 74025b8d 62f146c u none 408af451
+vstr d9, [r0, #8]
+  first: i write+40 a616ead 9b228f05 < write+0 d12abd70 486b6210 > write+ffc 407bfa60 711e66c0 g guard+40 a616ead 9b228f05 r write+40 a616ead 9b228f05 u none 3da07b32
+  last: i write+40 ae07ab3d a9ab385c < write+0 d847e5e0 b8370f11 > write+ffc 619aebd0 a6f08681 g guard+40 ae07ab3d a9ab385c r write+40 ae07ab3d a9ab385c u none 29400843
+  alone: i write+40 21d42905 9b228f05 < write+0 d9d19bf8 486b6210 > write+ffc 9a5627a8 711e66c0 g guard+40 21d42905 9b228f05 r write+40 21d42905 9b228f05 u none 3da07b32
+vstmia r0!, {s4, s5, s6, s7, s8, s9}
+  first: i write+40 b4307de5 45ce8587 < write+0 written before d12abd70 1fed3a3f > write+ff4 407bfa60 ab574c0f g guard+40 b4307de5 45ce8587 r write+40 b4307de5 45ce8587 u none ee7e5480
+  last: i write+40 10b912b5 90ad7152 < write+0 written before d847e5e0 b88def32 > write+ff4 619aebd0 a64a1502 g guard+40 10b912b5 90ad7152 r write+40 10b912b5 90ad7152 u none 7a4ec145
+  alone: i write+40 74025b8d 45ce8587 < write+0 written before d9d19bf8 1fed3a3f > write+ff4 9a5627a8 ab574c0f g guard+40 74025b8d 45ce8587 r write+40 74025b8d 45ce8587 u none ee7e5480
+vstmia r0, {d8, d9, d10, d11}
+  first: i write+40 b4307de5 227cdc56 < write+0 written before ff7fdafc f89d6427 > write+ff0 2f92022c 210a0097 g guard+40 b4307de5 227cdc56 r write+40 b4307de5 227cdc56 u none 8428b95f
+  last: i write+40 10b912b5 e87edc13 < write+0 written before 2c1f6ac a9efbe3a > write+ff0 d19d5c 61fde44a g guard+40 10b912b5 e87edc13 r write+40 10b912b5 e87edc13 u none fc31ee72
+  alone: i write+40 74025b8d 227cdc56 < write+0 written before 119edba4 f89d6427 > write+ff0 2480d0d4 210a0097 g guard+40 74025b8d 227cdc56 r write+40 74025b8d 227cdc56 u none 8428b95f
+vstmdb r0!, {d16, d17, d18, d19}
+  first: i write+40 243e9645 145e5a91 < write+0 written before d45c7555 b7c36158 > write+ff0 c0782405 f7beec28 g guard+40 243e9645 145e5a91 r write+40 243e9645 145e5a91 u none c06f7186
+  last: i write+40 6fa89d55 9a452114 < write+0 written before c8ca36e5 4c4e0ff5 > write+ff0 64d2c315 33af47e5 g guard+40 6fa89d55 9a452114 r write+40 6fa89d55 9a452114 u none e54dac8f
+  alone: i write+40 81c868ed 145e5a91 < write+0 written before 9ec7e83d b7c36158 > write+ff0 20435f2d f7beec28 g guard+40 81c868ed 145e5a91 r write+40 81c868ed 145e5a91 u none c06f7186
+vst1.8 {d8}, [r0]
+  first: i write+40 b4307de5 ab723208 < write+0 8c16af8 aa676235 > write+ffc 745f9588 ad919d65 g guard+40 b4307de5 ab723208 r write+40 b4307de5 ab723208 u none ccd37305
+  last: i write+40 10b912b5 205650a5 < write+0 a8855228 7b529790 > write+ffc f70e2178 f2247f00 g guard+40 10b912b5 205650a5 r write+40 10b912b5 205650a5 u none 4b042a78
+  alone: i write+40 74025b8d ab723208 < write+0 81f37af0 aa676235 > write+ffc cf790040 ad919d65 g guard+40 74025b8d ab723208 r write+40 74025b8d ab723208 u none ccd37305
+vst1.16 {d8, d9}, [r0]!
+  first: i write+40 b4307de5 67c39955 < write+0 written before 46679e04 2e38145 > write+ff8 4e9da734 28a32c55 g guard+40 b4307de5 67c39955 r write+40 b4307de5 67c39955 u none 85ef6f62
+  last: i write+40 10b912b5 32ef2de4 < write+0 written before c18990f4 794778cc > write+ff8 db750424 5194db7c g guard+40 10b912b5 32ef2de4 r write+40 10b912b5 32ef2de4 u none cb9979b
+  alone: i write+40 74025b8d 67c39955 < write+0 written before 837d1d5c 2e38145 > write+ff8 8ef2bb8c 28a32c55 g guard+40 74025b8d 67c39955 r write+40 74025b8d 67c39955 u none 85ef6f62
+vst1.32 {d8, d9, d10}, [r0], r1
+  first: i write+40 b4307de5 c5478112 < write+0 written before d12abd70 5764c2a3 > write+ff4 407bfa60 d17625b3 g guard+40 b4307de5 c5478112 r write+40 b4307de5 c5478112 u none 480d40af
+  last: i write+40 10b912b5 3c7df2b < write+0 written before d847e5e0 f44d2da2 > write+ff4 619aebd0 e4179b12 g guard+40 10b912b5 3c7df2b r write+40 10b912b5 3c7df2b u none 4d55f42e
+  alone: i write+40 74025b8d c5478112 < write+0 written before d9d19bf8 5764c2a3 > write+ff4 9a5627a8 d17625b3 g guard+40 74025b8d c5478112 r write+40 74025b8d c5478112 u none 480d40af
+vst1.64 {d8, d9, d10, d11}, [r0]!
+  first: i write+40 b4307de5 832abbf6 < write+0 written before ff7fdafc ed1adba6 > write+ff0 2f92022c 8b289a36 g guard+40 b4307de5 832abbf6 r write+40 b4307de5 832abbf6 u none 6aa2503f
+  last: i write+40 10b912b5 d237c1b3 < write+0 written before 2c1f6ac 19ab2163 > write+ff0 d19d5c 8cb90fd3 g guard+40 10b912b5 d237c1b3 r write+40 10b912b5 d237c1b3 u none 56cc8452
+  alone: i write+40 74025b8d 832abbf6 < write+0 written before 119edba4 ed1adba6 > write+ff0 2480d0d4 8b289a36 g guard+40 74025b8d 832abbf6 r write+40 74025b8d 832abbf6 u none 6aa2503f
+vst2.8 {d8, d9}, [r0]
+  first: i write+40 b4307de5 3b7b241d < write+0 written before 46679e04 d41e0ff4 > write+ff8 4e9da734 737633c4 g guard+40 b4307de5 3b7b241d r write+40 b4307de5 3b7b241d u none 80226f5a
+  last: i write+40 10b912b5 5f03e8c8 < write+0 written before c18990f4 a0de2071 > write+ff8 db750424 d4c63c01 g guard+40 10b912b5 5f03e8c8 r write+40 10b912b5 5f03e8c8 u none d2b069f7
+  alone: i write+40 74025b8d 3b7b241d < write+0 written before 837d1d5c d41e0ff4 > write+ff8 8ef2bb8c 737633c4 g guard+40 74025b8d 3b7b241d r write+40 74025b8d 3b7b241d u none 80226f5a
+vst2.16 {d8, d9, d10, d11}, [r0]!
+  first: i write+40 b4307de5 fb95230a < write+0 written before ff7fdafc 9a20737a > write+ff0 2f92022c 8d6ee40a g guard+40 b4307de5 fb95230a r write+40 b4307de5 fb95230a u none feb8bd0b
+  last: i write+40 10b912b5 73a0a967 < write+0 written before 2c1f6ac 16ce92b7 > write+ff0 d19d5c 8d0d4427 g guard+40 10b912b5 73a0a967 r write+40 10b912b5 73a0a967 u none 1a1583a6
+  alone: i write+40 74025b8d fb95230a < write+0 written before 119edba4 9a20737a > write+ff0 2480d0d4 8d6ee40a g guard+40 74025b8d fb95230a r write+40 74025b8d fb95230a u none feb8bd0b
+vst3.16 {d8, d9, d10}, [r0]!
+  first: i write+40 b4307de5 43de5d85 < write+0 written before d12abd70 f1ec0b7d > write+ff4 407bfa60 1c5d472d g guard+40 b4307de5 43de5d85 r write+40 b4307de5 43de5d85 u none 831acda2
+  last: i write+40 10b912b5 c61acafc < write+0 written before d847e5e0 12a9a6f4 > write+ff4 619aebd0 b2aafc64 g guard+40 10b912b5 c61acafc r write+40 10b912b5 c61acafc u none cf2ec5ab
+  alone: i write+40 74025b8d 43de5d85 < write+0 written before d9d19bf8 f1ec0b7d > write+ff4 9a5627a8 1c5d472d g guard+40 74025b8d 43de5d85 r write+40 74025b8d 43de5d85 u none 831acda2
+vst4.32 {d8, d9, d10, d11}, [r0]!
+  first: i write+40 b4307de5 8fae2fd2 < write+0 written before ff7fdafc c8e94342 > write+ff0 2f92022c a5e02012 g guard+40 b4307de5 8fae2fd2 r write+40 b4307de5 8fae2fd2 u none 4d3deee3
+  last: i write+40 10b912b5 25736837 < write+0 written before 2c1f6ac f9a0707 > write+ff0 d19d5c 8dcfa9b7 g guard+40 10b912b5 25736837 r write+40 10b912b5 25736837 u none bc3cb5d6
+  alone: i write+40 74025b8d 8fae2fd2 < write+0 written before 119edba4 c8e94342 > write+ff0 2480d0d4 a5e02012 g guard+40 74025b8d 8fae2fd2 r write+40 74025b8d 8fae2fd2 u none 4d3deee3
+vst1.8 {d8[3]}, [r0]
+  first: i write+40 b4307de5 80211dc6 g guard+40 b4307de5 80211dc6 r write+40 b4307de5 80211dc6 u none c451fb90
+  last: i write+40 10b912b5 409b2c93 g guard+40 10b912b5 409b2c93 r write+40 10b912b5 409b2c93 u none 5886aea5
+  alone: i write+40 74025b8d 80211dc6 g guard+40 74025b8d 80211dc6 r write+40 74025b8d 80211dc6 u none c451fb90
+vst1.32 {d8[1]}, [r0], r1
+  first: i write+40 b4307de5 8edbdb33 < write+0 f75f7606 c5780919 > write+ffe aaceeef6 f86f41c9 g guard+40 b4307de5 8edbdb33 r write+40 b4307de5 8edbdb33 u none 5ec1b180
+  last: i write+40 10b912b5 c843ca2 < write+0 1b67d336 c1c0e760 > write+ffe 8de9d5e6 47639dd0 g guard+40 10b912b5 c843ca2 r write+40 10b912b5 c843ca2 u none 30d6518d
+  alone: i write+40 74025b8d 8edbdb33 < write+0 8fb625fe c5780919 > write+ffe b089952e f86f41c9 g guard+40 74025b8d 8edbdb33 r write+40 74025b8d 8edbdb33 u none 5ec1b180
+vst2.16 {d8[1], d9[1]}, [r0]
+  first: i write+40 b4307de5 8304a79f < write+0 written before f75f7606 2d2a274 > write+ffe aaceeef6 e94967c4 g guard+40 b4307de5 8304a79f r write+40 b4307de5 8304a79f u none 6737a758
+  last: i write+40 10b912b5 ba1c52be < write+0 written before 1b67d336 eece3f85 > write+ffe 8de9d5e6 7d7a9b5 g guard+40 10b912b5 ba1c52be r write+40 10b912b5 ba1c52be u none fbe47f9
+  alone: i write+40 74025b8d 8304a79f < write+0 written before 8fb625fe 2d2a274 > write+ffe b089952e e94967c4 g guard+40 74025b8d 8304a79f r write+40 74025b8d 8304a79f u none 6737a758
+vst3.8 {d8[2], d9[2], d10[2]}, [r0]!
+  first: i write+40 b4307de5 9bae86cf < write+0 written before f8e275b3 63a9ada > write+fff ecef1be3 a862c0ba g guard+40 b4307de5 9bae86cf r write+40 b4307de5 9bae86cf u none 15967853
+  last: i write+40 10b912b5 9dd91e52 < write+0 written before ecbf2783 cfffe5bb > write+fff 18be0073 26731fb g guard+40 10b912b5 9dd91e52 r write+40 10b912b5 9dd91e52 u none afdb90a
+  alone: i write+40 74025b8d 9bae86cf < write+0 written before d74272fb 63a9ada > write+fff d61041ab a862c0ba g guard+40 74025b8d 9bae86cf r write+40 74025b8d 9bae86cf u none 15967853
+vst4.32 {d8[1], d9[1], d10[1], d11[1]}, [r0]
+  first: i write+40 b4307de5 9c440c00 < write+0 written before 46679e04 c2374899 > write+ff8 4e9da734 177e03a9 g guard+40 b4307de5 9c440c00 r write+40 b4307de5 9c440c00 u none e8520565
+  last: i write+40 10b912b5 a82d6835 < write+0 written before c18990f4 9357339c > write+ff8 db750424 8f86b76c g guard+40 10b912b5 a82d6835 r write+40 10b912b5 a82d6835 u none 8b9c6778
+  alone: i write+40 74025b8d 9c440c00 < write+0 written before 837d1d5c c2374899 > write+ff8 8ef2bb8c 177e03a9 g guard+40 74025b8d 9c440c00 r write+40 74025b8d 9c440c00 u none e8520565
+ldr pc: i read+40 10b912b5 ab1d1bb5
+ldm with pc: i read+40 10b912b5 ab1d1bb5
+tbb: i read+40 190683c4 aa24b9c4
+tbh: i read+40 3bdd8d87 49583507
+registers, flags or address wrong: 0
+__except, a read: returned 1, ran 12, told c0000005 at +1008
+__except, a write: returned 1, ran 12, told c0000005 at +1010
+__except, across the border: returned 1, ran 12, told c0000005 at +1000
+no fault: returned 12, ran 3, told 0 at +e0000000
+a guard page: returned 1, ran 12, told 80000001 at +1020
+and then none: returned 12, ran 3, told 0 at +e0000000
+a guard page, on after it: returned 12, ran 13, told 80000001 at +1028
+written 7
+code that changes: 300 of 300 right
+thread 0: 1500 faults, 0 wrong
+thread 1: 1500 faults, 0 wrong
+thread 2: 1500 faults, 0 wrong
+thread 3: 1500 faults, 0 wrong
+end
+[exit 0]

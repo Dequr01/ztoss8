@@ -1,0 +1,1345 @@
+# The T32 encodings of the Arm manual (DDI 0487, tables of 2026-03): bits from the highest, x any; SHIFT:BITS what must not be
+# in them. For tests/sweep.py, so that no instruction is left to chance.
+0001100xxxxxxxxx # ADD, ADDS (register)
+0001101xxxxxxxxx # SUB, SUBS (register)
+0001110xxxxxxxxx # ADD, ADDS (immediate)
+0001111xxxxxxxxx # SUB, SUBS (immediate)
+000xxxxxxxxxxxxx 11:11 # MOV, MOVS (register), T2
+00100xxxxxxxxxxx # MOV, MOVS (immediate)
+00101xxxxxxxxxxx # CMP (immediate)
+00110xxxxxxxxxxx # ADD, ADDS (immediate)
+00111xxxxxxxxxxx # SUB, SUBS (immediate)
+0100000000xxxxxx # AND, ANDS (register)
+0100000001xxxxxx # EOR, EORS (register)
+0100000010xxxxxx # MOV, MOVS (register-shifted register), Logical shift left
+0100000011xxxxxx # MOV, MOVS (register-shifted register), Logical shift right
+0100000100xxxxxx # MOV, MOVS (register-shifted register), Arithmetic shift right
+0100000101xxxxxx # ADC, ADCS (register)
+0100000110xxxxxx # SBC, SBCS (register)
+0100000111xxxxxx # MOV, MOVS (register-shifted register), Rotate right
+0100001000xxxxxx # TST (register)
+0100001001xxxxxx # RSB, RSBS (immediate)
+0100001010xxxxxx # CMP (register)
+0100001011xxxxxx # CMN (register)
+0100001100xxxxxx # ORR, ORRS (register)
+0100001101xxxxxx # MUL, MULS
+0100001110xxxxxx # BIC, BICS (register)
+0100001111xxxxxx # MVN, MVNS (register)
+010001001xxxx101 3:1101 8:11 # ADD, ADDS (SP plus register), T2
+01000100x1101xxx 8:11 # ADD, ADDS (SP plus register), T1
+01000100xxxxxxxx 8:11 # ADD, ADDS (register)
+01000101xxxxxxxx 8:11 # CMP (register)
+01000110xxxxxxxx 8:11 # MOV, MOVS (register)
+010001110xxxx000 # BX
+010001111xxxx000 # BLX (register)
+01001xxxxxxxxxxx 10:111xxx # LDR (literal), T1
+0101000xxxxxxxxx # STR (register)
+0101001xxxxxxxxx # STRH (register)
+0101010xxxxxxxxx # STRB (register)
+0101011xxxxxxxxx # LDRSB (register)
+0101100xxxxxxxxx # LDR (register)
+0101101xxxxxxxxx # LDRH (register)
+0101110xxxxxxxxx # LDRB (register)
+0101111xxxxxxxxx # LDRSH (register)
+01100xxxxxxxxxxx # STR (immediate)
+01101xxxxxxxxxxx # LDR (immediate)
+01110xxxxxxxxxxx # STRB (immediate)
+01111xxxxxxxxxxx # LDRB (immediate)
+10000xxxxxxxxxxx # STRH (immediate)
+10001xxxxxxxxxxx # LDRH (immediate)
+10010xxxxxxxxxxx # STR (immediate)
+10011xxxxxxxxxxx # LDR (immediate)
+10100xxxxxxxxxxx # ADR
+10101xxxxxxxxxxx # ADD, ADDS (SP plus immediate)
+101100000xxxxxxx # ADD, ADDS (SP plus immediate)
+101100001xxxxxxx # SUB, SUBS (SP minus immediate)
+1011001000xxxxxx # SXTH
+1011001001xxxxxx # SXTB
+1011001010xxxxxx # UXTH
+1011001011xxxxxx # UXTB
+101100x1xxxxxxxx # CBNZ, CBZ, CBZ
+1011010xxxxxxxxx # PUSH
+10110110000xxxxx # SETPANFEAT_PAN
+10110110001xxxxx # UNALLOCATED
+10110110010xxxxx # SETEND
+101101100110xxxx # CPS, CPSID, CPSIE, Interrupt enable
+101101100111xxxx # CPS, CPSID, CPSIE, Interrupt disable
+101101101xxxxxxx # UNALLOCATED
+10110111xxxxxxxx # UNALLOCATED
+10111000xxxxxxxx # UNALLOCATED
+1011101000xxxxxx 6:10 # REV
+1011101001xxxxxx 6:10 # REV16
+1011101010xxxxxx # HLT
+1011101011xxxxxx 6:10 # REVSH
+101110x1xxxxxxxx # CBNZ, CBZ, CBNZ
+1011110xxxxxxxxx # POP
+10111110xxxxxxxx # BKPT
+1011111100000000 # NOP
+1011111100010000 # YIELD
+1011111100100000 # WFE
+1011111100110000 # WFI
+1011111101000000 # SEV
+1011111101010000 # SEVL
+10111111011x0000 # Reserved hint, behaves as NOP
+101111111xxx0000 # Reserved hint, behaves as NOP
+10111111xxxxxxxx 0:0000 # IT
+11000xxxxxxxxxxx # STM, STMIA, STMEA
+11001xxxxxxxxxxx # LDM, LDMIA, LDMFD
+11011110xxxxxxxx # UDF
+11011111xxxxxxxx # SVC
+1101xxxxxxxxxxxx 8:111x # B, T1
+11100xxxxxxxxxxx # B, T2
+1110100000x0xxxxxxxxxxxxxxxxxxxx # SRS, SRSDA, SRSDB, SRSIA, SRSIB, T1
+1110100000x1xxxxxxxxxxxxxxxxxxxx # RFE, RFEDA, RFEDB, RFEIA, RFEIB, T1
+111010000100xxxxxxxxxxxxxxxxxxxx # STREX
+111010000101xxxxxxxxxxxxxxxxxxxx # LDREX
+1110100010x0xxxxxxxxxxxxxxxxxxxx # STM, STMIA, STMEA
+1110100010x1xxxxxxxxxxxxxxxxxxxx # LDM, LDMIA, LDMFD
+111010001100xxxxxxxxxxxx00xxxxxx # UNALLOCATED
+111010001100xxxxxxxxxxxx0100xxxx # STREXB
+111010001100xxxxxxxxxxxx0101xxxx # STREXH
+111010001100xxxxxxxxxxxx0111xxxx # STREXD
+111010001100xxxxxxxxxxxx1000xxxx # STLB
+111010001100xxxxxxxxxxxx1001xxxx # STLH
+111010001100xxxxxxxxxxxx1010xxxx # STL
+111010001100xxxxxxxxxxxx1100xxxx # STLEXB
+111010001100xxxxxxxxxxxx1101xxxx # STLEXH
+111010001100xxxxxxxxxxxx1110xxxx # STLEX
+111010001100xxxxxxxxxxxx1111xxxx # STLEXD
+111010001101xxxx111100000000xxxx # TBB, TBH, Byte
+111010001101xxxx111100000001xxxx # TBB, TBH, Halfword
+111010001101xxxxxxxxxxxx001xxxxx # UNALLOCATED
+111010001101xxxxxxxxxxxx0100xxxx # LDREXB
+111010001101xxxxxxxxxxxx0101xxxx # LDREXH
+111010001101xxxxxxxxxxxx0111xxxx # LDREXD
+111010001101xxxxxxxxxxxx1000xxxx # LDAB
+111010001101xxxxxxxxxxxx1001xxxx # LDAH
+111010001101xxxxxxxxxxxx1010xxxx # LDA
+111010001101xxxxxxxxxxxx1100xxxx # LDAEXB
+111010001101xxxxxxxxxxxx1101xxxx # LDAEXH
+111010001101xxxxxxxxxxxx1110xxxx # LDAEX
+111010001101xxxxxxxxxxxx1111xxxx # LDAEXD
+11101000110xxxxxxxxxxxxx0110xxxx # UNALLOCATED
+11101000110xxxxxxxxxxxxx1011xxxx # UNALLOCATED
+11101000x110xxxxxxxxxxxxxxxxxxxx 16:1111 # STRD (immediate)
+11101000x111xxxxxxxxxxxxxxxxxxxx 16:1111 # LDRD (immediate)
+1110100100x0xxxxxxxxxxxxxxxxxxxx # STMDB, STMFD
+1110100100x1xxxxxxxxxxxxxxxxxxxx # LDMDB, LDMEA
+1110100110x0xxxxxxxxxxxxxxxxxxxx # SRS, SRSDA, SRSDB, SRSIA, SRSIB, T2
+1110100110x1xxxxxxxxxxxxxxxxxxxx # RFE, RFEDA, RFEDB, RFEIA, RFEIB, T2
+11101001x100xxxxxxxxxxxxxxxxxxxx 16:1111 # STRD (immediate)
+11101001x101xxxxxxxxxxxxxxxxxxxx 16:1111 # LDRD (immediate)
+11101001x110xxxxxxxxxxxxxxxxxxxx 16:1111 # STRD (immediate)
+11101001x111xxxxxxxxxxxxxxxxxxxx 16:1111 # LDRD (immediate)
+1110100xx1x01111xxxxxxxxxxxxxxxx # UNALLOCATED
+1110100xx1x11111xxxxxxxxxxxxxxxx # LDRD (literal)
+111010100000xxxx0000xxxx0011xxxx # AND, ANDS (register), AND, rotate right with extend
+111010100000xxxx0xxxxxxxxxxxxxxx # AND, ANDS (register), AND, shift or rotate by value
+111010100001xxxx000011110011xxxx # TST (register), Rotate right with extend
+111010100001xxxx0000xxxx0011xxxx 8:1111 # AND, ANDS (register), ANDS, rotate right with extend
+111010100001xxxx0xxxxxxxxxxxxxxx # AND, ANDS (register), ANDS, shift or rotate by value
+111010100001xxxx0xxxxxxxxxxxxxxx # TST (register), Shift or rotate by value
+111010100010xxxx0000xxxx0011xxxx # BIC, BICS (register), BIC, rotate right with extend
+111010100010xxxx0xxxxxxxxxxxxxxx # BIC, BICS (register), BIC, shift or rotate by value
+111010100011xxxx0000xxxx0011xxxx # BIC, BICS (register), BICS, rotate right with extend
+111010100011xxxx0xxxxxxxxxxxxxxx # BIC, BICS (register), BICS, shift or rotate by value
+11101010010011110000xxxx0011xxxx # MOV, MOVS (register), MOV, rotate right with extend
+11101010010011110xxxxxxxxxxxxxxx # MOV, MOVS (register), MOV, shift or rotate by value
+111010100100xxxx0000xxxx0011xxxx 16:1111 # ORR, ORRS (register), ORR, rotate right with extend
+111010100100xxxx0xxxxxxxxxxxxxxx 16:1111 # ORR, ORRS (register), ORR, shift or rotate by value
+11101010010111110000xxxx0011xxxx # MOV, MOVS (register), MOVS, rotate right with extend
+11101010010111110xxxxxxxxxxxxxxx # MOV, MOVS (register), MOVS, shift or rotate by value
+111010100101xxxx0000xxxx0011xxxx 16:1111 # ORR, ORRS (register), ORRS, rotate right with extend
+111010100101xxxx0xxxxxxxxxxxxxxx 16:1111 # ORR, ORRS (register), ORRS, shift or rotate by value
+11101010011011110000xxxx0011xxxx # MVN, MVNS (register), MVN, rotate right with extend
+11101010011011110xxxxxxxxxxxxxxx # MVN, MVNS (register), MVN, shift or rotate by value
+111010100110xxxx0000xxxx0011xxxx 16:1111 # ORN, ORNS (register), ORN, rotate right with extend
+111010100110xxxx0xxxxxxxxxxxxxxx 16:1111 # ORN, ORNS (register), ORN, shift or rotate by value
+11101010011111110000xxxx0011xxxx # MVN, MVNS (register), MVNS, rotate right with extend
+11101010011111110xxxxxxxxxxxxxxx # MVN, MVNS (register), MVNS, shift or rotate by value
+111010100111xxxx0000xxxx0011xxxx 16:1111 # ORN, ORNS (register), ORNS, rotate right with extend
+111010100111xxxx0xxxxxxxxxxxxxxx 16:1111 # ORN, ORNS (register), ORNS, shift or rotate by value
+111010101000xxxx0000xxxx0011xxxx # EOR, EORS (register), EOR, rotate right with extend
+111010101000xxxx0xxxxxxxxxxxxxxx # EOR, EORS (register), EOR, shift or rotate by value
+111010101001xxxx000011110011xxxx # TEQ (register), Rotate right with extend
+111010101001xxxx0000xxxx0011xxxx 8:1111 # EOR, EORS (register), EORS, rotate right with extend
+111010101001xxxx0xxxxxxxxxxxxxxx # EOR, EORS (register), EORS, shift or rotate by value
+111010101001xxxx0xxxxxxxxxxxxxxx # TEQ (register), Shift or rotate by value
+111010101100xxxx0xxxxxxxxx00xxxx # PKHBT, PKHTB, PKHBT
+111010101100xxxx0xxxxxxxxx10xxxx # PKHBT, PKHTB, PKHTB
+111010101100xxxx0xxxxxxxxxx1xxxx # UNALLOCATED
+111010101101xxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+111010101x1xxxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11101011000011010000xxxx0011xxxx # ADD, ADDS (SP plus register), ADD, rotate right with extend
+11101011000011010xxxxxxxxxxxxxxx # ADD, ADDS (SP plus register), ADD, shift or rotate by value
+111010110000xxxx0000xxxx0011xxxx 16:1101 # ADD, ADDS (register), ADD, rotate right with extend
+111010110000xxxx0xxxxxxxxxxxxxxx 16:1101 # ADD, ADDS (register), ADD, shift or rotate by value
+11101011000111010000xxxx0011xxxx 8:1111 # ADD, ADDS (SP plus register), ADDS, rotate right with extend
+11101011000111010xxxxxxxxxxxxxxx # ADD, ADDS (SP plus register), ADDS, shift or rotate by value
+111010110001xxxx000011110011xxxx # CMN (register), Rotate right with extend
+111010110001xxxx0000xxxx0011xxxx 16:1101 8:1111 # ADD, ADDS (register), ADDS, rotate right with extend
+111010110001xxxx0xxxxxxxxxxxxxxx # CMN (register), Shift or rotate by value
+111010110001xxxx0xxxxxxxxxxxxxxx 16:1101 # ADD, ADDS (register), ADDS, shift or rotate by value
+11101011001xxxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+111010110100xxxx0000xxxx0011xxxx # ADC, ADCS (register), ADC, rotate right with extend
+111010110100xxxx0xxxxxxxxxxxxxxx # ADC, ADCS (register), ADC, shift or rotate by value
+111010110101xxxx0000xxxx0011xxxx # ADC, ADCS (register), ADCS, rotate right with extend
+111010110101xxxx0xxxxxxxxxxxxxxx # ADC, ADCS (register), ADCS, shift or rotate by value
+111010110110xxxx0000xxxx0011xxxx # SBC, SBCS (register), SBC, rotate right with extend
+111010110110xxxx0xxxxxxxxxxxxxxx # SBC, SBCS (register), SBC, shift or rotate by value
+111010110111xxxx0000xxxx0011xxxx # SBC, SBCS (register), SBCS, rotate right with extend
+111010110111xxxx0xxxxxxxxxxxxxxx # SBC, SBCS (register), SBCS, shift or rotate by value
+11101011100xxxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11101011101011010000xxxx0011xxxx # SUB, SUBS (SP minus register), SUB, rotate right with extend
+11101011101011010xxxxxxxxxxxxxxx # SUB, SUBS (SP minus register), SUB, shift or rotate by value
+111010111010xxxx0000xxxx0011xxxx 16:1101 # SUB, SUBS (register), SUB, rotate right with extend
+111010111010xxxx0xxxxxxxxxxxxxxx 16:1101 # SUB, SUBS (register), SUB, shift or rotate by value
+11101011101111010000xxxx0011xxxx 8:1111 # SUB, SUBS (SP minus register), SUBS, rotate right with extend
+11101011101111010xxxxxxxxxxxxxxx # SUB, SUBS (SP minus register), SUBS, shift or rotate by value
+111010111011xxxx000011110011xxxx # CMP (register), Rotate right with extend
+111010111011xxxx0000xxxx0011xxxx 16:1101 8:1111 # SUB, SUBS (register), SUBS, rotate right with extend
+111010111011xxxx0xxxxxxxxxxxxxxx # CMP (register), Shift or rotate by value
+111010111011xxxx0xxxxxxxxxxxxxxx 16:1101 # SUB, SUBS (register), SUBS, shift or rotate by value
+111010111100xxxx0000xxxx0011xxxx # RSB, RSBS (register), RSB, rotate right with extend
+111010111100xxxx0xxxxxxxxxxxxxxx # RSB, RSBS (register), RSB, shift or rotate by value
+111010111101xxxx0000xxxx0011xxxx # RSB, RSBS (register), RSBS, rotate right with extend
+111010111101xxxx0xxxxxxxxxxxxxxx # RSB, RSBS (register), RSBS, shift or rotate by value
+11101011111xxxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11101100000xxxxxxxxx10xxxxxxxxxx # UNALLOCATED
+11101100000xxxxxxxxx111xxxxxxxxx # UNALLOCATED
+111011000100xxxxxxxx101000x1xxxx # VMOV (between two general-purpose registers and two single-precision registers), From general-purpose registers
+111011000100xxxxxxxx101100x1xxxx # VMOV (between two general-purpose registers and a doubleword floating-point register), From general-purpose registers
+111011000100xxxxxxxx111xxxxxxxxx # MCRR
+111011000101xxxxxxxx101000x1xxxx # VMOV (between two general-purpose registers and two single-precision registers), To general-purpose registers
+111011000101xxxxxxxx101100x1xxxx # VMOV (between two general-purpose registers and a doubleword floating-point register), To general-purpose registers
+111011000101xxxxxxxx111xxxxxxxxx # MRRC
+11101100010xxxxxxxxx100xxxxxxxxx # UNALLOCATED
+11101100010xxxxxxxxx101x00x0xxxx # UNALLOCATED
+11101100010xxxxxxxxx101xxxxxxxxx 6:00 # UNALLOCATED
+111011000x1xxxxxxxxx101xxxxxxxxx # UNALLOCATED
+111011001000xxxx01011110xxxxxxxx # STC, Unindexed
+111011001001xxxx01011110xxxxxxxx 16:1111 # LDC (immediate), Unindexed
+111011001x0xxxxxxxxx100xxxxxxxxx # UNALLOCATED
+111011001xx0xxxxxxxx1010xxxxxxxx # VSTM, VSTMDB, VSTMIA, T2 Increment After
+111011001xx0xxxxxxxx1011xxxxxxx0 # VSTM, VSTMDB, VSTMIA, T1 Increment After
+111011001xx0xxxxxxxx1011xxxxxxx1 # FSTMDBX, FSTMIAX, Increment After
+111011001xx1xxxxxxxx1010xxxxxxxx # VLDM, VLDMDB, VLDMIA, T2 Increment After
+111011001xx1xxxxxxxx1011xxxxxxx0 # VLDM, VLDMDB, VLDMIA, T1 Increment After
+111011001xx1xxxxxxxx1011xxxxxxx1 # FLDM*X (FLDMDBX, FLDMIAX), Increment After
+11101100x010xxxx01011110xxxxxxxx # STC, Post-indexed
+11101100x011xxxx01011110xxxxxxxx 16:1111 # LDC (immediate), Post-indexed
+111011010x10xxxxxxxx1010xxxxxxxx # VSTM, VSTMDB, VSTMIA, T2 Decrement Before
+111011010x10xxxxxxxx1011xxxxxxx0 # VSTM, VSTMDB, VSTMIA, T1 Decrement Before
+111011010x10xxxxxxxx1011xxxxxxx1 # FSTMDBX, FSTMIAX, Decrement Before
+111011010x11xxxxxxxx1010xxxxxxxx # VLDM, VLDMDB, VLDMIA, T2 Decrement Before
+111011010x11xxxxxxxx1011xxxxxxx0 # VLDM, VLDMDB, VLDMIA, T1 Decrement Before
+111011010x11xxxxxxxx1011xxxxxxx1 # FLDM*X (FLDMDBX, FLDMIAX), Decrement Before
+111011011x1xxxxxxxxx101xxxxxxxxx # UNALLOCATED
+11101101x000xxxx01011110xxxxxxxx # STC, Offset
+11101101x001xxxx01011110xxxxxxxx 16:1111 # LDC (immediate), Offset
+11101101x010xxxx01011110xxxxxxxx # STC, Pre-indexed
+11101101x011xxxx01011110xxxxxxxx 16:1111 # LDC (immediate), Pre-indexed
+11101101xx00xxxxxxxx1001xxxxxxxx # VSTR, Half-precision scalarFEAT_FP16
+11101101xx00xxxxxxxx1010xxxxxxxx # VSTR, Single-precision scalar
+11101101xx00xxxxxxxx1011xxxxxxxx # VSTR, Double-precision scalar
+11101101xx011111xxxx1001xxxxxxxx # VLDR (literal), Half-precision scalarFEAT_FP16
+11101101xx011111xxxx1010xxxxxxxx # VLDR (literal), Single-precision scalar
+11101101xx011111xxxx1011xxxxxxxx # VLDR (literal), Double-precision scalar
+11101101xx01xxxxxxxx1001xxxxxxxx 16:1111 # VLDR (immediate), Half-precision scalarFEAT_FP16
+11101101xx01xxxxxxxx1010xxxxxxxx 16:1111 # VLDR (immediate), Single-precision scalar
+11101101xx01xxxxxxxx1011xxxxxxxx 16:1111 # VLDR (immediate), Double-precision scalar
+11101101xx0xxxxxxxxx1000xxxxxxxx # UNALLOCATED
+1110110xxx1xxxxxxxxx100xxxxxxxxx # UNALLOCATED
+1110110xxxxxxxxxxxxx110xxxxxxxxx # UNALLOCATED
+1110110xxxxxxxxxxxxx111xxxxxxxxx # LDC (literal)
+1110110xxxxxxxxxxxxx111xxxxxxxxx # UNALLOCATED
+111011100000xxxxxxxx1001x0010000 # VMOV (between general-purpose register and half-precision), From general-purpose registerFEAT_FP16
+111011100000xxxxxxxx1010x0010000 # VMOV (between general-purpose register and single-precision), From general-purpose register
+111011100001xxxxxxxx1001x0010000 # VMOV (between general-purpose register and half-precision), To general-purpose registerFEAT_FP16
+111011100001xxxxxxxx1010x0010000 # VMOV (between general-purpose register and single-precision), To general-purpose register
+11101110000xxxxxxxxx1000xxx1xxxx # UNALLOCATED
+11101110000xxxxxxxxx110xxxx1xxxx # UNALLOCATED
+111011100x00xxxxxxxx1001x0x0xxxx # VMLA (floating-point), Half-precision scalarFEAT_FP16
+111011100x00xxxxxxxx1001x1x0xxxx # VMLS (floating-point), Half-precision scalarFEAT_FP16
+111011100x00xxxxxxxx1010x0x0xxxx # VMLA (floating-point), Single-precision scalar
+111011100x00xxxxxxxx1010x1x0xxxx # VMLS (floating-point), Single-precision scalar
+111011100x00xxxxxxxx1011x0x0xxxx # VMLA (floating-point), Double-precision scalar
+111011100x00xxxxxxxx1011x1x0xxxx # VMLS (floating-point), Double-precision scalar
+111011100x01xxxxxxxx1001x0x0xxxx # VNMLS, Half-precision scalarFEAT_FP16
+111011100x01xxxxxxxx1001x1x0xxxx # VNMLA, Half-precision scalarFEAT_FP16
+111011100x01xxxxxxxx1010x0x0xxxx # VNMLS, Single-precision scalar
+111011100x01xxxxxxxx1010x1x0xxxx # VNMLA, Single-precision scalar
+111011100x01xxxxxxxx1011x0x0xxxx # VNMLS, Double-precision scalar
+111011100x01xxxxxxxx1011x1x0xxxx # VNMLA, Double-precision scalar
+111011100x10xxxxxxxx1001x0x0xxxx # VMUL (floating-point), Half-precision scalarFEAT_FP16
+111011100x10xxxxxxxx1001x1x0xxxx # VNMUL, Half-precision scalarFEAT_FP16
+111011100x10xxxxxxxx1010x0x0xxxx # VMUL (floating-point), Single-precision scalar
+111011100x10xxxxxxxx1010x1x0xxxx # VNMUL, Single-precision scalar
+111011100x10xxxxxxxx1011x0x0xxxx # VMUL (floating-point), Double-precision scalar
+111011100x10xxxxxxxx1011x1x0xxxx # VNMUL, Double-precision scalar
+111011100x11xxxxxxxx1001x0x0xxxx # VADD (floating-point), Half-precision scalarFEAT_FP16
+111011100x11xxxxxxxx1001x1x0xxxx # VSUB (floating-point), Half-precision scalarFEAT_FP16
+111011100x11xxxxxxxx1010x0x0xxxx # VADD (floating-point), Single-precision scalar
+111011100x11xxxxxxxx1010x1x0xxxx # VSUB (floating-point), Single-precision scalar
+111011100x11xxxxxxxx1011x0x0xxxx # VADD (floating-point), Double-precision scalar
+111011100x11xxxxxxxx1011x1x0xxxx # VSUB (floating-point), Double-precision scalar
+111011100x1xxxxxxxxx1010xxx1xxxx # UNALLOCATED
+111011100xx0xxxxxxxx1011xxx10000 # VMOV (general-purpose register to scalar)
+111011100xxxxxxxxxxx1000xxx0xxxx # UNALLOCATED
+1110111010xxxxxxxxxx1010xxx1xxxx # UNALLOCATED
+111011101110xxxxxxxx101000010000 # VMSR
+111011101111xxxxxxxx101000010000 # VMRS
+111011101x00xxxxxxxx1001x0x0xxxx # VDIV, Half-precision scalarFEAT_FP16
+111011101x00xxxxxxxx1010x0x0xxxx # VDIV, Single-precision scalar
+111011101x00xxxxxxxx1011x0x0xxxx # VDIV, Double-precision scalar
+111011101x00xxxxxxxx1011x0x10000 # VDUP (general-purpose register), 64-bit SIMD vector
+111011101x00xxxxxxxx10xxx1x0xxxx 8:00 # UNALLOCATED
+111011101x01xxxxxxxx1001x0x0xxxx # VFNMS, Half-precision scalarFEAT_FP16
+111011101x01xxxxxxxx1001x1x0xxxx # VFNMA, Half-precision scalarFEAT_FP16
+111011101x01xxxxxxxx1010x0x0xxxx # VFNMS, Single-precision scalar
+111011101x01xxxxxxxx1010x1x0xxxx # VFNMA, Single-precision scalar
+111011101x01xxxxxxxx1011x0x0xxxx # VFNMS, Double-precision scalar
+111011101x01xxxxxxxx1011x1x0xxxx # VFNMA, Double-precision scalar
+111011101x10xxxxxxxx1001x0x0xxxx # VFMA, Half-precision scalarFEAT_FP16
+111011101x10xxxxxxxx1001x1x0xxxx # VFMS, Half-precision scalarFEAT_FP16
+111011101x10xxxxxxxx1010x0x0xxxx # VFMA, Single-precision scalar
+111011101x10xxxxxxxx1010x1x0xxxx # VFMS, Single-precision scalar
+111011101x10xxxxxxxx1011x0x0xxxx # VFMA, Double-precision scalar
+111011101x10xxxxxxxx1011x0x10000 # VDUP (general-purpose register), 128-bit SIMD vector
+111011101x10xxxxxxxx1011x1x0xxxx # VFMS, Double-precision scalar
+111011101x110000xxxx100101x0xxxx # UNALLOCATED
+111011101x110000xxxx100111x0xxxx # VABS, Half-precision scalarFEAT_FP16
+111011101x110000xxxx101001x0xxxx # VMOV (register), Single-precision scalar
+111011101x110000xxxx101011x0xxxx # VABS, Single-precision scalar
+111011101x110000xxxx101101x0xxxx # VMOV (register), Double-precision scalar
+111011101x110000xxxx101111x0xxxx # VABS, Double-precision scalar
+111011101x110001xxxx100101x0xxxx # VNEG, Half-precision scalarFEAT_FP16
+111011101x110001xxxx100111x0xxxx # VSQRT, Half-precision scalarFEAT_FP16
+111011101x110001xxxx101001x0xxxx # VNEG, Single-precision scalar
+111011101x110001xxxx101011x0xxxx # VSQRT, Single-precision scalar
+111011101x110001xxxx101101x0xxxx # VNEG, Double-precision scalar
+111011101x110001xxxx101111x0xxxx # VSQRT, Double-precision scalar
+111011101x110010xxxx1001x1x0xxxx # UNALLOCATED
+111011101x110010xxxx101001x0xxxx # VCVTB, Half-precision to single-precision
+111011101x110010xxxx101011x0xxxx # VCVTT, Half-precision to single-precision
+111011101x110010xxxx101101x0xxxx # VCVTB, Half-precision to double-precision
+111011101x110010xxxx101111x0xxxx # VCVTT, Half-precision to double-precision
+111011101x110011xxxx100101x0xxxx # VCVTB (BFloat16)FEAT_AA32BF16
+111011101x110011xxxx100111x0xxxx # VCVTT (BFloat16)FEAT_AA32BF16
+111011101x110011xxxx101001x0xxxx # VCVTB, Single-precision to half-precision
+111011101x110011xxxx101011x0xxxx # VCVTT, Single-precision to half-precision
+111011101x110011xxxx101101x0xxxx # VCVTB, Double-precision to half-precision
+111011101x110011xxxx101111x0xxxx # VCVTT, Double-precision to half-precision
+111011101x110100xxxx100101x0xxxx # VCMP, T1 Half-precision scalarFEAT_FP16
+111011101x110100xxxx100111x0xxxx # VCMPE, T1 Half-precision scalarFEAT_FP16
+111011101x110100xxxx101001x0xxxx # VCMP, T1 Single-precision scalar
+111011101x110100xxxx101011x0xxxx # VCMPE, T1 Single-precision scalar
+111011101x110100xxxx101101x0xxxx # VCMP, T1 Double-precision scalar
+111011101x110100xxxx101111x0xxxx # VCMPE, T1 Double-precision scalar
+111011101x110101xxxx100101x0xxxx # VCMP, T2 Half-precision scalarFEAT_FP16
+111011101x110101xxxx100111x0xxxx # VCMPE, T2 Half-precision scalarFEAT_FP16
+111011101x110101xxxx101001x0xxxx # VCMP, T2 Single-precision scalar
+111011101x110101xxxx101011x0xxxx # VCMPE, T2 Single-precision scalar
+111011101x110101xxxx101101x0xxxx # VCMP, T2 Double-precision scalar
+111011101x110101xxxx101111x0xxxx # VCMPE, T2 Double-precision scalar
+111011101x110110xxxx100101x0xxxx # VRINTR, Half-precision scalarFEAT_FP16
+111011101x110110xxxx100111x0xxxx # VRINTZ (floating-point), Half-precision scalarFEAT_FP16
+111011101x110110xxxx101001x0xxxx # VRINTR, Single-precision scalar
+111011101x110110xxxx101011x0xxxx # VRINTZ (floating-point), Single-precision scalar
+111011101x110110xxxx101101x0xxxx # VRINTR, Double-precision scalar
+111011101x110110xxxx101111x0xxxx # VRINTZ (floating-point), Double-precision scalar
+111011101x110111xxxx100101x0xxxx # VRINTX (floating-point), Half-precision scalarFEAT_FP16
+111011101x110111xxxx100111x0xxxx # UNALLOCATED
+111011101x110111xxxx101001x0xxxx # VRINTX (floating-point), Single-precision scalar
+111011101x110111xxxx101011x0xxxx # VCVT (between double-precision and single-precision), Single-precision to double-precision
+111011101x110111xxxx101101x0xxxx # VRINTX (floating-point), Double-precision scalar
+111011101x110111xxxx101111x0xxxx # VCVT (between double-precision and single-precision), Double-precision to single-precision
+111011101x111000xxxx1001x1x0xxxx # VCVT (integer to floating-point, floating-point), Half-precision scalarFEAT_FP16
+111011101x111000xxxx1010x1x0xxxx # VCVT (integer to floating-point, floating-point), Single-precision scalar
+111011101x111000xxxx1011x1x0xxxx # VCVT (integer to floating-point, floating-point), Double-precision scalar
+111011101x111001xxxx1001x1x0xxxx # UNALLOCATED
+111011101x111001xxxx1010x1x0xxxx # UNALLOCATED
+111011101x111001xxxx101101x0xxxx # UNALLOCATED
+111011101x111001xxxx101111x0xxxx # VJCVTFEAT_JSCVT
+111011101x11101xxxxx1001x1x0xxxx # VCVT (between floating-point and fixed-point, floating-point), Half-precision scalarFEAT_FP16
+111011101x11101xxxxx1010x1x0xxxx # VCVT (between floating-point and fixed-point, floating-point), Single-precision scalar
+111011101x11101xxxxx1011x1x0xxxx # VCVT (between floating-point and fixed-point, floating-point), Double-precision scalar
+111011101x111100xxxx100101x0xxxx # VCVTR, Half-precision scalarFEAT_FP16
+111011101x111100xxxx100111x0xxxx # VCVT (floating-point to integer, floating-point), Half-precision scalarFEAT_FP16
+111011101x111100xxxx101001x0xxxx # VCVTR, Single-precision scalar
+111011101x111100xxxx101011x0xxxx # VCVT (floating-point to integer, floating-point), Single-precision scalar
+111011101x111100xxxx101101x0xxxx # VCVTR, Double-precision scalar
+111011101x111100xxxx101111x0xxxx # VCVT (floating-point to integer, floating-point), Double-precision scalar
+111011101x111101xxxx100101x0xxxx # VCVTR, Half-precision scalarFEAT_FP16
+111011101x111101xxxx100111x0xxxx # VCVT (floating-point to integer, floating-point), Half-precision scalarFEAT_FP16
+111011101x111101xxxx101001x0xxxx # VCVTR, Single-precision scalar
+111011101x111101xxxx101011x0xxxx # VCVT (floating-point to integer, floating-point), Single-precision scalar
+111011101x111101xxxx101101x0xxxx # VCVTR, Double-precision scalar
+111011101x111101xxxx101111x0xxxx # VCVT (floating-point to integer, floating-point), Double-precision scalar
+111011101x11111xxxxx1001x1x0xxxx # VCVT (between floating-point and fixed-point, floating-point), Half-precision scalarFEAT_FP16
+111011101x11111xxxxx1010x1x0xxxx # VCVT (between floating-point and fixed-point, floating-point), Single-precision scalar
+111011101x11111xxxxx1011x1x0xxxx # VCVT (between floating-point and fixed-point, floating-point), Double-precision scalar
+111011101x11xxxxxxxx10000000xxxx # UNALLOCATED
+111011101x11xxxxxxxx1000x1x0xxxx # UNALLOCATED
+111011101x11xxxxxxxx10010000xxxx # VMOV (immediate), Half-precision scalarFEAT_FP16
+111011101x11xxxxxxxx10100000xxxx # VMOV (immediate), Single-precision scalar
+111011101x11xxxxxxxx10110000xxxx # VMOV (immediate), Double-precision scalar
+111011101xx0xxxxxxxx1011x1x10000 # UNALLOCATED
+111011101xxxxxxxxxxx1000xxx0xxxx 20:11 # UNALLOCATED
+11101110x10xxxxxxxxx1010xxx1xxxx # UNALLOCATED
+11101110xxx0xxxxxxxx111xxxx1xxxx # MCR
+11101110xxx1xxxxxxxx1011xxx10000 # VMOV (scalar to general-purpose register)
+11101110xxx1xxxxxxxx111xxxx1xxxx # MRC
+11101110xxxxxxxxxxxx11xxxxx0xxxx # UNALLOCATED
+11101110xxxxxxxxxxxx1x0xxxx1xxxx 21:000 # UNALLOCATED
+111011110x00xxxxxxxx0001x0x1xxxx # VAND (register), 64-bit SIMD vector
+111011110x00xxxxxxxx0001x1x1xxxx # VAND (register), 128-bit SIMD vector
+111011110x00xxxxxxxx1100xxx0xxxx # SHA1CFEAT_SHA1
+111011110x01xxxxxxxx0001x0x1xxxx # VBIC (register), 64-bit SIMD vector
+111011110x01xxxxxxxx0001x1x1xxxx # VBIC (register), 128-bit SIMD vector
+111011110x01xxxxxxxx1100xxx0xxxx # SHA1PFEAT_SHA1
+111011110x0xxxxxxxxx1100x0x1xxxx # VFMA, 64-bit SIMD vector
+111011110x0xxxxxxxxx1100x1x1xxxx # VFMA, 128-bit SIMD vector
+111011110x0xxxxxxxxx1101x0x0xxxx # VADD (floating-point), 64-bit SIMD vector
+111011110x0xxxxxxxxx1101x0x1xxxx # VMLA (floating-point), 64-bit SIMD vector
+111011110x0xxxxxxxxx1101x1x0xxxx # VADD (floating-point), 128-bit SIMD vector
+111011110x0xxxxxxxxx1101x1x1xxxx # VMLA (floating-point), 128-bit SIMD vector
+111011110x0xxxxxxxxx1110x0x0xxxx # VCEQ (register), T2 64-bit SIMD vector
+111011110x0xxxxxxxxx1110x1x0xxxx # VCEQ (register), T2 128-bit SIMD vector
+111011110x0xxxxxxxxx1110xxx1xxxx # UNALLOCATED
+111011110x0xxxxxxxxx1111x0x0xxxx # VMAX (floating-point), 64-bit SIMD vector
+111011110x0xxxxxxxxx1111x0x1xxxx # VRECPS, 64-bit SIMD vector
+111011110x0xxxxxxxxx1111x1x0xxxx # VMAX (floating-point), 128-bit SIMD vector
+111011110x0xxxxxxxxx1111x1x1xxxx # VRECPS, 128-bit SIMD vector
+111011110x10xxxxxxxx0001x0x1xxxx # VORR (register), 64-bit SIMD vector
+111011110x10xxxxxxxx0001x1x1xxxx # VORR (register), 128-bit SIMD vector
+111011110x10xxxxxxxx1100xxx0xxxx # SHA1MFEAT_SHA1
+111011110x11xxxxxxxx0001x0x1xxxx # VORN (register), 64-bit SIMD vector
+111011110x11xxxxxxxx0001x1x1xxxx # VORN (register), 128-bit SIMD vector
+111011110x11xxxxxxxx1100xxx0xxxx # SHA1SU0FEAT_SHA1
+111011110x1xxxxxxxxx1100x0x1xxxx # VFMS, 64-bit SIMD vector
+111011110x1xxxxxxxxx1100x1x1xxxx # VFMS, 128-bit SIMD vector
+111011110x1xxxxxxxxx1101x0x0xxxx # VSUB (floating-point), 64-bit SIMD vector
+111011110x1xxxxxxxxx1101x0x1xxxx # VMLS (floating-point), 64-bit SIMD vector
+111011110x1xxxxxxxxx1101x1x0xxxx # VSUB (floating-point), 128-bit SIMD vector
+111011110x1xxxxxxxxx1101x1x1xxxx # VMLS (floating-point), 128-bit SIMD vector
+111011110x1xxxxxxxxx1110xxxxxxxx # UNALLOCATED
+111011110x1xxxxxxxxx1111x0x0xxxx # VMIN (floating-point), 64-bit SIMD vector
+111011110x1xxxxxxxxx1111x0x1xxxx # VRSQRTS, 64-bit SIMD vector
+111011110x1xxxxxxxxx1111x1x0xxxx # VMIN (floating-point), 128-bit SIMD vector
+111011110x1xxxxxxxxx1111x1x1xxxx # VRSQRTS, 128-bit SIMD vector
+111011110xxxxxxxxxxx1000x0x0xxxx # VADD (integer), 64-bit SIMD vector
+111011110xxxxxxxxxxx1000x0x1xxxx # VTST, 64-bit SIMD vector
+111011110xxxxxxxxxxx1000x1x0xxxx # VADD (integer), 128-bit SIMD vector
+111011110xxxxxxxxxxx1000x1x1xxxx # VTST, 128-bit SIMD vector
+111011110xxxxxxxxxxx1001x0x0xxxx # VMLA (integer), 64-bit SIMD vector
+111011110xxxxxxxxxxx1001x1x0xxxx # VMLA (integer), 128-bit SIMD vector
+111011110xxxxxxxxxxx1011x0x0xxxx # VQDMULH, 64-bit SIMD vector
+111011110xxxxxxxxxxx1011x1x0xxxx # VQDMULH, 128-bit SIMD vector
+111011110xxxxxxxxxxx1011xxx1xxxx # VPADD (integer)
+111011111x000xxxxxxx010110x1xxxx # VSHL (immediate), 64-bit SIMD vector
+111011111x000xxxxxxx010111x1xxxx # VSHL (immediate), 128-bit SIMD vector
+111011111x11xxxxxxxxxxxxx0x0xxxx # VEXT (byte elements), 64-bit SIMD vector
+111011111x11xxxxxxxxxxxxx1x0xxxx # VEXT (byte elements), 128-bit SIMD vector
+111011111xxxxxxxxxxx000xx1x0xxxx 20:11 # VMLA (by scalar), 64-bit SIMD vector
+111011111xxxxxxxxxxx0011x1x0xxxx 20:11 # VQDMLAL
+111011111xxxxxxxxxxx0100x0x0xxxx 20:11 # VADDHN
+111011111xxxxxxxxxxx0101x0x1xxxx 19:000 # VSHL (immediate), 64-bit SIMD vector
+111011111xxxxxxxxxxx0101x1x1xxxx 19:000 # VSHL (immediate), 128-bit SIMD vector
+111011111xxxxxxxxxxx010xx1x0xxxx 20:11 # VMLS (by scalar), 64-bit SIMD vector
+111011111xxxxxxxxxxx0110x0x0xxxx 20:11 # VSUBHN
+111011111xxxxxxxxxxx0111x1x0xxxx 20:11 # VQDMLSL
+111011111xxxxxxxxxxx01x00xx1xxxx 19:000 # UNALLOCATED
+111011111xxxxxxxxxxx01x01xx1xxxx # UNALLOCATED
+111011111xxxxxxxxxxx100000x1xxxx 19:000 # VSHRN
+111011111xxxxxxxxxxx100001x1xxxx 19:000 # VRSHRN
+111011111xxxxxxxxxxx1001x0x0xxxx 20:11 # VQDMLAL
+111011111xxxxxxxxxxx100xx1x0xxxx 20:11 # VMUL (by scalar), 64-bit SIMD vector
+111011111xxxxxxxxxxx1011x0x0xxxx 20:11 # VQDMLSL
+111011111xxxxxxxxxxx1011x1x0xxxx 20:11 # VQDMULL
+111011111xxxxxxxxxxx1100x1x0xxxx 20:11 # VQDMULH, 64-bit SIMD vector
+111011111xxxxxxxxxxx1101x0x0xxxx 20:11 # VQDMULL
+111011111xxxxxxxxxxx1101x1x0xxxx 20:11 # VQRDMULH, 64-bit SIMD vector
+111011111xxxxxxxxxxx1110x1x0xxxx 20:11 # VQRDMLAH, 64-bit SIMD vectorFEAT_RDM
+111011111xxxxxxxxxxx1111x0x0xxxx 20:11 # UNALLOCATED
+111011111xxxxxxxxxxx1111x1x0xxxx 20:11 # VQRDMLSH, 64-bit SIMD vectorFEAT_RDM
+111100110000xxxx0xxxxxxxxx0xxxxx # SSAT, Logical shift left
+111100110010xxxx0000xxxx000xxxxx # SSAT16
+111100110010xxxx0xxxxxxxxx0xxxxx # SSAT, Arithmetic shift right
+111100110100xxxx0xxxxxxxxx0xxxxx # SBFX
+11110011011011110xxxxxxxxx0xxxxx # BFC
+111100110110xxxx0xxxxxxxxx0xxxxx 16:1111 # BFI
+111100111000xxxx0xxxxxxxxx0xxxxx # USAT, Logical shift left
+11110011100xxxxx10x0xxxxxx0xxxxx # MSR (register)
+11110011100xxxxx10x0xxxxxx1xxxxx # MSR (Banked register)
+11110011101011111000000000000000 # NOP
+11110011101011111000000000000001 # YIELD
+11110011101011111000000000000010 # WFE
+11110011101011111000000000000011 # WFI
+11110011101011111000000000000100 # SEV
+11110011101011111000000000000101 # SEVL
+1111001110101111100000000000011x # Reserved hint, behaves as NOP
+11110011101011111000000000010000 # ESBFEAT_RAS
+11110011101011111000000000010010 # TSBFEAT_TRF
+11110011101011111000000000010100 # CSDB
+11110011101011111000000000010110 # CLRBHBFEAT_CLRBHB
+11110011101011111000000000010xx1 # Reserved hint, behaves as NOP
+111100111010111110000000000x1xxx # Reserved hint, behaves as NOP
+1111001110101111100000000100xxxx # Reserved hint, behaves as NOP
+1111001110101111100000000x1xxxxx # Reserved hint, behaves as NOP
+11110011101011111000000010xxxxxx # Reserved hint, behaves as NOP
+1111001110101111100000001111xxxx # DBG
+11110011101011111000000011x0xxxx # Reserved hint, behaves as NOP
+111100111010111110000000x101xxxx # Reserved hint, behaves as NOP
+111100111010111110000001xxxxxxxx # CPS, CPSID, CPSIE, Change mode
+11110011101011111000001xxxxxxxxx # UNALLOCATED
+111100111010111110000100xxxxxxxx # CPS, CPSID, CPSIE, Interrupt enable
+111100111010111110000101xxxxxxxx # CPS, CPSID, CPSIE, Interrupt enable and change mode
+111100111010111110000110xxxxxxxx # CPS, CPSID, CPSIE, Interrupt disable
+111100111010111110000111xxxxxxxx # CPS, CPSID, CPSIE, Interrupt disable and change mode
+111100111010xxxx0000xxxx000xxxxx # USAT16
+111100111010xxxx0xxxxxxxxx0xxxxx # USAT, Arithmetic shift right
+111100111011111110001111000xxxxx # UNALLOCATED
+1111001110111111100011110010xxxx # CLREX
+1111001110111111100011110011xxxx # UNALLOCATED
+11110011101111111000111101000000 # SSBB
+11110011101111111000111101000100 # PSSBB
+1111001110111111100011110100xxxx 0:0x00 # DSB
+1111001110111111100011110101xxxx # DMB
+1111001110111111100011110110xxxx # ISB
+1111001110111111100011110111xxxx # SBFEAT_SB
+1111001110111111100011111xxxxxxx # UNALLOCATED
+111100111100xxxx0xxxxxxxxx0xxxxx # UBFX
+111100111100xxxx10x0xxxxxxxxxxxx # BXJ
+11110011110111101000111100000000 # ERET
+111100111101xxxx10001111xxxxxxxx # SUB, SUBS (immediate)
+111100111110xxxx0xxxxxxxxx0xxxxx # UNALLOCATED
+11110011111xxxxx10x0xxxxxx0xxxxx # MRS
+11110011111xxxxx10x0xxxxxx1xxxxx # MRS (Banked register)
+11110111100011111000000000000000 # UNALLOCATED
+11110111100011111000000000000001 # DCPS1
+11110111100011111000000000000010 # DCPS2
+11110111100011111000000000000011 # DCPS3
+11110111100011111000xxxxxxxxxxxx 2:0000000000 # UNALLOCATED
+111101111000xxxx1000xxxxxxxxxxxx 16:1111 # UNALLOCATED
+111101111000xxxx1010xxxxxxxxxxxx # UNALLOCATED
+1111011110xxxxxx10x0xxxxxxxxxxxx 20:00 # UNALLOCATED
+11110111110xxxxx10x0xxxxxxxxxxxx # UNALLOCATED
+111101111110xxxx1000xxxxxxxxxxxx # HVC
+111101111110xxxx1010xxxxxxxxxxxx # UNALLOCATED
+111101111111xxxx1000xxxxxxxxxxxx # SMC
+111101111111xxxx1010xxxxxxxxxxxx # UDF
+11110x000000xxxx0xxxxxxxxxxxxxxx # AND, ANDS (immediate), AND
+11110x000001xxxx0xxx1111xxxxxxxx # TST (immediate)
+11110x000001xxxx0xxxxxxxxxxxxxxx 8:1111 # AND, ANDS (immediate), ANDS
+11110x000010xxxx0xxxxxxxxxxxxxxx # BIC, BICS (immediate), BIC
+11110x000011xxxx0xxxxxxxxxxxxxxx # BIC, BICS (immediate), BICS
+11110x00010011110xxxxxxxxxxxxxxx # MOV, MOVS (immediate), MOV
+11110x000100xxxx0xxxxxxxxxxxxxxx 16:1111 # ORR, ORRS (immediate), ORR
+11110x00010111110xxxxxxxxxxxxxxx # MOV, MOVS (immediate), MOVS
+11110x000101xxxx0xxxxxxxxxxxxxxx 16:1111 # ORR, ORRS (immediate), ORRS
+11110x00011011110xxxxxxxxxxxxxxx # MVN, MVNS (immediate), MVN
+11110x000110xxxx0xxxxxxxxxxxxxxx 16:1111 # ORN, ORNS (immediate), Not flag setting
+11110x00011111110xxxxxxxxxxxxxxx # MVN, MVNS (immediate), MVNS
+11110x000111xxxx0xxxxxxxxxxxxxxx 16:1111 # ORN, ORNS (immediate), Flag setting
+11110x001000xxxx0xxxxxxxxxxxxxxx # EOR, EORS (immediate), EOR
+11110x001001xxxx0xxx1111xxxxxxxx # TEQ (immediate)
+11110x001001xxxx0xxxxxxxxxxxxxxx 8:1111 # EOR, EORS (immediate), EORS
+11110x00101xxxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11110x0011xxxxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11110x01000011010xxxxxxxxxxxxxxx # ADD, ADDS (SP plus immediate), ADD
+11110x010000xxxx0xxxxxxxxxxxxxxx 16:1101 # ADD, ADDS (immediate), ADD
+11110x01000111010xxxxxxxxxxxxxxx 8:1111 # ADD, ADDS (SP plus immediate), ADDS
+11110x010001xxxx0xxx1111xxxxxxxx # CMN (immediate)
+11110x010001xxxx0xxxxxxxxxxxxxxx 16:1101 8:1111 # ADD, ADDS (immediate), ADDS
+11110x01001xxxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11110x010100xxxx0xxxxxxxxxxxxxxx # ADC, ADCS (immediate), ADC
+11110x010101xxxx0xxxxxxxxxxxxxxx # ADC, ADCS (immediate), ADCS
+11110x010110xxxx0xxxxxxxxxxxxxxx # SBC, SBCS (immediate), SBC
+11110x010111xxxx0xxxxxxxxxxxxxxx # SBC, SBCS (immediate), SBCS
+11110x01100xxxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11110x01101011010xxxxxxxxxxxxxxx # SUB, SUBS (SP minus immediate), SUB
+11110x011010xxxx0xxxxxxxxxxxxxxx 16:1101 # SUB, SUBS (immediate), SUB
+11110x01101111010xxxxxxxxxxxxxxx 8:1111 # SUB, SUBS (SP minus immediate), SUBS
+11110x011011xxxx0xxx1111xxxxxxxx # CMP (immediate)
+11110x011011xxxx0xxxxxxxxxxxxxxx 16:1101 8:1111 # SUB, SUBS (immediate), SUBS
+11110x011100xxxx0xxxxxxxxxxxxxxx # RSB, RSBS (immediate), RSB
+11110x011101xxxx0xxxxxxxxxxxxxxx # RSB, RSBS (immediate), RSBS
+11110x01111xxxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11110x10000011010xxxxxxxxxxxxxxx # ADD, ADDS (SP plus immediate)
+11110x10000011110xxxxxxxxxxxxxxx # ADR, T3
+11110x100000xxxx0xxxxxxxxxxxxxxx 16:11x1 # ADD, ADDS (immediate)
+11110x100010xxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11110x100100xxxx0xxxxxxxxxxxxxxx # MOV, MOVS (immediate)
+11110x101000xxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11110x10101011010xxxxxxxxxxxxxxx # SUB, SUBS (SP minus immediate)
+11110x10101011110xxxxxxxxxxxxxxx # ADR, T2
+11110x101010xxxx0xxxxxxxxxxxxxxx 16:11x1 # SUB, SUBS (immediate)
+11110x101100xxxx0xxxxxxxxxxxxxxx # MOVT
+11110x10x110xxxx0xxxxxxxxxxxxxxx # UNALLOCATED
+11110x1xxxx1xxxx0xxxxxxxxxxxxxxx 25:00xx # UNALLOCATED
+11110xxxxxxxxxxx10x0xxxxxxxxxxxx 22:111x # B, T3
+11110xxxxxxxxxxx10x1xxxxxxxxxxxx # B, T4
+11110xxxxxxxxxxx11x0xxxxxxxxxxxx # BL, BLX (immediate), T2
+11110xxxxxxxxxxx11x1xxxxxxxxxxxx # BL, BLX (immediate), T1
+111110000000xxxxxxxx000000xxxxxx 16:1111 # STRB (register)
+111110000000xxxxxxxx10x1xxxxxxxx 16:1111 # STRB (immediate)
+111110000000xxxxxxxx1100xxxxxxxx 16:1111 # STRB (immediate)
+111110000000xxxxxxxx1110xxxxxxxx 16:1111 # STRBT
+111110000000xxxxxxxx11x1xxxxxxxx 16:1111 # STRB (immediate)
+111110000001xxxx1111000000xxxxxx 16:1111 # PLD, PLDW (register), Preload read
+111110000001xxxx11111100xxxxxxxx 16:1111 # PLD, PLDW (immediate), Preload read
+111110000001xxxxxxxx000000xxxxxx 12:1111 16:1111 # LDRB (register)
+111110000001xxxxxxxx10x1xxxxxxxx 16:1111 # LDRB (immediate)
+111110000001xxxxxxxx1100xxxxxxxx 12:1111 16:1111 # LDRB (immediate)
+111110000001xxxxxxxx1110xxxxxxxx 16:1111 # LDRBT
+111110000001xxxxxxxx11x1xxxxxxxx 16:1111 # LDRB (immediate)
+111110000010xxxxxxxx000000xxxxxx 16:1111 # STRH (register)
+111110000010xxxxxxxx10x1xxxxxxxx 16:1111 # STRH (immediate)
+111110000010xxxxxxxx1100xxxxxxxx 16:1111 # STRH (immediate)
+111110000010xxxxxxxx1110xxxxxxxx 16:1111 # STRHT
+111110000010xxxxxxxx11x1xxxxxxxx 16:1111 # STRH (immediate)
+111110000011xxxx1111000000xxxxxx 16:1111 # PLD, PLDW (register), Preload write
+111110000011xxxx11111100xxxxxxxx 16:1111 # PLD, PLDW (immediate), Preload write
+111110000011xxxxxxxx000000xxxxxx 12:1111 16:1111 # LDRH (register)
+111110000011xxxxxxxx10x1xxxxxxxx 16:1111 # LDRH (immediate)
+111110000011xxxxxxxx1100xxxxxxxx 12:1111 16:1111 # LDRH (immediate)
+111110000011xxxxxxxx1110xxxxxxxx 16:1111 # LDRHT
+111110000011xxxxxxxx11x1xxxxxxxx 16:1111 # LDRH (immediate)
+111110000100xxxxxxxx000000xxxxxx 16:1111 # STR (register)
+111110000100xxxxxxxx10x1xxxxxxxx 16:1111 # STR (immediate)
+111110000100xxxxxxxx1100xxxxxxxx 16:1111 # STR (immediate)
+111110000100xxxxxxxx1110xxxxxxxx 16:1111 # STRT
+111110000100xxxxxxxx11x1xxxxxxxx 16:1111 # STR (immediate)
+111110000101xxxxxxxx000000xxxxxx 16:1111 # LDR (register)
+111110000101xxxxxxxx10x1xxxxxxxx 16:1111 # LDR (immediate)
+111110000101xxxxxxxx1100xxxxxxxx 16:1111 # LDR (immediate)
+111110000101xxxxxxxx1110xxxxxxxx 16:1111 # LDRT
+111110000101xxxxxxxx11x1xxxxxxxx 16:1111 # LDR (immediate)
+11111000011xxxxxxxxx000000xxxxxx 16:1111 # UNALLOCATED
+11111000011xxxxxxxxx10x1xxxxxxxx 16:1111 # UNALLOCATED
+11111000011xxxxxxxxx1100xxxxxxxx 16:1111 # UNALLOCATED
+11111000011xxxxxxxxx1110xxxxxxxx 16:1111 # UNALLOCATED
+11111000011xxxxxxxxx11x1xxxxxxxx 16:1111 # UNALLOCATED
+111110000xxxxxxxxxxx000001xxxxxx 16:1111 # UNALLOCATED
+111110000xxxxxxxxxxx00001xxxxxxx 16:1111 # UNALLOCATED
+111110000xxxxxxxxxxx0001xxxxxxxx 16:1111 # UNALLOCATED
+111110000xxxxxxxxxxx001xxxxxxxxx 16:1111 # UNALLOCATED
+111110000xxxxxxxxxxx01xxxxxxxxxx 16:1111 # UNALLOCATED
+111110000xxxxxxxxxxx10x0xxxxxxxx 16:1111 # UNALLOCATED
+111110001000xxxxxxxxxxxxxxxxxxxx 16:1111 # STRB (immediate)
+111110001001xxxx1111xxxxxxxxxxxx 16:1111 # PLD, PLDW (immediate), Preload read
+111110001001xxxxxxxxxxxxxxxxxxxx 12:1111 16:1111 # LDRB (immediate)
+111110001010xxxxxxxxxxxxxxxxxxxx 16:1111 # STRH (immediate)
+111110001011xxxx1111xxxxxxxxxxxx 16:1111 # PLD, PLDW (immediate), Preload write
+111110001011xxxxxxxxxxxxxxxxxxxx 12:1111 16:1111 # LDRH (immediate)
+111110001100xxxxxxxxxxxxxxxxxxxx 16:1111 # STR (immediate)
+111110001101xxxxxxxxxxxxxxxxxxxx 16:1111 # LDR (immediate)
+11111000111xxxxxxxxxxxxxxxxxxxxx 16:1111 # UNALLOCATED
+11111000x0011111xxxxxxxxxxxxxxxx 12:1111 # LDRB (literal)
+11111000x0111111xxxxxxxxxxxxxxxx 12:1111 # LDRH (literal)
+11111000x0x111111111xxxxxxxxxxxx # PLD (literal)
+11111000x1011111xxxxxxxxxxxxxxxx # LDR (literal)
+11111000x1111111xxxxxxxxxxxxxxxx # UNALLOCATED
+11111000xxx01111xxxxxxxxxxxxxxxx # UNALLOCATED
+111110010001xxxx1111000000xxxxxx 16:1111 # PLI (register)
+111110010001xxxx11111100xxxxxxxx 16:1111 # PLI (immediate, literal)
+111110010001xxxxxxxx000000xxxxxx 12:1111 16:1111 # LDRSB (register)
+111110010001xxxxxxxx10x1xxxxxxxx 16:1111 # LDRSB (immediate)
+111110010001xxxxxxxx1100xxxxxxxx 12:1111 16:1111 # LDRSB (immediate)
+111110010001xxxxxxxx1110xxxxxxxx 16:1111 # LDRSBT
+111110010001xxxxxxxx11x1xxxxxxxx 16:1111 # LDRSB (immediate)
+111110010011xxxx1111000000xxxxxx 16:1111 # Reserved hint, behaves as NOP
+111110010011xxxx11111100xxxxxxxx 16:1111 # Reserved hint, behaves as NOP
+111110010011xxxxxxxx000000xxxxxx 12:1111 16:1111 # LDRSH (register)
+111110010011xxxxxxxx10x1xxxxxxxx 16:1111 # LDRSH (immediate)
+111110010011xxxxxxxx1100xxxxxxxx 12:1111 16:1111 # LDRSH (immediate)
+111110010011xxxxxxxx1110xxxxxxxx 16:1111 # LDRSHT
+111110010011xxxxxxxx11x1xxxxxxxx 16:1111 # LDRSH (immediate)
+1111100101x1xxxxxxxx000000xxxxxx 16:1111 # UNALLOCATED
+1111100101x1xxxxxxxx10x1xxxxxxxx 16:1111 # UNALLOCATED
+1111100101x1xxxxxxxx1100xxxxxxxx 16:1111 # UNALLOCATED
+1111100101x1xxxxxxxx1110xxxxxxxx 16:1111 # UNALLOCATED
+1111100101x1xxxxxxxx11x1xxxxxxxx 16:1111 # UNALLOCATED
+111110010x00xxxxxxxx000xxxxx1101 # VST4 (multiple 4-element structures), Post-indexed
+111110010x00xxxxxxxx000xxxxx1111 # VST4 (multiple 4-element structures), Offset
+111110010x00xxxxxxxx000xxxxxxxxx 0:11x1 # VST4 (multiple 4-element structures), Post-indexed
+111110010x00xxxxxxxx0010xxxx1101 # VST1 (multiple single elements), T4 Post-indexed
+111110010x00xxxxxxxx0010xxxx1111 # VST1 (multiple single elements), T4 Offset
+111110010x00xxxxxxxx0010xxxxxxxx 0:11x1 # VST1 (multiple single elements), T4 Post-indexed
+111110010x00xxxxxxxx0011xxxx1101 # VST2 (multiple 2-element structures), T2 Post-indexed
+111110010x00xxxxxxxx0011xxxx1111 # VST2 (multiple 2-element structures), T2 Offset
+111110010x00xxxxxxxx0011xxxxxxxx 0:11x1 # VST2 (multiple 2-element structures), T2 Post-indexed
+111110010x00xxxxxxxx010xxxxx1101 # VST3 (multiple 3-element structures), Post-indexed
+111110010x00xxxxxxxx010xxxxx1111 # VST3 (multiple 3-element structures), Offset
+111110010x00xxxxxxxx010xxxxxxxxx 0:11x1 # VST3 (multiple 3-element structures), Post-indexed
+111110010x00xxxxxxxx0110xxxx1101 # VST1 (multiple single elements), T3 Post-indexed
+111110010x00xxxxxxxx0110xxxx1111 # VST1 (multiple single elements), T3 Offset
+111110010x00xxxxxxxx0110xxxxxxxx 0:11x1 # VST1 (multiple single elements), T3 Post-indexed
+111110010x00xxxxxxxx0111xxxx1101 # VST1 (multiple single elements), T1 Post-indexed
+111110010x00xxxxxxxx0111xxxx1111 # VST1 (multiple single elements), T1 Offset
+111110010x00xxxxxxxx0111xxxxxxxx 0:11x1 # VST1 (multiple single elements), T1 Post-indexed
+111110010x00xxxxxxxx100xxxxx1101 # VST2 (multiple 2-element structures), T1 Post-indexed
+111110010x00xxxxxxxx100xxxxx1111 # VST2 (multiple 2-element structures), T1 Offset
+111110010x00xxxxxxxx100xxxxxxxxx 0:11x1 # VST2 (multiple 2-element structures), T1 Post-indexed
+111110010x00xxxxxxxx1010xxxx1101 # VST1 (multiple single elements), T2 Post-indexed
+111110010x00xxxxxxxx1010xxxx1111 # VST1 (multiple single elements), T2 Offset
+111110010x00xxxxxxxx1010xxxxxxxx 0:11x1 # VST1 (multiple single elements), T2 Post-indexed
+111110010x10xxxxxxxx000xxxxx1101 # VLD4 (multiple 4-element structures), Post-indexed
+111110010x10xxxxxxxx000xxxxx1111 # VLD4 (multiple 4-element structures), Offset
+111110010x10xxxxxxxx000xxxxxxxxx 0:11x1 # VLD4 (multiple 4-element structures), Post-indexed
+111110010x10xxxxxxxx0010xxxx1101 # VLD1 (multiple single elements), T4 Post-indexed
+111110010x10xxxxxxxx0010xxxx1111 # VLD1 (multiple single elements), T4 Offset
+111110010x10xxxxxxxx0010xxxxxxxx 0:11x1 # VLD1 (multiple single elements), T4 Post-indexed
+111110010x10xxxxxxxx0011xxxx1101 # VLD2 (multiple 2-element structures), T2 Post-indexed
+111110010x10xxxxxxxx0011xxxx1111 # VLD2 (multiple 2-element structures), T2 Offset
+111110010x10xxxxxxxx0011xxxxxxxx 0:11x1 # VLD2 (multiple 2-element structures), T2 Post-indexed
+111110010x10xxxxxxxx010xxxxx1101 # VLD3 (multiple 3-element structures), Post-indexed
+111110010x10xxxxxxxx010xxxxx1111 # VLD3 (multiple 3-element structures), Offset
+111110010x10xxxxxxxx010xxxxxxxxx 0:11x1 # VLD3 (multiple 3-element structures), Post-indexed
+111110010x10xxxxxxxx0110xxxx1101 # VLD1 (multiple single elements), T3 Post-indexed
+111110010x10xxxxxxxx0110xxxx1111 # VLD1 (multiple single elements), T3 Offset
+111110010x10xxxxxxxx0110xxxxxxxx 0:11x1 # VLD1 (multiple single elements), T3 Post-indexed
+111110010x10xxxxxxxx0111xxxx1101 # VLD1 (multiple single elements), T1 Post-indexed
+111110010x10xxxxxxxx0111xxxx1111 # VLD1 (multiple single elements), T1 Offset
+111110010x10xxxxxxxx0111xxxxxxxx 0:11x1 # VLD1 (multiple single elements), T1 Post-indexed
+111110010x10xxxxxxxx100xxxxx1101 # VLD2 (multiple 2-element structures), T1 Post-indexed
+111110010x10xxxxxxxx100xxxxx1111 # VLD2 (multiple 2-element structures), T1 Offset
+111110010x10xxxxxxxx100xxxxxxxxx 0:11x1 # VLD2 (multiple 2-element structures), T1 Post-indexed
+111110010x10xxxxxxxx1010xxxx1101 # VLD1 (multiple single elements), T2 Post-indexed
+111110010x10xxxxxxxx1010xxxx1111 # VLD1 (multiple single elements), T2 Offset
+111110010x10xxxxxxxx1010xxxxxxxx 0:11x1 # VLD1 (multiple single elements), T2 Post-indexed
+111110010xx0xxxxxxxx1011xxxxxxxx # UNALLOCATED
+111110010xx0xxxxxxxx11xxxxxxxxxx # UNALLOCATED
+111110010xx1xxxxxxxx000001xxxxxx 16:1111 # UNALLOCATED
+111110010xx1xxxxxxxx00001xxxxxxx 16:1111 # UNALLOCATED
+111110010xx1xxxxxxxx0001xxxxxxxx 16:1111 # UNALLOCATED
+111110010xx1xxxxxxxx001xxxxxxxxx 16:1111 # UNALLOCATED
+111110010xx1xxxxxxxx01xxxxxxxxxx 16:1111 # UNALLOCATED
+111110010xx1xxxxxxxx10x0xxxxxxxx 16:1111 # UNALLOCATED
+111110011001xxxx1111xxxxxxxxxxxx 16:1111 # PLI (immediate, literal)
+111110011001xxxxxxxxxxxxxxxxxxxx 12:1111 16:1111 # LDRSB (immediate)
+111110011011xxxx1111xxxxxxxxxxxx 16:1111 # Reserved hint, behaves as NOP
+111110011011xxxxxxxxxxxxxxxxxxxx 12:1111 16:1111 # LDRSH (immediate)
+1111100111x1xxxxxxxxxxxxxxxxxxxx 16:1111 # UNALLOCATED
+111110011x00xxxxxxxx0000xxxx1101 10:11 # VST1 (single element from one lane), T1 Post-indexed
+111110011x00xxxxxxxx0000xxxx1111 10:11 # VST1 (single element from one lane), T1 Offset
+111110011x00xxxxxxxx0000xxxxxxxx 0:11x1 10:11 # VST1 (single element from one lane), T1 Post-indexed
+111110011x00xxxxxxxx0001xxxx1101 10:11 # VST2 (single 2-element structure from one lane), T1 Post-indexed
+111110011x00xxxxxxxx0001xxxx1111 10:11 # VST2 (single 2-element structure from one lane), T1 Offset
+111110011x00xxxxxxxx0001xxxxxxxx 0:11x1 10:11 # VST2 (single 2-element structure from one lane), T1 Post-indexed
+111110011x00xxxxxxxx0010xxxx1101 10:11 # VST3 (single 3-element structure from one lane), T1 Post-indexed
+111110011x00xxxxxxxx0010xxxx1111 10:11 # VST3 (single 3-element structure from one lane), T1 Offset
+111110011x00xxxxxxxx0010xxxxxxxx 0:11x1 10:11 # VST3 (single 3-element structure from one lane), T1 Post-indexed
+111110011x00xxxxxxxx0011xxxx1101 10:11 # VST4 (single 4-element structure from one lane), T1 Post-indexed
+111110011x00xxxxxxxx0011xxxx1111 10:11 # VST4 (single 4-element structure from one lane), T1 Offset
+111110011x00xxxxxxxx0011xxxxxxxx 0:11x1 10:11 # VST4 (single 4-element structure from one lane), T1 Post-indexed
+111110011x00xxxxxxxx0100xxxx1101 10:11 # VST1 (single element from one lane), T2 Post-indexed
+111110011x00xxxxxxxx0100xxxx1111 10:11 # VST1 (single element from one lane), T2 Offset
+111110011x00xxxxxxxx0100xxxxxxxx 0:11x1 10:11 # VST1 (single element from one lane), T2 Post-indexed
+111110011x00xxxxxxxx0101xxxx1101 10:11 # VST2 (single 2-element structure from one lane), T2 Post-indexed
+111110011x00xxxxxxxx0101xxxx1111 10:11 # VST2 (single 2-element structure from one lane), T2 Offset
+111110011x00xxxxxxxx0101xxxxxxxx 0:11x1 10:11 # VST2 (single 2-element structure from one lane), T2 Post-indexed
+111110011x00xxxxxxxx0110xxxx1101 10:11 # VST3 (single 3-element structure from one lane), T2 Post-indexed
+111110011x00xxxxxxxx0110xxxx1111 10:11 # VST3 (single 3-element structure from one lane), T2 Offset
+111110011x00xxxxxxxx0110xxxxxxxx 0:11x1 10:11 # VST3 (single 3-element structure from one lane), T2 Post-indexed
+111110011x00xxxxxxxx0111xxxx1101 10:11 # VST4 (single 4-element structure from one lane), T2 Post-indexed
+111110011x00xxxxxxxx0111xxxx1111 10:11 # VST4 (single 4-element structure from one lane), T2 Offset
+111110011x00xxxxxxxx0111xxxxxxxx 0:11x1 10:11 # VST4 (single 4-element structure from one lane), T2 Post-indexed
+111110011x00xxxxxxxx1000xxxx1101 10:11 # VST1 (single element from one lane), T3 Post-indexed
+111110011x00xxxxxxxx1000xxxx1111 10:11 # VST1 (single element from one lane), T3 Offset
+111110011x00xxxxxxxx1000xxxxxxxx 0:11x1 10:11 # VST1 (single element from one lane), T3 Post-indexed
+111110011x00xxxxxxxx1001xxxx1101 10:11 # VST2 (single 2-element structure from one lane), T3 Post-indexed
+111110011x00xxxxxxxx1001xxxx1111 10:11 # VST2 (single 2-element structure from one lane), T3 Offset
+111110011x00xxxxxxxx1001xxxxxxxx 0:11x1 10:11 # VST2 (single 2-element structure from one lane), T3 Post-indexed
+111110011x00xxxxxxxx1010xxxx1101 10:11 # VST3 (single 3-element structure from one lane), T3 Post-indexed
+111110011x00xxxxxxxx1010xxxx1111 10:11 # VST3 (single 3-element structure from one lane), T3 Offset
+111110011x00xxxxxxxx1010xxxxxxxx 0:11x1 10:11 # VST3 (single 3-element structure from one lane), T3 Post-indexed
+111110011x00xxxxxxxx1011xxxx1101 10:11 # VST4 (single 4-element structure from one lane), T3 Post-indexed
+111110011x00xxxxxxxx1011xxxx1111 10:11 # VST4 (single 4-element structure from one lane), T3 Offset
+111110011x00xxxxxxxx1011xxxxxxxx 0:11x1 10:11 # VST4 (single 4-element structure from one lane), T3 Post-indexed
+111110011x00xxxxxxxx11xxxxxxxxxx # UNALLOCATED
+111110011x10xxxxxxxx0000xxxx1101 10:11 # VLD1 (single element to one lane), T1 Post-indexed
+111110011x10xxxxxxxx0000xxxx1111 10:11 # VLD1 (single element to one lane), T1 Offset
+111110011x10xxxxxxxx0000xxxxxxxx 0:11x1 10:11 # VLD1 (single element to one lane), T1 Post-indexed
+111110011x10xxxxxxxx0001xxxx1101 10:11 # VLD2 (single 2-element structure to one lane), T1 Post-indexed
+111110011x10xxxxxxxx0001xxxx1111 10:11 # VLD2 (single 2-element structure to one lane), T1 Offset
+111110011x10xxxxxxxx0001xxxxxxxx 0:11x1 10:11 # VLD2 (single 2-element structure to one lane), T1 Post-indexed
+111110011x10xxxxxxxx0010xxxx1101 10:11 # VLD3 (single 3-element structure to one lane), T1 Post-indexed
+111110011x10xxxxxxxx0010xxxx1111 10:11 # VLD3 (single 3-element structure to one lane), T1 Offset
+111110011x10xxxxxxxx0010xxxxxxxx 0:11x1 10:11 # VLD3 (single 3-element structure to one lane), T1 Post-indexed
+111110011x10xxxxxxxx0011xxxx1101 10:11 # VLD4 (single 4-element structure to one lane), T1 Post-indexed
+111110011x10xxxxxxxx0011xxxx1111 10:11 # VLD4 (single 4-element structure to one lane), T1 Offset
+111110011x10xxxxxxxx0011xxxxxxxx 0:11x1 10:11 # VLD4 (single 4-element structure to one lane), T1 Post-indexed
+111110011x10xxxxxxxx0100xxxx1101 10:11 # VLD1 (single element to one lane), T2 Post-indexed
+111110011x10xxxxxxxx0100xxxx1111 10:11 # VLD1 (single element to one lane), T2 Offset
+111110011x10xxxxxxxx0100xxxxxxxx 0:11x1 10:11 # VLD1 (single element to one lane), T2 Post-indexed
+111110011x10xxxxxxxx0101xxxx1101 10:11 # VLD2 (single 2-element structure to one lane), T2 Post-indexed
+111110011x10xxxxxxxx0101xxxx1111 10:11 # VLD2 (single 2-element structure to one lane), T2 Offset
+111110011x10xxxxxxxx0101xxxxxxxx 0:11x1 10:11 # VLD2 (single 2-element structure to one lane), T2 Post-indexed
+111110011x10xxxxxxxx0110xxxx1101 10:11 # VLD3 (single 3-element structure to one lane), T2 Post-indexed
+111110011x10xxxxxxxx0110xxxx1111 10:11 # VLD3 (single 3-element structure to one lane), T2 Offset
+111110011x10xxxxxxxx0110xxxxxxxx 0:11x1 10:11 # VLD3 (single 3-element structure to one lane), T2 Post-indexed
+111110011x10xxxxxxxx0111xxxx1101 10:11 # VLD4 (single 4-element structure to one lane), T2 Post-indexed
+111110011x10xxxxxxxx0111xxxx1111 10:11 # VLD4 (single 4-element structure to one lane), T2 Offset
+111110011x10xxxxxxxx0111xxxxxxxx 0:11x1 10:11 # VLD4 (single 4-element structure to one lane), T2 Post-indexed
+111110011x10xxxxxxxx1000xxxx1101 10:11 # VLD1 (single element to one lane), T3 Post-indexed
+111110011x10xxxxxxxx1000xxxx1111 10:11 # VLD1 (single element to one lane), T3 Offset
+111110011x10xxxxxxxx1000xxxxxxxx 0:11x1 10:11 # VLD1 (single element to one lane), T3 Post-indexed
+111110011x10xxxxxxxx1001xxxx1101 10:11 # VLD2 (single 2-element structure to one lane), T3 Post-indexed
+111110011x10xxxxxxxx1001xxxx1111 10:11 # VLD2 (single 2-element structure to one lane), T3 Offset
+111110011x10xxxxxxxx1001xxxxxxxx 0:11x1 10:11 # VLD2 (single 2-element structure to one lane), T3 Post-indexed
+111110011x10xxxxxxxx1010xxxx1101 10:11 # VLD3 (single 3-element structure to one lane), T3 Post-indexed
+111110011x10xxxxxxxx1010xxxx1111 10:11 # VLD3 (single 3-element structure to one lane), T3 Offset
+111110011x10xxxxxxxx1010xxxxxxxx 0:11x1 10:11 # VLD3 (single 3-element structure to one lane), T3 Post-indexed
+111110011x10xxxxxxxx1011xxxx1101 10:11 # VLD4 (single 4-element structure to one lane), T3 Post-indexed
+111110011x10xxxxxxxx1011xxxx1111 10:11 # VLD4 (single 4-element structure to one lane), T3 Offset
+111110011x10xxxxxxxx1011xxxxxxxx 0:11x1 10:11 # VLD4 (single 4-element structure to one lane), T3 Post-indexed
+111110011x10xxxxxxxx1100xxxx1101 # VLD1 (single element to all lanes), Post-indexed
+111110011x10xxxxxxxx1100xxxx1111 # VLD1 (single element to all lanes), Offset
+111110011x10xxxxxxxx1100xxxxxxxx 0:11x1 # VLD1 (single element to all lanes), Post-indexed
+111110011x10xxxxxxxx1101xxxx1101 # VLD2 (single 2-element structure to all lanes), Post-indexed
+111110011x10xxxxxxxx1101xxxx1111 # VLD2 (single 2-element structure to all lanes), Offset
+111110011x10xxxxxxxx1101xxxxxxxx 0:11x1 # VLD2 (single 2-element structure to all lanes), Post-indexed
+111110011x10xxxxxxxx1110xxx01101 # VLD3 (single 3-element structure to all lanes), Post-indexed
+111110011x10xxxxxxxx1110xxx01111 # VLD3 (single 3-element structure to all lanes), Offset
+111110011x10xxxxxxxx1110xxx0xxxx 0:11x1 # VLD3 (single 3-element structure to all lanes), Post-indexed
+111110011x10xxxxxxxx1110xxx1xxxx # UNALLOCATED
+111110011x10xxxxxxxx1111xxxx1101 # VLD4 (single 4-element structure to all lanes), Post-indexed
+111110011x10xxxxxxxx1111xxxx1111 # VLD4 (single 4-element structure to all lanes), Offset
+111110011x10xxxxxxxx1111xxxxxxxx 0:11x1 # VLD4 (single 4-element structure to all lanes), Post-indexed
+11111001x00111111111xxxxxxxxxxxx # PLI (immediate, literal)
+11111001x0011111xxxxxxxxxxxxxxxx 12:1111 # LDRSB (literal)
+11111001x01111111111xxxxxxxxxxxx # Reserved hint, behaves as NOP
+11111001x0111111xxxxxxxxxxxxxxxx 12:1111 # LDRSH (literal)
+11111001x1x11111xxxxxxxxxxxxxxxx # UNALLOCATED
+11111010000011111111xxxx10xxxxxx # SXTH
+111110100000xxxx1111xxxx10xxxxxx 16:1111 # SXTAH
+11111010000111111111xxxx10xxxxxx # UXTH
+111110100001xxxx1111xxxx10xxxxxx 16:1111 # UXTAH
+11111010001011111111xxxx10xxxxxx # SXTB16
+111110100010xxxx1111xxxx10xxxxxx 16:1111 # SXTAB16
+11111010001111111111xxxx10xxxxxx # UXTB16
+111110100011xxxx1111xxxx10xxxxxx 16:1111 # UXTAB16
+11111010010011111111xxxx10xxxxxx # SXTB
+111110100100xxxx1111xxxx10xxxxxx 16:1111 # SXTAB
+11111010010111111111xxxx10xxxxxx # UXTB
+111110100101xxxx1111xxxx10xxxxxx 16:1111 # UXTAB
+11111010011xxxxx1111xxxx10xxxxxx # UNALLOCATED
+111110100xx0xxxx1111xxxx0000xxxx # MOV, MOVS (register-shifted register), Not flag setting
+111110100xx1xxxx1111xxxx0000xxxx # MOV, MOVS (register-shifted register), Flag setting
+111110100xxxxxxx1111xxxx0001xxxx # UNALLOCATED
+111110100xxxxxxx1111xxxx001xxxxx # UNALLOCATED
+111110100xxxxxxx1111xxxx01xxxxxx # UNALLOCATED
+111110101000xxxx1111xxxx0000xxxx # SADD8
+111110101000xxxx1111xxxx0001xxxx # QADD8
+111110101000xxxx1111xxxx0010xxxx # SHADD8
+111110101000xxxx1111xxxx0100xxxx # UADD8
+111110101000xxxx1111xxxx0101xxxx # UQADD8
+111110101000xxxx1111xxxx0110xxxx # UHADD8
+111110101000xxxx1111xxxx1000xxxx # QADD
+111110101000xxxx1111xxxx1001xxxx # QDADD
+111110101000xxxx1111xxxx1010xxxx # QSUB
+111110101000xxxx1111xxxx1011xxxx # QDSUB
+111110101001xxxx1111xxxx0000xxxx # SADD16
+111110101001xxxx1111xxxx0001xxxx # QADD16
+111110101001xxxx1111xxxx0010xxxx # SHADD16
+111110101001xxxx1111xxxx0100xxxx # UADD16
+111110101001xxxx1111xxxx0101xxxx # UQADD16
+111110101001xxxx1111xxxx0110xxxx # UHADD16
+111110101001xxxx1111xxxx1000xxxx # REV
+111110101001xxxx1111xxxx1001xxxx # REV16
+111110101001xxxx1111xxxx1010xxxx # RBIT
+111110101001xxxx1111xxxx1011xxxx # REVSH
+111110101010xxxx1111xxxx0000xxxx # SASX
+111110101010xxxx1111xxxx0001xxxx # QASX
+111110101010xxxx1111xxxx0010xxxx # SHASX
+111110101010xxxx1111xxxx0100xxxx # UASX
+111110101010xxxx1111xxxx0101xxxx # UQASX
+111110101010xxxx1111xxxx0110xxxx # UHASX
+111110101010xxxx1111xxxx1000xxxx # SEL
+111110101011xxxx1111xxxx1000xxxx # CLZ
+11111010101xxxxx1111xxxx10xxxxxx 4:00 # UNALLOCATED
+111110101100xxxx1111xxxx0000xxxx # SSUB8
+111110101100xxxx1111xxxx0001xxxx # QSUB8
+111110101100xxxx1111xxxx0010xxxx # SHSUB8
+111110101100xxxx1111xxxx0100xxxx # USUB8
+111110101100xxxx1111xxxx0101xxxx # UQSUB8
+111110101100xxxx1111xxxx0110xxxx # UHSUB8
+111110101100xxxx1111xxxx1000xxxx # CRC32, CRC32BFEAT_CRC32
+111110101100xxxx1111xxxx1001xxxx # CRC32, CRC32HFEAT_CRC32
+111110101100xxxx1111xxxx1010xxxx # CRC32, CRC32WFEAT_CRC32
+111110101100xxxx1111xxxx1011xxxx # CONSTRAINED UNPREDICTABLE
+111110101101xxxx1111xxxx0000xxxx # SSUB16
+111110101101xxxx1111xxxx0001xxxx # QSUB16
+111110101101xxxx1111xxxx0010xxxx # SHSUB16
+111110101101xxxx1111xxxx0100xxxx # USUB16
+111110101101xxxx1111xxxx0101xxxx # UQSUB16
+111110101101xxxx1111xxxx0110xxxx # UHSUB16
+111110101101xxxx1111xxxx1000xxxx # CRC32C, CRC32CBFEAT_CRC32
+111110101101xxxx1111xxxx1001xxxx # CRC32C, CRC32CHFEAT_CRC32
+111110101101xxxx1111xxxx1010xxxx # CRC32C, CRC32CWFEAT_CRC32
+111110101101xxxx1111xxxx1011xxxx # CONSTRAINED UNPREDICTABLE
+111110101110xxxx1111xxxx0000xxxx # SSAX
+111110101110xxxx1111xxxx0001xxxx # QSAX
+111110101110xxxx1111xxxx0010xxxx # SHSAX
+111110101110xxxx1111xxxx0100xxxx # USAX
+111110101110xxxx1111xxxx0101xxxx # UQSAX
+111110101110xxxx1111xxxx0110xxxx # UHSAX
+11111010111xxxxx1111xxxx10xxxxxx # UNALLOCATED
+111110101x11xxxx1111xxxx0xxxxxxx # UNALLOCATED
+111110101xxxxxxx1111xxxx0x11xxxx 20:x11 # UNALLOCATED
+111110101xxxxxxx1111xxxx11xxxxxx # UNALLOCATED
+11111010xxxxxxxxxxxxxxxxxxxxxxxx 12:1111 # UNALLOCATED
+111110110000xxxx1111xxxx0000xxxx # MUL, MULS
+111110110000xxxxxxxxxxxx0000xxxx 12:1111 # MLA, MLAS
+111110110000xxxxxxxxxxxx0001xxxx # MLS
+111110110001xxxx1111xxxx0000xxxx # SMULBB, SMULBT, SMULTB, SMULTT, SMULBB
+111110110001xxxx1111xxxx0001xxxx # SMULBB, SMULBT, SMULTB, SMULTT, SMULBT
+111110110001xxxx1111xxxx0010xxxx # SMULBB, SMULBT, SMULTB, SMULTT, SMULTB
+111110110001xxxx1111xxxx0011xxxx # SMULBB, SMULBT, SMULTB, SMULTT, SMULTT
+111110110001xxxxxxxxxxxx0000xxxx 12:1111 # SMLABB, SMLABT, SMLATB, SMLATT, SMLABB
+111110110001xxxxxxxxxxxx0001xxxx 12:1111 # SMLABB, SMLABT, SMLATB, SMLATT, SMLABT
+111110110001xxxxxxxxxxxx0010xxxx 12:1111 # SMLABB, SMLABT, SMLATB, SMLATT, SMLATB
+111110110001xxxxxxxxxxxx0011xxxx 12:1111 # SMLABB, SMLABT, SMLATB, SMLATT, SMLATT
+111110110010xxxx1111xxxx0000xxxx # SMUAD, SMUADX, SMUAD
+111110110010xxxx1111xxxx0001xxxx # SMUAD, SMUADX, SMUADX
+111110110010xxxxxxxxxxxx0000xxxx 12:1111 # SMLAD, SMLADX, SMLAD
+111110110010xxxxxxxxxxxx0001xxxx 12:1111 # SMLAD, SMLADX, SMLADX
+111110110011xxxx1111xxxx0000xxxx # SMULWB, SMULWT, SMULWB
+111110110011xxxx1111xxxx0001xxxx # SMULWB, SMULWT, SMULWT
+111110110011xxxxxxxxxxxx0000xxxx 12:1111 # SMLAWB, SMLAWT, SMLAWB
+111110110011xxxxxxxxxxxx0001xxxx 12:1111 # SMLAWB, SMLAWT, SMLAWT
+111110110100xxxx1111xxxx0000xxxx # SMUSD, SMUSDX, SMUSD
+111110110100xxxx1111xxxx0001xxxx # SMUSD, SMUSDX, SMUSDX
+111110110100xxxxxxxxxxxx0000xxxx 12:1111 # SMLSD, SMLSDX, SMLSD
+111110110100xxxxxxxxxxxx0001xxxx 12:1111 # SMLSD, SMLSDX, SMLSDX
+111110110101xxxx1111xxxx0000xxxx # SMMUL, SMMULR, SMMUL
+111110110101xxxx1111xxxx0001xxxx # SMMUL, SMMULR, SMMULR
+111110110101xxxxxxxxxxxx0000xxxx 12:1111 # SMMLA, SMMLAR, SMMLA
+111110110101xxxxxxxxxxxx0001xxxx 12:1111 # SMMLA, SMMLAR, SMMLAR
+111110110110xxxxxxxxxxxx0000xxxx # SMMLS, SMMLSR, SMMLS
+111110110110xxxxxxxxxxxx0001xxxx # SMMLS, SMMLSR, SMMLSR
+111110110111xxxx1111xxxx0000xxxx # USAD8
+111110110111xxxxxxxxxxxx0000xxxx 12:1111 # USADA8
+111110110111xxxxxxxxxxxx0001xxxx # UNALLOCATED
+111110110xxxxxxxxxxxxxxx001xxxxx 20:001 # UNALLOCATED
+111110110xxxxxxxxxxxxxxxxxxxxxxx 6:00 # UNALLOCATED
+111110111000xxxxxxxxxxxx0000xxxx 20:0x1 # SMULL, SMULLS
+111110111001xxxxxxxxxxxx1111xxxx # SDIV
+111110111010xxxxxxxxxxxx0000xxxx 20:0x1 # UMULL, UMULLS
+111110111011xxxxxxxxxxxx1111xxxx # UDIV
+1111101110x0xxxxxxxxxxxxxxxxxxxx 4:00xx 20:0x1 # UNALLOCATED
+1111101110x1xxxxxxxxxxxxxxxxxxxx 4:1111 # UNALLOCATED
+111110111100xxxxxxxxxxxx0000xxxx 20:0x1 # SMLAL, SMLALS
+111110111100xxxxxxxxxxxx1000xxxx 20:0x1 # SMLALBB, SMLALBT, SMLALTB, SMLALTT, SMLALBB
+111110111100xxxxxxxxxxxx1001xxxx 20:0x1 # SMLALBB, SMLALBT, SMLALTB, SMLALTT, SMLALBT
+111110111100xxxxxxxxxxxx1010xxxx 20:0x1 # SMLALBB, SMLALBT, SMLALTB, SMLALTT, SMLALTB
+111110111100xxxxxxxxxxxx1011xxxx 20:0x1 # SMLALBB, SMLALBT, SMLALTB, SMLALTT, SMLALTT
+111110111100xxxxxxxxxxxx1100xxxx 20:0x1 # SMLALD, SMLALDX, SMLALD
+111110111100xxxxxxxxxxxx1101xxxx 20:0x1 # SMLALD, SMLALDX, SMLALDX
+111110111100xxxxxxxxxxxx1111xxxx 20:0x1 # UNALLOCATED
+111110111100xxxxxxxxxxxxx110xxxx 20:0x1 # UNALLOCATED
+111110111101xxxxxxxxxxxx10xxxxxx 20:0x1 # UNALLOCATED
+111110111101xxxxxxxxxxxx1100xxxx 20:0x1 # SMLSLD, SMLSLDX, SMLSLD
+111110111101xxxxxxxxxxxx1101xxxx 20:0x1 # SMLSLD, SMLSLDX, SMLSLDX
+111110111101xxxxxxxxxxxx111xxxxx 20:0x1 # UNALLOCATED
+111110111110xxxxxxxxxxxx0000xxxx 20:0x1 # UMLAL, UMLALS
+111110111110xxxxxxxxxxxx0110xxxx 20:0x1 # UMAAL
+11111011111xxxxxxxxxxxxx1xxxxxxx 20:0x1 # UNALLOCATED
+1111101111x0xxxxxxxxxxxx01x1xxxx 20:0x1 # UNALLOCATED
+1111101111x1xxxxxxxxxxxx00xxxxxx 20:0x1 # UNALLOCATED
+1111101111x1xxxxxxxxxxxx0101xxxx 20:0x1 # UNALLOCATED
+1111101111x1xxxxxxxxxxxx011xxxxx 20:0x1 # UNALLOCATED
+1111101111xxxxxxxxxxxxxx0100xxxx 20:0x1 # UNALLOCATED
+111110111xx0xxxxxxxxxxxx0010xxxx 20:0x1 # UNALLOCATED
+111110111xx0xxxxxxxxxxxx00x1xxxx 20:0x1 # UNALLOCATED
+111111000x00xxxxxxxx1100x0x0xxxx # UNALLOCATED
+111111000x00xxxxxxxx1100x1x0xxxx # VMMLAFEAT_AA32BF16
+111111000x00xxxxxxxx1101x0x0xxxx # VDOT (vector), 64-bit SIMD vectorFEAT_AA32BF16
+111111000x00xxxxxxxx1101x1x0xxxx # VDOT (vector), 128-bit SIMD vectorFEAT_AA32BF16
+111111000x10xxxxxxxx1000x0x1xxxx # VFMAL (vector), 64-bit SIMD vectorFEAT_FHM
+111111000x10xxxxxxxx1000x1x1xxxx # VFMAL (vector), 128-bit SIMD vectorFEAT_FHM
+111111000x10xxxxxxxx1100x0x1xxxx # UNALLOCATED
+111111000x10xxxxxxxx1100x1x0xxxx # VSMMLAFEAT_AA32I8MM
+111111000x10xxxxxxxx1100x1x1xxxx # VUMMLAFEAT_AA32I8MM
+111111000x10xxxxxxxx1101x0x0xxxx # VSDOT (vector), 64-bit SIMD vectorFEAT_DotProd
+111111000x10xxxxxxxx1101x0x1xxxx # VUDOT (vector), 64-bit SIMD vectorFEAT_DotProd
+111111000x10xxxxxxxx1101x1x0xxxx # VSDOT (vector), 128-bit SIMD vectorFEAT_DotProd
+111111000x10xxxxxxxx1101x1x1xxxx # VUDOT (vector), 128-bit SIMD vectorFEAT_DotProd
+111111000x11xxxxxxxx1000xxx1xxxx # VFMAB, VFMAT (BFloat16, vector)FEAT_AA32BF16
+111111001x00xxxxxxxx110xxxx0xxxx # UNALLOCATED
+111111001x10xxxxxxxx1000x0x1xxxx # VFMSL (vector), 64-bit SIMD vectorFEAT_FHM
+111111001x10xxxxxxxx1000x1x1xxxx # VFMSL (vector), 128-bit SIMD vectorFEAT_FHM
+111111001x10xxxxxxxx1100x1x0xxxx # VUSMMLAFEAT_AA32I8MM
+111111001x10xxxxxxxx1101x0x0xxxx # VUSDOT (vector), 64-bit SIMD vectorFEAT_AA32I8MM
+111111001x10xxxxxxxx1101x1x0xxxx # VUSDOT (vector), 128-bit SIMD vectorFEAT_AA32I8MM
+111111001x10xxxxxxxx110xxxx1xxxx # UNALLOCATED
+111111001x11xxxxxxxx1000xxx1xxxx # UNALLOCATED
+11111100xx0xxxxxxxxx1x0xxxx1xxxx # UNALLOCATED
+11111100xx10xxxxxxxx1100x0x0xxxx # UNALLOCATED
+11111100xx11xxxxxxxx110xxxx1xxxx # UNALLOCATED
+11111100xx1xxxxxxxxx1001xxx1xxxx # UNALLOCATED
+11111100xxx1xxxxxxxx110xxxx0xxxx # UNALLOCATED
+11111101xxxxxxxxxxxx100xxxx1xxxx # UNALLOCATED
+11111101xxxxxxxxxxxx110xxxxxxxxx # UNALLOCATED
+1111110x0x0xxxxxxxxx1000xxx0xxxx # UNALLOCATED
+1111110x1x0xxxxxxxxx1000x0x0xxxx # VCADD, 64-bit SIMD vectorFEAT_FCMA
+1111110x1x0xxxxxxxxx1000x1x0xxxx # VCADD, 128-bit SIMD vectorFEAT_FCMA
+1111110xxx1xxxxxxxxx1000x0x0xxxx # VCMLA, 64-bit SIMD vectorFEAT_FCMA
+1111110xxx1xxxxxxxxx1000x1x0xxxx # VCMLA, 128-bit SIMD vectorFEAT_FCMA
+1111110xxxxxxxxxxxxx1001xxx0xxxx # UNALLOCATED
+1111110xxxxxxxxxxxxx1x1xxxxxxxxx 23:11x # UNALLOCATED
+111111100x00xxxxxxxx1000x0x1xxxx # VFMAL (by scalar), 64-bit SIMD vectorFEAT_FHM
+111111100x00xxxxxxxx1000x1x1xxxx # VFMAL (by scalar), 128-bit SIMD vectorFEAT_FHM
+111111100x00xxxxxxxx1001x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Equal, half-precision scalarFEAT_FP16
+111111100x00xxxxxxxx1010x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Equal, single-precision scalar
+111111100x00xxxxxxxx1011x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Equal, double-precision scalar
+111111100x00xxxxxxxx1101x0x0xxxx # VDOT (by element), 64-bit SIMD vectorFEAT_AA32BF16
+111111100x00xxxxxxxx1101x1x0xxxx # VDOT (by element), 128-bit SIMD vectorFEAT_AA32BF16
+111111100x00xxxxxxxx1101xxx1xxxx # UNALLOCATED
+111111100x01xxxxxxxx1000x0x1xxxx # VFMSL (by scalar), 64-bit SIMD vectorFEAT_FHM
+111111100x01xxxxxxxx1000x1x1xxxx # VFMSL (by scalar), 128-bit SIMD vectorFEAT_FHM
+111111100x01xxxxxxxx1001x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Unordered, half-precision scalarFEAT_FP16
+111111100x01xxxxxxxx1010x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Unordered, single-precision scalar
+111111100x01xxxxxxxx1011x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Unordered, double-precision scalar
+111111100x10xxxxxxxx1000xxx1xxxx # UNALLOCATED
+111111100x10xxxxxxxx1001x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Greater than or Equal, half-precision scalarFEAT_FP16
+111111100x10xxxxxxxx1010x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Greater than or Equal, single-precision scalar
+111111100x10xxxxxxxx1011x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Greater than or Equal, double-precision scalar
+111111100x10xxxxxxxx1101x0x0xxxx # VSDOT (by element), 64-bit SIMD vectorFEAT_DotProd
+111111100x10xxxxxxxx1101x0x1xxxx # VUDOT (by element), 64-bit SIMD vectorFEAT_DotProd
+111111100x10xxxxxxxx1101x1x0xxxx # VSDOT (by element), 128-bit SIMD vectorFEAT_DotProd
+111111100x10xxxxxxxx1101x1x1xxxx # VUDOT (by element), 128-bit SIMD vectorFEAT_DotProd
+111111100x11xxxxxxxx1000xxx1xxxx # VFMAB, VFMAT (BFloat16, by scalar)FEAT_AA32BF16
+111111100x11xxxxxxxx1001x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Greater than, half-precision scalarFEAT_FP16
+111111100x11xxxxxxxx1010x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Greater than, single-precision scalar
+111111100x11xxxxxxxx1011x0x0xxxx 8:00 # VSELEQ, VSELGE, VSELGT, VSELVS, Greater than, double-precision scalar
+111111100xxxxxxxxxxx1000x0x0xxxx # VCMLA (by element), 64-bit SIMD vector of half-precision floating-pointFEAT_FCMA
+111111100xxxxxxxxxxx1000x1x0xxxx # VCMLA (by element), 128-bit SIMD vector of half-precision floating-pointFEAT_FCMA
+111111100xxxxxxxxxxx10xxx1x0xxxx 8:00 23:11x # UNALLOCATED
+111111101x00xxxxxxxx1001x0x0xxxx 8:00 # VMAXNM, Half-precision scalarFEAT_FP16
+111111101x00xxxxxxxx1001x1x0xxxx 8:00 # VMINNM, Half-precision scalarFEAT_FP16
+111111101x00xxxxxxxx1010x0x0xxxx 8:00 # VMAXNM, Single-precision scalar
+111111101x00xxxxxxxx1010x1x0xxxx 8:00 # VMINNM, Single-precision scalar
+111111101x00xxxxxxxx1011x0x0xxxx 8:00 # VMAXNM, Double-precision scalar
+111111101x00xxxxxxxx1011x1x0xxxx 8:00 # VMINNM, Double-precision scalar
+111111101x00xxxxxxxx1101x0x0xxxx # VUSDOT (by element), 64-bit SIMD vectorFEAT_AA32I8MM
+111111101x00xxxxxxxx1101x0x1xxxx # VSUDOT (by element), 64-bit SIMD vectorFEAT_AA32I8MM
+111111101x00xxxxxxxx1101x1x0xxxx # VUSDOT (by element), 128-bit SIMD vectorFEAT_AA32I8MM
+111111101x00xxxxxxxx1101x1x1xxxx # VSUDOT (by element), 128-bit SIMD vectorFEAT_AA32I8MM
+111111101x01xxxxxxxx10xxxxx0xxxx 8:00 23:11x # UNALLOCATED
+111111101x10xxxxxxxx10xxxxx0xxxx 8:00 23:11x # UNALLOCATED
+111111101x10xxxxxxxx1101xxxxxxxx # UNALLOCATED
+111111101x110000xxxx101001x0xxxx 8:00 # VMOVXFEAT_FP16
+111111101x110000xxxx101011x0xxxx 8:00 # VINSFEAT_FP16
+111111101x110000xxxx10x1x1x0xxxx 8:00 # UNALLOCATED
+111111101x110001xxxx10xxx1x0xxxx 8:00 23:11x # UNALLOCATED
+111111101x11001xxxxx10xxx1x0xxxx 8:00 23:11x # UNALLOCATED
+111111101x1101xxxxxx10xxx1x0xxxx 8:00 23:11x # UNALLOCATED
+111111101x111000xxxx100101x0xxxx 8:00 # VRINTA (floating-point), Half-precision scalarFEAT_FP16
+111111101x111000xxxx101001x0xxxx 8:00 # VRINTA (floating-point), Single-precision scalar
+111111101x111000xxxx101101x0xxxx 8:00 # VRINTA (floating-point), Double-precision scalar
+111111101x111001xxxx100101x0xxxx 8:00 # VRINTN (floating-point), Half-precision scalarFEAT_FP16
+111111101x111001xxxx101001x0xxxx 8:00 # VRINTN (floating-point), Single-precision scalar
+111111101x111001xxxx101101x0xxxx 8:00 # VRINTN (floating-point), Double-precision scalar
+111111101x111010xxxx100101x0xxxx 8:00 # VRINTP (floating-point), Half-precision scalarFEAT_FP16
+111111101x111010xxxx101001x0xxxx 8:00 # VRINTP (floating-point), Single-precision scalar
+111111101x111010xxxx101101x0xxxx 8:00 # VRINTP (floating-point), Double-precision scalar
+111111101x111011xxxx100101x0xxxx 8:00 # VRINTM (floating-point), Half-precision scalarFEAT_FP16
+111111101x111011xxxx101001x0xxxx 8:00 # VRINTM (floating-point), Single-precision scalar
+111111101x111011xxxx101101x0xxxx 8:00 # VRINTM (floating-point), Double-precision scalar
+111111101x1110xxxxxx10xx11x0xxxx 8:00 8:00 # UNALLOCATED
+111111101x111100xxxx1001x1x0xxxx 8:00 # VCVTA (floating-point), Half-precision scalarFEAT_FP16
+111111101x111100xxxx1010x1x0xxxx 8:00 # VCVTA (floating-point), Single-precision scalar
+111111101x111100xxxx1011x1x0xxxx 8:00 # VCVTA (floating-point), Double-precision scalar
+111111101x111101xxxx1001x1x0xxxx 8:00 # VCVTN (floating-point), Half-precision scalarFEAT_FP16
+111111101x111101xxxx1010x1x0xxxx 8:00 # VCVTN (floating-point), Single-precision scalar
+111111101x111101xxxx1011x1x0xxxx 8:00 # VCVTN (floating-point), Double-precision scalar
+111111101x111110xxxx1001x1x0xxxx 8:00 # VCVTP (floating-point), Half-precision scalarFEAT_FP16
+111111101x111110xxxx1010x1x0xxxx 8:00 # VCVTP (floating-point), Single-precision scalar
+111111101x111110xxxx1011x1x0xxxx 8:00 # VCVTP (floating-point), Double-precision scalar
+111111101x111111xxxx1001x1x0xxxx 8:00 # VCVTM (floating-point), Half-precision scalarFEAT_FP16
+111111101x111111xxxx1010x1x0xxxx 8:00 # VCVTM (floating-point), Single-precision scalar
+111111101x111111xxxx1011x1x0xxxx 8:00 # VCVTM (floating-point), Double-precision scalar
+111111101x11xxxxxxxx10xxx0x0xxxx 8:00 23:11x # UNALLOCATED
+111111101xxxxxxxxxxx1000x0x0xxxx # VCMLA (by element), 64-bit SIMD vector of single-precision floating-pointFEAT_FCMA
+111111101xxxxxxxxxxx1000x1x0xxxx # VCMLA (by element), 128-bit SIMD vector of single-precision floating-pointFEAT_FCMA
+111111101xxxxxxxxxxx1000xxx1xxxx # UNALLOCATED
+11111110xxx0xxxxxxxx1100xxxxxxxx # UNALLOCATED
+11111110xxx1xxxxxxxx110xxxxxxxxx # UNALLOCATED
+11111110xxxxxxxxxxxx10xxxxx1xxxx 8:00 23:11x # UNALLOCATED
+11111110xxxxxxxxxxxx111xxxxxxxxx 23:11x # UNALLOCATED
+111111110x00xxxxxxxx0001x0x1xxxx # VEOR, 64-bit SIMD vector
+111111110x00xxxxxxxx0001x1x1xxxx # VEOR, 128-bit SIMD vector
+111111110x00xxxxxxxx1100xxx0xxxx # SHA256HFEAT_SHA256
+111111110x01xxxxxxxx0001x0x1xxxx # VBSL, 64-bit SIMD vector
+111111110x01xxxxxxxx0001x1x1xxxx # VBSL, 128-bit SIMD vector
+111111110x01xxxxxxxx1100xxx0xxxx # SHA256H2FEAT_SHA256
+111111110x0xxxxxxxxx1101x0x1xxxx # VMUL (floating-point), 64-bit SIMD vector
+111111110x0xxxxxxxxx1101x1x1xxxx # VMUL (floating-point), 128-bit SIMD vector
+111111110x0xxxxxxxxx1101xxx0xxxx # VPADD (floating-point)
+111111110x0xxxxxxxxx1110x0x0xxxx # VCGE (register), T2 64-bit SIMD vector
+111111110x0xxxxxxxxx1110x0x1xxxx # VACGE, 64-bit SIMD vector
+111111110x0xxxxxxxxx1110x1x0xxxx # VCGE (register), T2 128-bit SIMD vector
+111111110x0xxxxxxxxx1110x1x1xxxx # VACGE, 128-bit SIMD vector
+111111110x0xxxxxxxxx1111x0x0xxxx # VPMAX (floating-point)
+111111110x0xxxxxxxxx1111x0x1xxxx # VMAXNM, 64-bit SIMD vector
+111111110x0xxxxxxxxx1111x1x1xxxx # VMAXNM, 128-bit SIMD vector
+111111110x10xxxxxxxx0001x0x1xxxx # VBIT, 64-bit SIMD vector
+111111110x10xxxxxxxx0001x1x1xxxx # VBIT, 128-bit SIMD vector
+111111110x10xxxxxxxx1100xxx0xxxx # SHA256SU1FEAT_SHA256
+111111110x11xxxxxxxx0001x0x1xxxx # VBIF, 64-bit SIMD vector
+111111110x11xxxxxxxx0001x1x1xxxx # VBIF, 128-bit SIMD vector
+111111110x11xxxxxxxx1100xxx0xxxx # UNALLOCATED
+111111110x1xxxxxxxxx1101x0x0xxxx # VABD (floating-point), 64-bit SIMD vector
+111111110x1xxxxxxxxx1101x1x0xxxx # VABD (floating-point), 128-bit SIMD vector
+111111110x1xxxxxxxxx1101xxx1xxxx # UNALLOCATED
+111111110x1xxxxxxxxx1110x0x0xxxx # VCGT (register), T2 64-bit SIMD vector
+111111110x1xxxxxxxxx1110x0x1xxxx # VACGT, 64-bit SIMD vector
+111111110x1xxxxxxxxx1110x1x0xxxx # VCGT (register), T2 128-bit SIMD vector
+111111110x1xxxxxxxxx1110x1x1xxxx # VACGT, 128-bit SIMD vector
+111111110x1xxxxxxxxx1111x0x0xxxx # VPMIN (floating-point)
+111111110x1xxxxxxxxx1111x0x1xxxx # VMINNM, 64-bit SIMD vector
+111111110x1xxxxxxxxx1111x1x1xxxx # VMINNM, 128-bit SIMD vector
+111111110xxxxxxxxxxx1000x0x0xxxx # VSUB (integer), 64-bit SIMD vector
+111111110xxxxxxxxxxx1000x0x1xxxx # VCEQ (register), T1 64-bit SIMD vector
+111111110xxxxxxxxxxx1000x1x0xxxx # VSUB (integer), 128-bit SIMD vector
+111111110xxxxxxxxxxx1000x1x1xxxx # VCEQ (register), T1 128-bit SIMD vector
+111111110xxxxxxxxxxx1001x0x0xxxx # VMLS (integer), 64-bit SIMD vector
+111111110xxxxxxxxxxx1001x1x0xxxx # VMLS (integer), 128-bit SIMD vector
+111111110xxxxxxxxxxx1011x0x0xxxx # VQRDMULH, 64-bit SIMD vector
+111111110xxxxxxxxxxx1011x0x1xxxx # VQRDMLAH, 64-bit SIMD vectorFEAT_RDM
+111111110xxxxxxxxxxx1011x1x0xxxx # VQRDMULH, 128-bit SIMD vector
+111111110xxxxxxxxxxx1011x1x1xxxx # VQRDMLAH, 128-bit SIMD vectorFEAT_RDM
+111111110xxxxxxxxxxx1100x0x1xxxx # VQRDMLSH, 64-bit SIMD vectorFEAT_RDM
+111111110xxxxxxxxxxx1100x1x1xxxx # VQRDMLSH, 128-bit SIMD vectorFEAT_RDM
+111111110xxxxxxxxxxx1111x1x0xxxx # UNALLOCATED
+111111111x000xxxxxxx010010x1xxxx # VSRI, 64-bit SIMD vector
+111111111x000xxxxxxx010011x1xxxx # VSRI, 128-bit SIMD vector
+111111111x000xxxxxxx010110x1xxxx # VSLI, 64-bit SIMD vector
+111111111x000xxxxxxx010111x1xxxx # VSLI, 128-bit SIMD vector
+111111111x000xxxxxxx011010x1xxxx # VQSHL, VQSHLU (immediate), 64-bit SIMD vector, unsigned result
+111111111x000xxxxxxx011011x1xxxx # VQSHL, VQSHLU (immediate), 128-bit SIMD vector, unsigned result
+111111111x110010xxxx000000x0xxxx # VSWP, 64-bit SIMD vector
+111111111x110010xxxx000001x0xxxx # VSWP, 128-bit SIMD vector
+111111111x110110xxxx011001x0xxxx # VCVT (from single-precision to BFloat16, Advanced SIMD)FEAT_AA32BF16
+111111111x11xx00xxxx000000x0xxxx # VREV64, 64-bit SIMD vector
+111111111x11xx00xxxx000001x0xxxx # VREV64, 128-bit SIMD vector
+111111111x11xx00xxxx000010x0xxxx # VREV32, 64-bit SIMD vector
+111111111x11xx00xxxx000011x0xxxx # VREV32, 128-bit SIMD vector
+111111111x11xx00xxxx000100x0xxxx # VREV16, 64-bit SIMD vector
+111111111x11xx00xxxx000101x0xxxx # VREV16, 128-bit SIMD vector
+111111111x11xx00xxxx00011xx0xxxx # UNALLOCATED
+111111111x11xx00xxxx0010x0x0xxxx # VPADDL, 64-bit SIMD vector
+111111111x11xx00xxxx0010x1x0xxxx # VPADDL, 128-bit SIMD vector
+111111111x11xx00xxxx001100x0xxxx # AESEFEAT_AES
+111111111x11xx00xxxx001101x0xxxx # AESDFEAT_AES
+111111111x11xx00xxxx001110x0xxxx # AESMCFEAT_AES
+111111111x11xx00xxxx001111x0xxxx # AESIMCFEAT_AES
+111111111x11xx00xxxx010000x0xxxx # VCLS, 64-bit SIMD vector
+111111111x11xx00xxxx010001x0xxxx # VCLS, 128-bit SIMD vector
+111111111x11xx00xxxx010010x0xxxx # VCLZ, 64-bit SIMD vector
+111111111x11xx00xxxx010011x0xxxx # VCLZ, 128-bit SIMD vector
+111111111x11xx00xxxx010100x0xxxx # VCNT, 64-bit SIMD vector
+111111111x11xx00xxxx010101x0xxxx # VCNT, 128-bit SIMD vector
+111111111x11xx00xxxx010110x0xxxx # VMVN (register), 64-bit SIMD vector
+111111111x11xx00xxxx010111x0xxxx # VMVN (register), 128-bit SIMD vector
+111111111x11xx00xxxx0110x0x0xxxx # VPADAL, 64-bit SIMD vector
+111111111x11xx00xxxx0110x1x0xxxx # VPADAL, 128-bit SIMD vector
+111111111x11xx00xxxx011100x0xxxx # VQABS, 64-bit SIMD vector
+111111111x11xx00xxxx011101x0xxxx # VQABS, 128-bit SIMD vector
+111111111x11xx00xxxx011110x0xxxx # VQNEG, 64-bit SIMD vector
+111111111x11xx00xxxx011111x0xxxx # VQNEG, 128-bit SIMD vector
+111111111x11xx01xxxx001010x0xxxx # UNALLOCATED
+111111111x11xx01xxxx001011x0xxxx # SHA1HFEAT_SHA1
+111111111x11xx01xxxx01101xx0xxxx # UNALLOCATED
+111111111x11xx01xxxx0x0000x0xxxx # VCGT (immediate #0), 64-bit SIMD vector
+111111111x11xx01xxxx0x0001x0xxxx # VCGT (immediate #0), 128-bit SIMD vector
+111111111x11xx01xxxx0x0010x0xxxx # VCGE (immediate #0), 64-bit SIMD vector
+111111111x11xx01xxxx0x0011x0xxxx # VCGE (immediate #0), 128-bit SIMD vector
+111111111x11xx01xxxx0x0100x0xxxx # VCEQ (immediate #0), 64-bit SIMD vector
+111111111x11xx01xxxx0x0101x0xxxx # VCEQ (immediate #0), 128-bit SIMD vector
+111111111x11xx01xxxx0x0110x0xxxx # VCLE (immediate #0), 64-bit SIMD vector
+111111111x11xx01xxxx0x0111x0xxxx # VCLE (immediate #0), 128-bit SIMD vector
+111111111x11xx01xxxx0x1000x0xxxx # VCLT (immediate #0), 64-bit SIMD vector
+111111111x11xx01xxxx0x1001x0xxxx # VCLT (immediate #0), 128-bit SIMD vector
+111111111x11xx01xxxx0x1100x0xxxx # VABS, 64-bit SIMD vector
+111111111x11xx01xxxx0x1101x0xxxx # VABS, 128-bit SIMD vector
+111111111x11xx01xxxx0x1110x0xxxx # VNEG, 64-bit SIMD vector
+111111111x11xx01xxxx0x1111x0xxxx # VNEG, 128-bit SIMD vector
+111111111x11xx10xxxx00000xx0xxxx 18:00 # UNALLOCATED
+111111111x11xx10xxxx000010x0xxxx # VTRN, 64-bit SIMD vector
+111111111x11xx10xxxx000011x0xxxx # VTRN, 128-bit SIMD vector
+111111111x11xx10xxxx000100x0xxxx # VUZP, 64-bit SIMD vector
+111111111x11xx10xxxx000101x0xxxx # VUZP, 128-bit SIMD vector
+111111111x11xx10xxxx000110x0xxxx # VZIP, 64-bit SIMD vector
+111111111x11xx10xxxx000111x0xxxx # VZIP, 128-bit SIMD vector
+111111111x11xx10xxxx001000x0xxxx # VMOVN
+111111111x11xx10xxxx001001x0xxxx # VQMOVN, VQMOVUN, Unsigned result
+111111111x11xx10xxxx00101xx0xxxx # VQMOVN, VQMOVUN, Signed result
+111111111x11xx10xxxx001100x0xxxx # VSHLL
+111111111x11xx10xxxx001110x0xxxx # SHA1SU1FEAT_SHA1
+111111111x11xx10xxxx001111x0xxxx # SHA256SU0FEAT_SHA256
+111111111x11xx10xxxx010000x0xxxx # VRINTN (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx10xxxx010001x0xxxx # VRINTN (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx10xxxx010010x0xxxx # VRINTX (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx10xxxx010011x0xxxx # VRINTX (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx10xxxx010100x0xxxx # VRINTA (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx10xxxx010101x0xxxx # VRINTA (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx10xxxx010110x0xxxx # VRINTZ (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx10xxxx010111x0xxxx # VRINTZ (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx10xxxx011000x0xxxx # VCVT (between half-precision and single-precision, Advanced SIMD), Single-precision to half-precision
+111111111x11xx10xxxx011001x0xxxx 18:01 # UNALLOCATED
+111111111x11xx10xxxx011010x0xxxx # VRINTM (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx10xxxx011011x0xxxx # VRINTM (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx10xxxx011100x0xxxx # VCVT (between half-precision and single-precision, Advanced SIMD), Half-precision to single-precision
+111111111x11xx10xxxx011110x0xxxx # VRINTP (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx10xxxx011111x0xxxx # VRINTP (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx10xxxx0x1101x0xxxx # UNALLOCATED
+111111111x11xx11xxxx0000x0x0xxxx # VCVTA (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx11xxxx0000x1x0xxxx # VCVTA (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx11xxxx0001x0x0xxxx # VCVTN (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx11xxxx0001x1x0xxxx # VCVTN (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx11xxxx0010x0x0xxxx # VCVTP (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx11xxxx0010x1x0xxxx # VCVTP (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx11xxxx0011x0x0xxxx # VCVTM (Advanced SIMD), 64-bit SIMD vector
+111111111x11xx11xxxx0011x1x0xxxx # VCVTM (Advanced SIMD), 128-bit SIMD vector
+111111111x11xx11xxxx010x00x0xxxx # VRECPE, 64-bit SIMD vector
+111111111x11xx11xxxx010x01x0xxxx # VRECPE, 128-bit SIMD vector
+111111111x11xx11xxxx010x10x0xxxx # VRSQRTE, 64-bit SIMD vector
+111111111x11xx11xxxx010x11x0xxxx # VRSQRTE, 128-bit SIMD vector
+111111111x11xx11xxxx011xx0x0xxxx # VCVT (between floating-point and integer, Advanced SIMD), 64-bit SIMD vector
+111111111x11xx11xxxx011xx1x0xxxx # VCVT (between floating-point and integer, Advanced SIMD), 128-bit SIMD vector
+111111111x11xxxxxxxx10xxx0x0xxxx # VTBL, VTBX, VTBL
+111111111x11xxxxxxxx10xxx1x0xxxx # VTBL, VTBX, VTBX
+111111111x11xxxxxxxx110000x0xxxx # VDUP (scalar)
+111111111x11xxxxxxxx110001x0xxxx # VDUP (scalar)
+111111111x11xxxxxxxx11xxxxx0xxxx 7:000 # UNALLOCATED
+111111111xxxxxxxxxxx000xx1x0xxxx 20:11 # VMLA (by scalar), 128-bit SIMD vector
+111111111xxxxxxxxxxx0100x0x0xxxx 20:11 # VRADDHN
+111111111xxxxxxxxxxx0100x0x1xxxx 19:000 # VSRI, 64-bit SIMD vector
+111111111xxxxxxxxxxx0100x1x1xxxx 19:000 # VSRI, 128-bit SIMD vector
+111111111xxxxxxxxxxx0101x0x1xxxx 19:000 # VSLI, 64-bit SIMD vector
+111111111xxxxxxxxxxx0101x1x1xxxx 19:000 # VSLI, 128-bit SIMD vector
+111111111xxxxxxxxxxx010xx1x0xxxx 20:11 # VMLS (by scalar), 128-bit SIMD vector
+111111111xxxxxxxxxxx0110x0x0xxxx 20:11 # VRSUBHN
+111111111xxxxxxxxxxx0110x0x1xxxx 19:000 # VQSHL, VQSHLU (immediate), 64-bit SIMD vector, unsigned result
+111111111xxxxxxxxxxx0110x1x1xxxx 19:000 # VQSHL, VQSHLU (immediate), 128-bit SIMD vector, unsigned result
+111111111xxxxxxxxxxx0x11x1x0xxxx 20:11 # UNALLOCATED
+111111111xxxxxxxxxxx100000x1xxxx 19:000 # VQSHRN, VQSHRUN, Unsigned result
+111111111xxxxxxxxxxx100001x1xxxx 19:000 # VQRSHRN, VQRSHRUN, Unsigned result
+111111111xxxxxxxxxxx100xx1x0xxxx 20:11 # VMUL (by scalar), 128-bit SIMD vector
+111111111xxxxxxxxxxx1011x1x0xxxx 20:11 # UNALLOCATED
+111111111xxxxxxxxxxx1100x1x0xxxx 20:11 # VQDMULH, 128-bit SIMD vector
+111111111xxxxxxxxxxx1101x1x0xxxx 20:11 # VQRDMULH, 128-bit SIMD vector
+111111111xxxxxxxxxxx1110x1x0xxxx 20:11 # VQRDMLAH, 128-bit SIMD vectorFEAT_RDM
+111111111xxxxxxxxxxx1111x1x0xxxx 20:11 # VQRDMLSH, 128-bit SIMD vectorFEAT_RDM
+111111111xxxxxxxxxxx1xx1x0x0xxxx 20:11 # UNALLOCATED
+111x11110xxxxxxxxxxx0000x0x0xxxx # VHADD, 64-bit SIMD vector
+111x11110xxxxxxxxxxx0000x0x1xxxx # VQADD, 64-bit SIMD vector
+111x11110xxxxxxxxxxx0000x1x0xxxx # VHADD, 128-bit SIMD vector
+111x11110xxxxxxxxxxx0000x1x1xxxx # VQADD, 128-bit SIMD vector
+111x11110xxxxxxxxxxx0001x0x0xxxx # VRHADD, 64-bit SIMD vector
+111x11110xxxxxxxxxxx0001x1x0xxxx # VRHADD, 128-bit SIMD vector
+111x11110xxxxxxxxxxx0010x0x0xxxx # VHSUB, 64-bit SIMD vector
+111x11110xxxxxxxxxxx0010x0x1xxxx # VQSUB, 64-bit SIMD vector
+111x11110xxxxxxxxxxx0010x1x0xxxx # VHSUB, 128-bit SIMD vector
+111x11110xxxxxxxxxxx0010x1x1xxxx # VQSUB, 128-bit SIMD vector
+111x11110xxxxxxxxxxx0011x0x0xxxx # VCGT (register), T1 64-bit SIMD vector
+111x11110xxxxxxxxxxx0011x0x1xxxx # VCGE (register), T1 64-bit SIMD vector
+111x11110xxxxxxxxxxx0011x1x0xxxx # VCGT (register), T1 128-bit SIMD vector
+111x11110xxxxxxxxxxx0011x1x1xxxx # VCGE (register), T1 128-bit SIMD vector
+111x11110xxxxxxxxxxx0100x0x0xxxx # VSHL (register), 64-bit SIMD vector
+111x11110xxxxxxxxxxx0100x0x1xxxx # VQSHL (register), 64-bit SIMD vector
+111x11110xxxxxxxxxxx0100x1x0xxxx # VSHL (register), 128-bit SIMD vector
+111x11110xxxxxxxxxxx0100x1x1xxxx # VQSHL (register), 128-bit SIMD vector
+111x11110xxxxxxxxxxx0101x0x0xxxx # VRSHL, 64-bit SIMD vector
+111x11110xxxxxxxxxxx0101x0x1xxxx # VQRSHL, 64-bit SIMD vector
+111x11110xxxxxxxxxxx0101x1x0xxxx # VRSHL, 128-bit SIMD vector
+111x11110xxxxxxxxxxx0101x1x1xxxx # VQRSHL, 128-bit SIMD vector
+111x11110xxxxxxxxxxx0110x0x0xxxx # VMAX (integer), 64-bit SIMD vector
+111x11110xxxxxxxxxxx0110x0x1xxxx # VMIN (integer), 64-bit SIMD vector
+111x11110xxxxxxxxxxx0110x1x0xxxx # VMAX (integer), 128-bit SIMD vector
+111x11110xxxxxxxxxxx0110x1x1xxxx # VMIN (integer), 128-bit SIMD vector
+111x11110xxxxxxxxxxx0111x0x0xxxx # VABD (integer), 64-bit SIMD vector
+111x11110xxxxxxxxxxx0111x0x1xxxx # VABA, 64-bit SIMD vector
+111x11110xxxxxxxxxxx0111x1x0xxxx # VABD (integer), 128-bit SIMD vector
+111x11110xxxxxxxxxxx0111x1x1xxxx # VABA, 128-bit SIMD vector
+111x11110xxxxxxxxxxx1001x0x1xxxx # VMUL (integer and polynomial), 64-bit SIMD vector
+111x11110xxxxxxxxxxx1001x1x1xxxx # VMUL (integer and polynomial), 128-bit SIMD vector
+111x11110xxxxxxxxxxx1010x0x0xxxx # VPMAX (integer)
+111x11110xxxxxxxxxxx1010x0x1xxxx # VPMIN (integer)
+111x11110xxxxxxxxxxx1010x1xxxxxx # UNALLOCATED
+111x11111x000xxxxxxx000010x1xxxx # VSHR, 64-bit SIMD vector
+111x11111x000xxxxxxx000011x1xxxx # VSHR, 128-bit SIMD vector
+111x11111x000xxxxxxx000110x1xxxx # VSRA, 64-bit SIMD vector
+111x11111x000xxxxxxx000111x1xxxx # VSRA, 128-bit SIMD vector
+111x11111x000xxxxxxx001010x1xxxx # VRSHR, 64-bit SIMD vector
+111x11111x000xxxxxxx001011x1xxxx # VRSHR, 128-bit SIMD vector
+111x11111x000xxxxxxx001110x1xxxx # VRSRA, 64-bit SIMD vector
+111x11111x000xxxxxxx001111x1xxxx # VRSRA, 128-bit SIMD vector
+111x11111x000xxxxxxx011110x1xxxx # VQSHL, VQSHLU (immediate), 64-bit SIMD vector, signed result
+111x11111x000xxxxxxx011111x1xxxx # VQSHL, VQSHLU (immediate), 128-bit SIMD vector, signed result
+111x11111x000xxxxxxx0xx00001xxxx # VMOV (immediate), T1 64-bit SIMD vector
+111x11111x000xxxxxxx0xx00011xxxx # VMVN (immediate), T1 64-bit SIMD vector
+111x11111x000xxxxxxx0xx00101xxxx # VMOV (immediate), T1 128-bit SIMD vector
+111x11111x000xxxxxxx0xx00111xxxx # VMVN (immediate), T1 128-bit SIMD vector
+111x11111x000xxxxxxx0xx10001xxxx # VORR (immediate), T1 64-bit SIMD vector
+111x11111x000xxxxxxx0xx10011xxxx # VBIC (immediate), T1 64-bit SIMD vector
+111x11111x000xxxxxxx0xx10101xxxx # VORR (immediate), T1 128-bit SIMD vector
+111x11111x000xxxxxxx0xx10111xxxx # VBIC (immediate), T1 128-bit SIMD vector
+111x11111x000xxxxxxx10x00001xxxx # VMOV (immediate), T3 64-bit SIMD vector
+111x11111x000xxxxxxx10x00011xxxx # VMVN (immediate), T2 64-bit SIMD vector
+111x11111x000xxxxxxx10x00101xxxx # VMOV (immediate), T3 128-bit SIMD vector
+111x11111x000xxxxxxx10x00111xxxx # VMVN (immediate), T2 128-bit SIMD vector
+111x11111x000xxxxxxx10x10001xxxx # VORR (immediate), T2 64-bit SIMD vector
+111x11111x000xxxxxxx10x10011xxxx # VBIC (immediate), T2 64-bit SIMD vector
+111x11111x000xxxxxxx10x10101xxxx # VORR (immediate), T2 128-bit SIMD vector
+111x11111x000xxxxxxx10x10111xxxx # VBIC (immediate), T2 128-bit SIMD vector
+111x11111x000xxxxxxx110x0011xxxx # VMVN (immediate), T3 64-bit SIMD vector
+111x11111x000xxxxxxx110x0111xxxx # VMVN (immediate), T3 128-bit SIMD vector
+111x11111x000xxxxxxx11100011xxxx # VMOV (immediate), T5 64-bit SIMD vector
+111x11111x000xxxxxxx11100111xxxx # VMOV (immediate), T5 128-bit SIMD vector
+111x11111x000xxxxxxx11110x11xxxx # UNALLOCATED
+111x11111x000xxxxxxx11xx0001xxxx # VMOV (immediate), T4 64-bit SIMD vector
+111x11111x000xxxxxxx11xx0101xxxx # VMOV (immediate), T4 128-bit SIMD vector
+111x11111x001000xxxx101000x1xxxx # VMOVL
+111x11111x001xxxxxxx101000x1xxxx 16:000 # VSHLL
+111x11111x010000xxxx101000x1xxxx # VMOVL
+111x11111x010xxxxxxx101000x1xxxx 16:000 # VSHLL
+111x11111x011xxxxxxx101000x1xxxx # VSHLL
+111x11111x100000xxxx101000x1xxxx # VMOVL
+111x11111x100xxxxxxx101000x1xxxx 16:000 # VSHLL
+111x11111x101xxxxxxx101000x1xxxx # VSHLL
+111x11111x11xxxxxxxx101000x1xxxx # VSHLL
+111x11111xxxxxxxxxxx0000x0x0xxxx 20:11 # VADDL
+111x11111xxxxxxxxxxx0000x0x1xxxx 19:000 # VSHR, 64-bit SIMD vector
+111x11111xxxxxxxxxxx0000x1x1xxxx 19:000 # VSHR, 128-bit SIMD vector
+111x11111xxxxxxxxxxx0001x0x0xxxx 20:11 # VADDW
+111x11111xxxxxxxxxxx0001x0x1xxxx 19:000 # VSRA, 64-bit SIMD vector
+111x11111xxxxxxxxxxx0001x1x1xxxx 19:000 # VSRA, 128-bit SIMD vector
+111x11111xxxxxxxxxxx0010x0x0xxxx 20:11 # VSUBL
+111x11111xxxxxxxxxxx0010x0x1xxxx 19:000 # VRSHR, 64-bit SIMD vector
+111x11111xxxxxxxxxxx0010x1x0xxxx 20:11 # VMLAL (by scalar)
+111x11111xxxxxxxxxxx0010x1x1xxxx 19:000 # VRSHR, 128-bit SIMD vector
+111x11111xxxxxxxxxxx0011x0x0xxxx 20:11 # VSUBW
+111x11111xxxxxxxxxxx0011x0x1xxxx 19:000 # VRSRA, 64-bit SIMD vector
+111x11111xxxxxxxxxxx0011x1x1xxxx 19:000 # VRSRA, 128-bit SIMD vector
+111x11111xxxxxxxxxxx0101x0x0xxxx 20:11 # VABAL
+111x11111xxxxxxxxxxx0110x1x0xxxx 20:11 # VMLSL (by scalar)
+111x11111xxxxxxxxxxx0111x0x0xxxx 20:11 # VABDL (integer)
+111x11111xxxxxxxxxxx0111x0x1xxxx 19:000 # VQSHL, VQSHLU (immediate), 64-bit SIMD vector, signed result
+111x11111xxxxxxxxxxx0111x1x1xxxx 19:000 # VQSHL, VQSHLU (immediate), 128-bit SIMD vector, signed result
+111x11111xxxxxxxxxxx1000x0x0xxxx 20:11 # VMLAL (integer)
+111x11111xxxxxxxxxxx100100x1xxxx 19:000 # VQSHRN, VQSHRUN, Signed result
+111x11111xxxxxxxxxxx100101x1xxxx 19:000 # VQRSHRN, VQRSHRUN, Signed result
+111x11111xxxxxxxxxxx101001x1xxxx 19:000 # UNALLOCATED
+111x11111xxxxxxxxxxx1010x0x0xxxx 20:11 # VMLSL (integer)
+111x11111xxxxxxxxxxx1010x1x0xxxx 20:11 # VMULL (by scalar)
+111x11111xxxxxxxxxxx10110xx1xxxx 19:000 # UNALLOCATED
+111x11111xxxxxxxxxxx11x0x0x0xxxx 20:11 # VMULL (integer and polynomial)
+111x11111xxxxxxxxxxx11xx00x1xxxx 19:000 # VCVT (between floating-point and fixed-point, Advanced SIMD), 64-bit SIMD vector
+111x11111xxxxxxxxxxx11xx01x1xxxx 19:000 # VCVT (between floating-point and fixed-point, Advanced SIMD), 128-bit SIMD vector
+111x11111xxxxxxxxxxx1xxx1xx1xxxx # UNALLOCATED
+111x11xxxxxxxxxxxxxx0xxxxxxxxxxx 24:11 # UNALLOCATED

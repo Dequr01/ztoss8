@@ -1,0 +1,1 @@
+{ "program": "setup", "version": "1.4.0", "dlls": ["ntdll.dll", "kernel32legacy.dll", "sechost.dll", "cfgmgr32.dll", "usermgrcli.dll", "userenv.dll", "crypt32.dll", "dmprocessxmlfiltered.dll"] }

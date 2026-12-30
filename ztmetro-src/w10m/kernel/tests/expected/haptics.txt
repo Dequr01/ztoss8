@@ -1,0 +1,43 @@
+found: \\?\ROOT#PNTVIB#0000#{825e8fd3-6467-4a5b-abfb-bb010734ff4d}
+opened: yes
+on 0, off 0, off again 0
+too short: 122, another request: 1, another kind: 87, neither on nor off: 87, no memory: 998
+for the shell
+  Vibrate: 0, type 4, 1
+  Intensity: 0, type 4, 80
+  Duration: 0, type 4, 35
+[exit 0]
+--- from a 32-bit program, after two values were changed
+[exit 0]
+found: \\?\ROOT#PNTVIB#0000#{825e8fd3-6467-4a5b-abfb-bb010734ff4d}
+opened: yes
+on 0, off 0, off again 0
+too short: 122, another request: 1, another kind: 87, neither on nor off: 87, no memory: 998
+for the shell
+  Vibrate: 0, type 4, 0
+  Intensity: 0, type 4, 0
+  Duration: 0, type 4, 35
+[exit 0]
+--- without a motor
+found: 
+opened: no
+--- told
+V 80 for 1.0 s
+V 0
+V 81 for 0.0 s
+V 0
+V 100 for 0.5 s
+V 0
+V 40 for 0.5 s
+V 41 for 1.0 s
+V 0
+V 60 for 1.5 s
+V 0
+V 70 for 0.5 s
+V 50 for 1.5 s
+V 0
+V 90 and V 0, again and again
+V 100 for 1.0 s
+V 0
+V 100 for 0.5 s
+V 0

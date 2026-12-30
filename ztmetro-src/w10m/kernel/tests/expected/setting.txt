@@ -1,0 +1,8 @@
+error mode
+priorities
+name, policy, session; tags of a key 100
+locale and language
+refused
+refused by win32k
+all right
+[exit 0]

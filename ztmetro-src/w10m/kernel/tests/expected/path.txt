@@ -1,0 +1,2 @@
+C:\Windows\system32;C:\Windows;C:\Programs\CommonFiles\System;C:\wtt;C:\data\test\bin;C:\Data\Users\DefApps\AppData\Local\Microsoft\WindowsApps;
+[exit 0]

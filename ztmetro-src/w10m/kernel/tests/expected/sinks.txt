@@ -1,0 +1,7 @@
+window manager: 1
+ffffffff80008003: 0, implicit 0 1; 0 kind 3 window 80008003 route 100000002; 0 kind 3 window 80008003 route 100000003; 0 kind 3 window 80008003 route 100000004; 0 kind 3 window 80008003 route 100000005
+80008003: 0, implicit 0 1; 0 kind 3 window 80008003 route 100000002; 0 kind 3 window 80008003 route 100000003; 0 kind 3 window 80008003 route 100000004; 0 kind 3 window 80008003 route 100000005
+10002: 0, implicit 0 1; 0 kind 3 window 10002 route 100000002; 0 kind 3 window 10002 route 100000003; 0 kind 3 window 10002 route 100000004; 0 kind 3 window 10002 route 100000005
+0: 0, implicit 0 1; 0 kind 0; 0 kind 0; 0 kind 0; 0 kind 0
+done: 1
+[exit 0]

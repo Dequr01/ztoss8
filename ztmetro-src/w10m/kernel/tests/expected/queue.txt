@@ -1,0 +1,3 @@
+1000 left, waited: 0, 1000 done there in order, * ms
+there 1000 times, back 1000 times, * ms
+[exit 0]

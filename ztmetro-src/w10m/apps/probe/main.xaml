@@ -1,0 +1,13 @@
+<Grid Background='{ThemeResource ApplicationPageBackgroundThemeBrush}' Padding='12'>
+  <Grid.RowDefinitions><RowDefinition Height='Auto'/><RowDefinition Height='120'/><RowDefinition/></Grid.RowDefinitions>
+  <StackPanel>
+    <Button x:Name='now' Content='toast now' HorizontalAlignment='Stretch' Margin='0,2'/>
+    <Button x:Name='soon' Content='toast in 20 s' HorizontalAlignment='Stretch' Margin='0,2'/>
+    <Button x:Name='alarm' Content='alarm in 20 s' HorizontalAlignment='Stretch' Margin='0,2'/>
+    <Button x:Name='later' Content='alarm in 120 s' HorizontalAlignment='Stretch' Margin='0,2'/>
+    <Button x:Name='list' Content='what is scheduled' HorizontalAlignment='Stretch' Margin='0,2'/>
+  </StackPanel>
+  <Border x:Name='hold' Grid.Row='1' Margin='0,8' Background='{ThemeResource SystemControlBackgroundBaseLowBrush}'><TextBlock Text='hold here' HorizontalAlignment='Center' VerticalAlignment='Center'/></Border>
+  <ScrollViewer Grid.Row='2'><TextBlock x:Name='said' FontSize='13' TextWrapping='Wrap'/></ScrollViewer>
+  <Grid x:Name='web' Grid.RowSpan='3' Margin='-12' Visibility='Collapsed' Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'><Grid.RowDefinitions><RowDefinition Height='Auto'/><RowDefinition/></Grid.RowDefinitions><TextBlock x:Name='state' Margin='12,4' FontSize='13' TextWrapping='Wrap'/><Border x:Name='place' Grid.Row='1'/></Grid>
+</Grid>

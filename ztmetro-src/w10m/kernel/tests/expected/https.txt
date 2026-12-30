@@ -1,0 +1,4 @@
+without trust in the certificate: error 12175
+one after the other: 200 of 200
+from 4 threads: 200 of 200
+[exit 0]

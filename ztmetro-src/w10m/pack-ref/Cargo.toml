@@ -1,0 +1,41 @@
+[package]
+name = "w10m-pack"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Packs a Windows 10 Mobile C: drive as small as possible into one APK asset, and unpacks it on the phone"
+publish = false
+
+[lib]
+name = "w10m_pack"
+path = "src/lib.rs"
+
+[[bin]]
+name = "w10m-pack"
+path = "src/main.rs"
+
+[dependencies]
+liblzma-sys = { version = "0.4", default-features = false, features = ["static"] }
+libc = "0.2"
+sha2 = { version = "0.10", features = ["asm"] }
+crc32fast = "1"
+miniz_oxide = "0.8"
+anyhow = "1" # for regf.rs
+
+[dev-dependencies]
+nt-hive = "0.3" # also for regf.rs: its tests
+
+[build-dependencies]
+cc = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = 1
+
+[profile.dev]
+opt-level = 2
+
+[workspace]

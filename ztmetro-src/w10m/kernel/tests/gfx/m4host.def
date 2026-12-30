@@ -1,0 +1,9 @@
+LIBRARY m4host.dll
+EXPORTS
+    Unknown101=Nothing @101 NONAME
+    Unknown102=Nothing @102 NONAME
+    DwmInitializeEngine @103
+    DwmInitializePort @104
+    DwmRenderDesktopForDDA @105
+    DwmShutdownEngine @106
+    DwmVersionCheck @107

@@ -1,0 +1,104 @@
+an event that everyone may wait for
+  to wait: 100000
+  to set it: error 5
+  as much as possible: 160000
+  its list: 1 entries, the first for 100000
+  a handle to wait becomes one to set: error 5
+  a list set with it: refused
+  set by its owner: done
+  its list now: 1 entries, the first for 1f0003
+  to wait: 100000
+  to set it: 2
+  as much as possible: 1f0003
+  the handle to wait becomes one to set: 2
+one with an empty list
+  to wait: error 5
+  to set it: error 5
+  as much as possible: 60000
+one that is given none
+  its list: 2 entries, the first for 1f0003
+  to wait: 100000
+  to set it: 2
+  as much as possible: 1f0003
+one with neither a name nor a descriptor
+  its list: no list
+  a handle to wait becomes one to set: 2
+a low program, an event of the user's
+  to wait: 100000
+  to set it: error 5
+  as much as possible: 120001
+a low program, one for app containers
+  to wait: 100000
+  to set it: error 5
+  as much as possible: 120001
+a low program, one that says it is low
+  to wait: 100000
+  to set it: 2
+  as much as possible: 1f0003
+a low program, its own
+  to wait: 100000
+  to set it: 2
+  as much as possible: 1f0003
+a token for an app container: 0
+an app, an event of the user's
+  to wait: error 5
+  to set it: error 5
+  as much as possible: error 5
+an app, one for app containers
+  to wait: 100000
+  to set it: 2
+  as much as possible: 1f0003
+an app, one that says it is low
+  to wait: error 5
+  to set it: error 5
+  as much as possible: error 5
+an app, its own
+  to wait: 100000
+  to set it: 2
+  as much as possible: 1f0003
+a process that everyone may ask about
+  its maker's handle: 1fffff
+  to ask: 1000
+  to end it: error 5
+  as much as possible: 61000
+  its thread, to stop it: error 5
+  a token's list, set by its maker: done
+  its token, to ask: 8
+  to act as it: error 5
+  the right to debug: 0
+  to end it, with that: 1
+a directory that everyone may look into
+  made: 0
+  its list: 1 entries, the first for 3
+  to look into it: 3
+  to make something in it: c0000022
+  as much as possible: 60003
+  a new event in it: c0000022
+  a new directory in it: c0000022
+one that passes its list on
+  made: 0
+  the list of a new event in it: 1 entries, the first for 120001
+  to wait for it: 100000
+  to set it: c0000022
+a port that everyone may ask about, and one to connect to
+  made: 0
+  made: 0
+  its list: 1 entries, the first for 1
+  connected: c0000022
+  connected: 0
+whose a new thing is
+  an event of SYSTEM's: error 1307
+  an event of the administrators': yes
+  an event of Everyone's: error 1307
+  a key of SYSTEM's: error 1307
+  an event that is there: error 183
+  a section that is there: error 183
+  a new one: error 1307
+  given to SYSTEM: refused
+  given to the administrators: done
+  the right to restore: 0
+  an event of SYSTEM's, with that: yes
+  a key of SYSTEM's, with that: error 0
+  given to SYSTEM: done
+  with the list for auditing: error 1314
+[exit 0]

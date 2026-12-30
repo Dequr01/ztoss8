@@ -1,0 +1,8 @@
+200 of 200 opened
+[exit 0]
+200 refused, all after the log was full: yes
+said that the log is not complete: 1, that the list is not: 0
+16000 of 16000 opened
+[exit 0]
+1 MB of refusals
+said that the log is not complete: 0, that the list is not: 1

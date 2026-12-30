@@ -1,0 +1,6 @@
+starts with 4 KB; 50 pages down: 1275; now at least 196 KB: 1
+starts with 4 KB; read into 50 of 50 untouched pages: 50; now at least 196 KB: 1
+starts with 4 KB; a question answered into 50 of 50: 50; now at least 196 KB: 1
+starts with 4 KB; 
+used up: c00000fd, 508 KB of it
+[exit 0]

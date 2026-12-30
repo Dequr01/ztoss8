@@ -1,0 +1,35 @@
+before Windows has opened the adapter, the network: the cable
+the adapter: 1, the network: the cable
+Android's own network: 0, open: 0, the network: none, then 1 with 0, soon
+  news: 0 (the network: none) 9 (0) a b 8; the network: Wi-Fi
+left alone: 3e5, open: 1, the network: the cable, then 1 with c0000001, a little later
+  news: 1; the network: the cable
+the chosen one, without a name at first: 3e5, open: 1, the network: the cable, then 1 with 0, soon
+  news: 0 (the network: none) 9 (0) 8; the network: Wi-Fi
+a third one: 3e5, open: 1, the network: the cable, then 1 with c0000001, soon
+  news: 1; the network: Wi-Fi
+Wi-Fi turned off there: 3e5, open: 1, the network: the cable, then 1 with c0000001, soon
+  news: 7 7 7; the network: none
+  news: 7 7 7; the network: Wi-Fi
+Cancel in Windows: 3e5, open: 1, the network: the cable, then 1 with c0000001, soon
+  news: 1; the network: the cable
+again: 3e5, open: 1, the network: the cable, then 1 with c0000001, soon
+  news: 1; the network: the cable
+again: 3e5, open: 1, the network: the cable, then 1 with c0000001, soon
+  news: 1; the network: the cable
+too often: 3e5, open: 1, the network: the cable, then 1 with c0000001, a little later
+  news:; the network: the cable
+the switch, too often
+  news: 7; the network: the cable
+  news: 7 7; the network: none
+the switch, with Wi-Fi off in Android
+  news: 7; the network: none
+  news: 7; the network: none
+  news: 7 7 7; the network: Wi-Fi
+joined, and nobody asks for the news: the network: none, then Wi-Fi
+  news: 0 (the network: Wi-Fi) 9 (0) a b 8; the network: Wi-Fi
+WlanSvc has left it, the network: Wi-Fi, then the cable
+a process that is joining, the network: none, and soon after its end: the cable
+a process that has joined, the network: Wi-Fi, and soon after its end: the cable
+[exit 0]
+the app was asked for the list 8 times, and 2 times it was not

@@ -1,0 +1,19 @@
+read while waiting in way 0: pending, then status 0, 10 bytes "some bytes"
+read while waiting in way 1: pending, then status 0, 10 bytes "some bytes"
+read while waiting in way 2: pending, then status 0, 10 bytes "some bytes"
+read while waiting in way 3: pending, then status 0, 10 bytes "some bytes"
+read while waiting in way 4: pending, then status 0, 10 bytes "some bytes"
+read while waiting in way 5: pending, then status 0, 10 bytes "some bytes"
+without an event: pending, then 1, 8 bytes "no event"
+with a routine: 1, waited c0; called 1 times: error 0, 12 bytes, the right OVERLAPPED, status 0
+cancelled: pending; another one 0, error 1168; this one 1, wait 0, status c0000120
+written: 1, status 0, 4 bytes
+at a port: pending, then 1, 9 bytes, key 1234, the right OVERLAPPED, status 0
+a new file: 1, wait 0, status 0, action 1, name "new.txt"
+locked: 1, status 0
+high locks: 1 1 1 1; clash 0 (33); unlock 1 then 1; other held 0 (33)
+written to the disk: 1, status 0, 11 bytes
+directory closed: 1, wait 0, status 10b
+waiting for a key: 103, status 103, behind it 11111111 22222222
+the key has changed: wait 0, status 10c, behind it 11111111 22222222
+[exit 0]

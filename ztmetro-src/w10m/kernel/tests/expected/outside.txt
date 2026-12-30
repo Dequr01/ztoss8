@@ -1,0 +1,60 @@
+drives: 156 ways, 0 lead out
+volumes: 208 ways, 0 lead out
+..: 312 ways, 0 lead out
+a zero in a name: c0000033
+zeros: 4 ways, 0 lead out
+  a drive for \Device\HarddiskVolume9: 0
+  a drive for \??\Z:: 0
+  a drive for \??\C:\..: 0
+  a drive for \: 0
+  a drive for /: 0
+  a reparse point a0000003: c0000010
+  a reparse point a000000c: c0000010
+  a symbolic link: 0, error 1
+  a hard link: 0, error 3
+links of ours: 12 ways, 0 lead out
+  \??\C:\t\out\outside.txt: c0000022
+  \??\C:\T\OUT\outside.txt: c0000022
+  \??\C:\t\out.txt: c0000022
+  \??\C:\t\out: c0000022
+  \??\C:\t\in\System32\ntdll.dll: 0
+  \??\C:\t\out\outside.new, a new one: c0000022
+links of the host's: 0 lead out
+\Device\PhysicalMemory: c0000034
+Z: is nothing
+our own file: still there, and gone now
+[exit 0]
+drives: 156 ways, 0 lead out
+volumes: 208 ways, 0 lead out
+..: 312 ways, 0 lead out
+a zero in a name: c0000033
+zeros: 4 ways, 0 lead out
+  a drive for \Device\HarddiskVolume9: 0
+  a drive for \??\Z:: 0
+  a drive for \??\C:\..: 0
+  a drive for \: 0
+  a drive for /: 0
+  a reparse point a0000003: c0000010
+  a reparse point a000000c: c0000010
+  a symbolic link: 0, error 1
+  a hard link: 0, error 3
+links of ours: 12 ways, 0 lead out
+  \??\C:\t\out\outside.txt: c0000022
+  \??\C:\T\OUT\outside.txt: c0000022
+  \??\C:\t\out.txt: c0000022
+  \??\C:\t\out: c0000022
+  \??\C:\t\in\System32\ntdll.dll: 0
+  \??\C:\t\out\outside.new, a new one: c0000022
+links of the host's: 0 lead out
+\Device\PhysicalMemory: c0000034
+Z: is nothing
+our own file: still there, and gone now
+[exit 0]
+outside.txt
+secret
+--- with --host-drive
+drives: 156 ways, 48 lead out
+volumes: 208 ways, 32 lead out
+links of ours: 12 ways, 0 lead out
+links of the host's: 4 lead out
+Z: is a device

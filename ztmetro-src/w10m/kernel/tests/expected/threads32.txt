@@ -1,0 +1,11 @@
+threads: 6 of 6; words right, 64 bits right, bytes right, lock right, section right
+one after the other: 100 of 100
+suspended 100 times: in the loop 100, counted on 100, registers right 100
+stands still: yes; set: 1, wait 0, it returned 99
+apc of another thread: 7, wait 0, it returned 5
+not begun: wait 102, registers 1, start there
+begun: wait 0, it returned 12
+in a service: registers 1, stack there
+terminated in the loop: wait 0, 8
+terminated in a wait: wait 0, 9
+[exit 3]

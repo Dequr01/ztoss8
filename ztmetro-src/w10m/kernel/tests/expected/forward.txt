@@ -1,0 +1,7 @@
+a string of 8
+a version: 1
+kernel32.dll: C:\Windows\SYSTEM32\forwarders\kernel32.dll
+shell32.dll: C:\Windows\SYSTEM32\forwarders\shell32.dll
+gdi32.dll: C:\Windows\SYSTEM32\gdi32.dll
+nosuch.dll: not there, 126
+[exit 0]

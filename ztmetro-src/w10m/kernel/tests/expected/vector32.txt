@@ -1,0 +1,9 @@
+bytes: fff
+doubles: f
+a fault in the middle: c0000005 at ff8, went on to +10, 1
+vectors: 3f9ae148 0 bf9ae148 7f800000
+one by one, up: 3f9ae149 ae398 bf9ae148 7f800000
+again: 1 1, 3f9ae149; 1, 3f9ae149
+mode 400000, in between 400000
+in a loop: 0 wrong
+[exit 0]

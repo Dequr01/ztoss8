@@ -1,0 +1,153 @@
+this process: app container 0, number 0, package identity c0000225
+  restricts nothing: right
+anonymous: 0
+its token: 0
+  user: S-1-5-7 0
+  no groups but the integrity level: right
+  is nobody of everyone: right
+  type and level: right
+  reverted: right
+as itself, to identify: 0
+  level 1: right
+  no more than that from there: right
+  no such thread: right
+capability from a name: 0
+a token with the system service: 0
+  attributes set: 0
+  size of an attribute: right
+  attribute: right
+  attribute that is not there: right
+  app container 1, integrity 1000
+  user: S-1-5-21-* 0
+  package: S-1-15-2-16777217-33554434-50331651-67108868-83886085-100663302-117440519 0
+  capability: S-1-15-3-1 4
+  capability: S-1-15-3-1024-2405443489-874036122-4286035555-1823921565-1746547431-2453885448-3625952902-991631256 4
+  number: right
+  hash of the groups: right
+  hash of the capabilities: right
+  package in the access information: right
+  number in the access information: right
+  has internetClient: right
+  has not picturesLibrary: right
+  may not what everyone may: right
+  may what all packages may too: right
+  may not what only packages may: right
+  identity: 0 Test.App_1.0.0.0_arm64__8wekyb3d8bbwe, App
+in the process
+  app container 1, integrity 1000
+  user: S-1-5-21-* 0
+  package: S-1-15-2-16777217-33554434-50331651-67108868-83886085-100663302-117440519 0
+  capability: S-1-15-3-1 4
+  capability: S-1-15-3-1024-2405443489-874036122-4286035555-1823921565-1746547431-2453885448-3625952902-991631256 4
+  number: right
+  hash of the groups: right
+  hash of the capabilities: right
+  package in the access information: right
+  number in the access information: right
+  has internetClient: right
+  has not picturesLibrary: right
+  may not what everyone may: right
+  may what all packages may too: right
+  may not what only packages may: right
+  identity: 0 Test.App_1.0.0.0_arm64__8wekyb3d8bbwe, App
+  PEB: right
+  objects: 1 AppContainerNamedObjects\S-1-15-2-16777217-33554434-50331651-67108868-83886085-100663302-117440519
+  event: 2
+its token, seen from outside: 0
+  app container 1, integrity 1000
+  user: S-1-5-21-* 0
+  package: S-1-15-2-16777217-33554434-50331651-67108868-83886085-100663302-117440519 0
+  capability: S-1-15-3-1 4
+  capability: S-1-15-3-1024-2405443489-874036122-4286035555-1823921565-1746547431-2453885448-3625952902-991631256 4
+  number: right
+  hash of the groups: right
+  hash of the capabilities: right
+  package in the access information: right
+  number in the access information: right
+  has internetClient: right
+  has not picturesLibrary: right
+  may not what everyone may: right
+  may what all packages may too: right
+  may not what only packages may: right
+  identity: 0 Test.App_1.0.0.0_arm64__8wekyb3d8bbwe, App
+  end of the process: right
+  a capability twice is refused: right
+  a short package SID is refused: right
+CreateAppContainerToken: 0
+  the same number again: right
+in the process
+  app container 1, integrity 1000
+  user: S-1-5-21-* 0
+  package: S-1-15-2-16777217-33554434-50331651-67108868-83886085-100663302-117440519 0
+  capability: S-1-15-3-1 4
+  capability: S-1-15-3-1024-2405443489-874036122-4286035555-1823921565-1746547431-2453885448-3625952902-991631256 4
+  number: right
+  hash of the groups: right
+  hash of the capabilities: right
+  package in the access information: right
+  number in the access information: right
+  has internetClient: right
+  has not picturesLibrary: right
+  may not what everyone may: right
+  may what all packages may too: right
+  may not what only packages may: right
+  identity: c0000225 , 
+  PEB: right
+  objects: 1 AppContainerNamedObjects\S-1-15-2-16777217-33554434-50331651-67108868-83886085-100663302-117440519
+  the system's servers: right
+  a name of its own: right
+  which is found first: right
+  the global names: right
+  event: 0
+its token, seen from outside: 0
+  app container 1, integrity 1000
+  user: S-1-5-21-* 0
+  package: S-1-15-2-16777217-33554434-50331651-67108868-83886085-100663302-117440519 0
+  capability: S-1-15-3-1 4
+  capability: S-1-15-3-1024-2405443489-874036122-4286035555-1823921565-1746547431-2453885448-3625952902-991631256 4
+  number: right
+  hash of the groups: right
+  hash of the capabilities: right
+  package in the access information: right
+  number in the access information: right
+  has internetClient: right
+  has not picturesLibrary: right
+  may not what everyone may: right
+  may what all packages may too: right
+  may not what only packages may: right
+  identity: c0000225 , 
+  end of the process: right
+a restricted token: 0
+  is no administrator: right
+  has one privilege: right
+  cannot turn on another: right
+  nor can a container's, though it has it: right
+a token for the shell: 0
+  the shell can shut the phone down: right
+  and nothing else: right
+  says that it is restricted: right
+the integrity level, by the user
+  a copy of the container's token: right
+  no level above the system's: right
+  may not be raised: right
+  does not write to what has a higher level: right
+  which stays so without the privilege: right
+  lowered to medium: right
+  without an administrator's privileges: right
+all right
+[exit 0]
+the integrity level, by the system
+  a copy of the container's token: right
+  no level above the system's: right
+  raised to medium: right
+  no container any more: right
+  may what everyone may: right
+  the other is as it was: right
+  does not write to what has a higher level: right
+  does, with that rule off; the other does not: right
+  so does a copy: right
+  no more, with the rule on: right
+  no other rule, no other size, not for a token in use: right
+  lowered to medium: right
+  without an administrator's privileges: right
+[exit 0]

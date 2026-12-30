@@ -1,0 +1,9 @@
+key: 0, new
+[exit 0]
+[registry] index check: 0 differences
+key: 0, new
+[exit 0]
+[registry] index check: 0 differences
+key: 0, new
+[exit 0]
+[registry] index check: 0 differences

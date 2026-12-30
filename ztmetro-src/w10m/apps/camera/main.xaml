@@ -1,0 +1,36 @@
+<Grid Background='Black' RequestedTheme='Dark'>
+  <Grid.Resources>
+    <Style x:Key='Round' TargetType='Button'>
+      <Setter Property='Width' Value='64'/><Setter Property='Height' Value='64'/><Setter Property='Padding' Value='0'/>
+      <Setter Property='Background' Value='Transparent'/><Setter Property='BorderThickness' Value='0'/>
+      <Setter Property='HorizontalAlignment' Value='Center'/><Setter Property='VerticalAlignment' Value='Center'/>
+    </Style>
+  </Grid.Resources>
+  <Grid.RowDefinitions><RowDefinition Height='*'/><RowDefinition Height='112'/></Grid.RowDefinitions>
+  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+
+  <Image x:Name='live' Grid.ColumnSpan='3' Stretch='Uniform' RenderTransformOrigin='0.5,0.5'/>
+  <Border x:Name='blink' Grid.ColumnSpan='3' Background='White' Opacity='0' IsHitTestVisible='False'/>
+  <StackPanel x:Name='notice' Grid.ColumnSpan='3' VerticalAlignment='Center' Margin='32,0' Visibility='Collapsed'>
+    <TextBlock x:Name='words' FontSize='16' TextWrapping='Wrap' TextAlignment='Center'/>
+    <Button x:Name='retry' Content='[[Try again|重试]]' HorizontalAlignment='Center' Margin='0,20,0,0'/>
+  </StackPanel>
+
+  <Button x:Name='last' Grid.Row='1' Style='{StaticResource Round}' Visibility='Collapsed' AutomationProperties.Name='[[Last photo|上一张照片]]'>
+    <Grid Width='52' Height='52' RenderTransformOrigin='0.5,0.5'>
+      <Grid.RenderTransform><RotateTransform x:Name='turn1'/></Grid.RenderTransform>
+      <Border BorderBrush='White' BorderThickness='1'><Border.Background><ImageBrush x:Name='small' Stretch='UniformToFill'/></Border.Background></Border>
+    </Grid>
+  </Button>
+  <Button x:Name='take' Grid.Row='1' Grid.Column='1' Style='{StaticResource Round}' Width='84' Height='84' IsEnabled='False' AutomationProperties.Name='[[Take a photo|拍照]]'>
+    <Grid Width='72' Height='72'><Ellipse Stroke='White' StrokeThickness='4'/><Ellipse Fill='White' Margin='9'/></Grid>
+  </Button>
+  <Button x:Name='other' Grid.Row='1' Grid.Column='2' Style='{StaticResource Round}' AutomationProperties.Name='[[Other camera|切换摄像头]]'>
+    <FontIcon Glyph='&#xE89E;' FontSize='30' RenderTransformOrigin='0.5,0.5'><FontIcon.RenderTransform><RotateTransform x:Name='turn2'/></FontIcon.RenderTransform></FontIcon>
+  </Button>
+
+  <Grid x:Name='viewer' Grid.RowSpan='2' Grid.ColumnSpan='3' Background='Black' Visibility='Collapsed'>
+    <Image x:Name='photo' Stretch='Uniform'/>
+    <TextBlock x:Name='name' Margin='16,12' FontSize='13' Opacity='0.7' VerticalAlignment='Top'/>
+  </Grid>
+</Grid>

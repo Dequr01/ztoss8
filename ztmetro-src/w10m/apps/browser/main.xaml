@@ -1,0 +1,64 @@
+<Grid Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'>
+  <Grid.RowDefinitions><RowDefinition Height='48'/><RowDefinition/><RowDefinition Height='Auto'/></Grid.RowDefinitions>
+  <Grid Padding='12,0,0,0'>
+    <Grid.ColumnDefinitions><ColumnDefinition Width='Auto'/><ColumnDefinition/><ColumnDefinition Width='Auto' MinWidth='12'/></Grid.ColumnDefinitions>
+    <TextBlock x:Name='safe' Text='&#xE72E;' FontFamily='Segoe MDL2 Assets' FontSize='14' VerticalAlignment='Center' Margin='0,0,8,0' Visibility='Collapsed'/>
+    <TextBlock x:Name='unsafe' Text='[[Not secure|不安全]]' FontSize='13' FontWeight='SemiBold' VerticalAlignment='Center' Margin='0,0,8,0' Foreground='#FFE8742C' Visibility='Collapsed'/>
+    <TextBox x:Name='address' Grid.Column='1' PlaceholderText='[[Address or search|地址或搜索内容]]' InputScope='Url' IsSpellCheckEnabled='False' IsTextPredictionEnabled='False' VerticalAlignment='Center'/>
+    <Button x:Name='reload' Grid.Column='2' Width='48' Height='48' Padding='0' Background='Transparent' FontFamily='Segoe MDL2 Assets' FontSize='16' Content='&#xE72C;'/>
+    <Button x:Name='stop' Grid.Column='2' Width='48' Height='48' Padding='0' Background='Transparent' FontFamily='Segoe MDL2 Assets' FontSize='16' Content='&#xE711;' Visibility='Collapsed'/>
+  </Grid>
+  <Border x:Name='place' Grid.Row='1' Visibility='Collapsed'/>
+  <ScrollViewer x:Name='begin' Grid.Row='1'>
+    <StackPanel Padding='12,12,12,24'>
+      <TextBlock Text='[[Browser+|浏览器+]]' FontSize='28' FontWeight='Light'/>
+      <TextBlock TextWrapping='Wrap' FontSize='13' Margin='0,8,0,16' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}' Text='[[Pages are shown by the web engine of Windows 10 Mobile, from 2017. It gets no security updates any more, and many of today&apos;s pages do not work in it. Do not use it for banking or other important accounts.|网页由 Windows 10 Mobile 自带的网页引擎显示，它停留在 2017 年，不再有安全更新，现在的很多网页也无法正常显示。请不要用它登录银行或其他重要账户。]]'/>
+      <TextBlock Text='[[Favourites|收藏夹]]' FontSize='18' Margin='0,0,0,4'/>
+      <TextBlock x:Name='no_favourites' TextWrapping='Wrap' FontSize='13' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}' Text='[[Open a page and tap the star to keep it here.|打开网页后点一下星标，就会收藏到这里。]]'/>
+      <StackPanel x:Name='favourites' Margin='-12,0'/>
+    </StackPanel>
+  </ScrollViewer>
+  <ScrollViewer x:Name='problem' Grid.Row='1' Visibility='Collapsed'>
+    <StackPanel Padding='12,24'>
+      <TextBlock x:Name='what' FontSize='22' FontWeight='Light' TextWrapping='Wrap'/>
+      <TextBlock x:Name='which' FontSize='13' TextWrapping='Wrap' Margin='0,8,0,0' MaxLines='3' TextTrimming='CharacterEllipsis' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'/>
+      <TextBlock x:Name='why' FontSize='15' TextWrapping='Wrap' Margin='0,16,0,16'/>
+      <Button x:Name='once_more' Content='[[Try again|重试]]' Margin='0,0,0,8'/>
+      <Button x:Name='open_plain' Content='[[Try without encryption (http)|不加密打开（http）]]' Margin='0,0,0,8' Visibility='Collapsed'/>
+      <Button x:Name='to_begin' Content='[[Start page|起始页]]'/>
+    </StackPanel>
+  </ScrollViewer>
+  <ScrollViewer x:Name='past' Grid.Row='1' Visibility='Collapsed'>
+    <StackPanel Padding='12,12,12,24'>
+      <TextBlock Text='[[History|历史记录]]' FontSize='28' FontWeight='Light'/>
+      <Button x:Name='forget' Content='[[Clear history|清除历史记录]]' Margin='0,12,0,8'/>
+      <StackPanel x:Name='visits' Margin='-12,0'/>
+    </StackPanel>
+  </ScrollViewer>
+  <ScrollViewer x:Name='choices' Grid.Row='1' Visibility='Collapsed'>
+    <StackPanel Padding='12,12,12,24'>
+      <TextBlock Text='[[Settings|设置]]' FontSize='28' FontWeight='Light' Margin='0,0,0,12'/>
+      <ToggleSwitch x:Name='clean' Header='[[Clear cookies and page data at each start|每次启动时清除 Cookie 和网页数据]]' OnContent='[[On|开]]' OffContent='[[Off|关]]'/>
+      <Button x:Name='clean_now' Content='[[Clear now|立即清除]]' Margin='0,8,0,20'/>
+      <TextBlock Text='[[Search with|搜索引擎]]' FontSize='15'/>
+      <RadioButton x:Name='baidu' GroupName='search' Content='[[Baidu|百度]]'/>
+      <RadioButton x:Name='duck' GroupName='search' Content='DuckDuckGo' Margin='0,0,0,20'/>
+      <TextBlock Text='SmartScreen' FontSize='15'/>
+      <TextBlock TextWrapping='Wrap' FontSize='13' Margin='0,4,0,8' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}' Text='[[Windows sends the addresses of the pages you open to Microsoft, to warn of dangerous ones. Windows 10 Mobile has no switch for this.|Windows 会把打开的网页地址发送给微软，用来提醒危险网站。Windows 10 Mobile 没有关闭它的开关。]]'/>
+    </StackPanel>
+  </ScrollViewer>
+  <ProgressBar x:Name='busy' Grid.Row='1' IsIndeterminate='True' VerticalAlignment='Top' Visibility='Collapsed'/>
+  <Border x:Name='hint' Grid.Row='1' VerticalAlignment='Bottom' Padding='12,8' Background='{ThemeResource SystemControlBackgroundChromeMediumBrush}' Visibility='Collapsed'><TextBlock x:Name='hint_text' TextWrapping='Wrap' FontSize='13'/></Border>
+  <CommandBar Grid.Row='2'>
+    <AppBarButton x:Name='go_back' Icon='Back' Label='[[Back|后退]]'/>
+    <AppBarButton x:Name='go_forward' Icon='Forward' Label='[[Forward|前进]]'/>
+    <AppBarButton x:Name='star' Icon='OutlineStar' Label='[[Add|收藏]]'/>
+    <AppBarButton x:Name='starred' Icon='SolidStar' Label='[[Remove|取消收藏]]' Visibility='Collapsed'/>
+    <AppBarButton x:Name='home' Icon='Home' Label='[[Start page|起始页]]'/>
+    <CommandBar.SecondaryCommands>
+      <AppBarButton x:Name='history' Label='[[History|历史记录]]'/>
+      <AppBarButton x:Name='settings' Label='[[Settings|设置]]'/>
+      <AppBarButton x:Name='android' Label='[[Open in Android&apos;s browser|用安卓浏览器打开]]' Visibility='Collapsed'/>
+    </CommandBar.SecondaryCommands>
+  </CommandBar>
+</Grid>

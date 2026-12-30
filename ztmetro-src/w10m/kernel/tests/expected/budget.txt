@@ -1,0 +1,98 @@
+a token for an app container: 0
+8 run:
+one more: the one of two ended with 1 the one of two ended with 1
+one more has a place: the one of two ended with 1 the one of two ended with 1
+one more: the one of two ended with 1 the one of two ended with 1 the older ended with 1
+one more: the one of two ended with 1 the one of two ended with 1 the older ended with 1 the newer ended with 1
+four over the budget: the one of two ended with 1 the one of two ended with 1 the older ended with 1 the newer ended with 1
+the fifth over does not start: error 1450
+and no more: the one of two ended with 1 the one of two ended with 1 the older ended with 1 the newer ended with 1
+a job that ends its member: 0 0
+one that would inherit it does not start: error 1450
+the member: 0
+the one whose task has ended goes: 0
+at the end: the one with a task ended with 1 the task ended with 5 the one of two ended with 1 the one of two ended with 1 the older ended with 1 the newer ended with 1 one over ended with 0
+[exit 0]
+[process] BUDGET: ended budget.exe (suspended for * s), 6 left
+[process] BUDGET: ended budget.exe (suspended for * s), 7 left
+[process] BUDGET: ended budget.exe (suspended for * s), 7 left
+[process] BUDGET: no app to end, budget.exe starts all the same, 9 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 10 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 11 run
+[process] BUDGET: budget.exe waits for a place, 11 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 12 run
+[process] BUDGET: budget.exe waits for a place, 12 run
+[process] BUDGET: refused budget.exe, 12 run
+[process] BUDGET: budget.exe waits for a place, 12 run
+[process] BUDGET: refused budget.exe, 12 run
+[process] BUDGET: ended budget.exe (suspended for * s), 9 left
+[process] BUDGET: no app to end, budget.exe starts all the same, 10 run
+before:
+waiting: 0
+after: the fourth ended with 1
+[exit 0]
+[process] BUDGET: Android has begun to end processes of the app, from now on 5
+[process] BUDGET: ended budget.exe (suspended for * s), 5 left
+a host of background tasks: 1
+a token for an app container: 0
+two are suspended, a host of tasks, and one whose task runs:
+a third: the older ended with 1
+one goes on, another is suspended: the older ended with 1
+it is suspended again: the older ended with 1 the newer ended with 1
+the task has ended: the one with a task ended with 1 the task ended with 5 the older ended with 1 the newer ended with 1
+[exit 0]
+[process] SUSPENDED: ended budget.exe (suspended for * s), 2 kept
+[process] SUSPENDED: ended budget.exe (suspended for * s), 2 kept
+[process] SUSPENDED: ended budget.exe (suspended for * s), 2 kept
+800 MB of 8000:
+512 MB of 4000:
+1536 MB of 24000:
+800 MB of 4000 of the swap:
+10 MB of it, but 3000 MB of 9000:
+799 MB of 8000: 0
+no other at once: the older ended with 1
+it did not help: 0
+it did: the older ended with 1 the one of two ended with 1 the one of two ended with 1
+799 MB of 4000 of the swap, 2999 MB of 9000: 0
+nothing is left but who was in front last: the older ended with 1 the one of two ended with 1 the one of two ended with 1 the newer ended with 1
+[exit 0]
+[process] MEMORY: ended budget.exe (suspended for * s), 799 of 8000 MB were available, 0 of 0 MB of swap
+[process] MEMORY: ended budget.exe (suspended for * s), 799 of 8000 MB were available, 0 of 0 MB of swap
+[process] MEMORY: ended budget.exe (suspended for * s), 2999 of 9000 MB were available, 799 of 4000 MB of swap
+8 run:
+one more: the one in front before ended with 1
+one more: the one in front before ended with 1 the one never in front ended with 1
+four over the budget: the one in front before ended with 1 the one never in front ended with 1
+one more: the caller ended with 1 the one in front before ended with 1 the one never in front ended with 1
+[exit 0]
+[process] BUDGET: ended budget.exe (suspended for * s), 7 left
+[process] BUDGET: ended budget.exe (suspended for * s), 7 left
+[process] BUDGET: no app to end, budget.exe starts all the same, 9 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 10 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 11 run
+[process] BUDGET: budget.exe waits for a place, 11 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 12 run
+[process] BUDGET: ended budget.exe (suspended for * s), 11 left
+[process] BUDGET: budget.exe waits for a place, 11 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 12 run
+copies: 1 1
+7 run:
+another task does not start: error 1450
+11 run:
+it waited until another ended
+12 run: the one that ends ended with 0
+no wait: 1
+a helper is idle: a task ended with 1 a helper ended with 1 the one that ends ended with 0 the one that waits ended with 0
+deleted: 1 1
+[exit 0]
+[process] BUDGET: refused backgroundTaskHost.exe, 7 run
+[process] BUDGET: no app to end, smartscreen.exe starts all the same, 9 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 10 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 11 run
+[process] BUDGET: budget.exe waits for a place, 11 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 12 run
+[process] BUDGET: budget.exe waits for a place, 12 run
+[process] BUDGET: no app to end, budget.exe starts all the same, 12 run
+[process] BUDGET: ended backgroundTaskHost.exe (idle for * s), 10 left
+[process] BUDGET: ended smartscreen.exe (idle for * s), 9 left
+[process] BUDGET: no app to end, budget.exe starts all the same, 10 run

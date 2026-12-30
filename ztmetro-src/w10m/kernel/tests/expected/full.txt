@@ -1,0 +1,17 @@
+longer: 0, size 8 MB, sparse: 0, has its room: 1, no longer sparse: 0
+more than there is: c000007f (error 112), size 8 MB
+a section of it: 0, error 112
+a section makes it longer: size 16 MB
+shorter, with a view: c0000243
+without: 0
+sparse: 0, longer: 0, size 1048576 MB, has its room: 0
+the registry's journal is full: c000017d (error 1019)
+small ones too: c000017d
+in a transaction: 0, c000017d, committed: c000017d
+here: small 1
+  outside: the last one is there: 1, small 1
+[exit 0]
+after a start: the last one is there: 1, small 1
+written: 0
+cleared: 0
+[exit 0]

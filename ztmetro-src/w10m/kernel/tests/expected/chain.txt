@@ -1,0 +1,12 @@
+--- gpu.exe, the GPU is for: 0
+drawn by WARP
+  a frame shown, red: ffff0000, shown again: ffff0000, the next, green: ff00ff00, a part of it kept over blue: ff00ff00 ff0000ff
+--- gpu.exe, the GPU is for: gpu.exe
+drawn by the GPU
+  a frame shown, red: ffff0000, shown again: ffff0000, the next, green: ff00ff00, a part of it kept over blue: ff00ff00 ff0000ff
+--- gpu32.exe, the GPU is for: 0
+drawn by WARP
+  a frame shown, red: ffff0000, shown again: ffff0000, the next, green: ff00ff00, a part of it kept over blue: ff00ff00 ff0000ff
+--- gpu32.exe, the GPU is for: gpu32.exe
+drawn by the GPU
+  a frame shown, red: ffff0000, shown again: ffff0000, the next, green: ff00ff00, a part of it kept over blue: ff00ff00 ff0000ff

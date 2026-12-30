@@ -1,0 +1,4 @@
+the client runs
+dwm.exe runs
+its commits waited
+then they went on

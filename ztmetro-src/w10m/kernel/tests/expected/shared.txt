@@ -1,0 +1,65 @@
+a global handle ends in 2, its generation is not 0
+asked: 0, runtime 21, all allocations 82, resource 13, 2 allocations; the buffer is not touched
+a handle that nobody has: c000000d
+none at all: c000000d
+one allocation too few c000000d, too much runtime data c000000d, too little room c0000017
+opened by its maker: 0, 82 bytes used
+runtime 1, resource 1, first 1, second right behind it 1, nothing after it 1
+their sizes 37 45, the pointers fit 1
+the same memory: beef
+restricted, and the other process is not named:
+  the other process: c000000d
+named: 0
+  the other process: 0, the maker's data the same, memory beef
+written by the other: cafe
+withdrawn: 0
+  the other process: c000000d
+the window manager named: 0, which the other process is not:
+  the other process: c000000d
+closed by its maker, but the other has it open: 0
+the other was killed: c000000d
+not restricted:
+  the other process: 0, the maker's data the same, memory f00d
+it has no list to be named in: c000000d
+made by the other process: 0
+that was killed, its memory has b0b
+still there: 0
+closed here, too: c000000d
+a fence: 0, has a handle 1, opened 0 1
+it is no texture: c000000d
+nor the texture a fence: c000000d
+[exit 0]
+a global handle ends in 2, its generation is not 0
+asked: 0, runtime 21, all allocations 82, resource 13, 2 allocations; the buffer is not touched
+a handle that nobody has: c000000d
+none at all: c000000d
+one allocation too few c000000d, too much runtime data c000000d, too little room c0000017
+opened by its maker: 0, 82 bytes used
+runtime 1, resource 1, first 1, second right behind it 1, nothing after it 1
+their sizes 37 45, the pointers fit 1
+the same memory: beef
+restricted, and the other process is not named:
+  the other process: c000000d
+named: 0
+  the other process: 0, the maker's data the same, memory beef
+written by the other: cafe
+withdrawn: 0
+  the other process: c000000d
+the window manager named: 0, which the other process is not:
+  the other process: c000000d
+closed by its maker, but the other has it open: 0
+  (a signal)
+the other was killed: c000000d
+not restricted:
+  the other process: 0, the maker's data the same, memory f00d
+it has no list to be named in: c000000d
+  (a signal)
+made by the other process: 0
+  (a signal)
+that was killed, its memory has b0b
+still there: 0
+closed here, too: c000000d
+a fence: 0, has a handle 1, opened 0 1
+it is no texture: c000000d
+nor the texture a fence: c000000d
+[exit 0]

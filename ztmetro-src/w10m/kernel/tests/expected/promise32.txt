@@ -1,0 +1,5 @@
+none promised: 0, 0 bytes; another size: c000000d, no such class: c0000003
+two promised, one came: 102; both: 0, 0
+2000 answers promised, 2000 received, 0 lost
+closing took more than a second: 0 times
+[exit 0]

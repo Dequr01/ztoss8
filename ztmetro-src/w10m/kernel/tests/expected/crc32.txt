@@ -1,0 +1,4 @@
+said to be there: 1
+crc32 cbf43926, crc32c e3069283
+of 1000: b 0, h 0, w 0, cb 0, ch 0, cw 0 wrong
+[exit 0]

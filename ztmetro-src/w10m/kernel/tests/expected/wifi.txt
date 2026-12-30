@@ -1,0 +1,24 @@
+without the app's line: 1, 40 bytes, security 0, ""
+with it: 1, 40 bytes, security 1, "Heim"
+without a network: 1, 40 bytes, security 0, ""
+in the other one: 1, 40 bytes, security 0, "Café"
+the adapter: 1, another: 0
+networks around: 194 bytes, 186 of 186
+radios: 1 1 1
+  news: 1, 7, for radio 1: 1, 0
+one off: 1 0 1
+Windows' switch stays: 1 0 1
+  news: 1, 7, for radio 0: 1, 0
+  news: 1, 7, for radio 2: 1, 0
+off in Android: 0 0 0
+  news: 1, 7, for radio 0: 1, 1
+  news: 1, 7, for radio 1: 1, 1
+  news: 1, 7, for radio 2: 1, 1
+on again: 1 1 1
+  news: 1, 7, for radio 0: 1, 0
+  news: 1, 7, for radio 1: 1, 0
+  news: 1, 7, for radio 2: 1, 0
+  news: 1, 7, for radio 1: 1, 1
+  news: 1, 7, for radio 1: 1, 0
+on by itself: 0 0 0
+[exit 0]

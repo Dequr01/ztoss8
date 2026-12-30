@@ -1,0 +1,35 @@
+<Grid Background='{ThemeResource ApplicationPageBackgroundThemeBrush}'>
+  <Grid.RowDefinitions>
+    <RowDefinition Height='Auto'/>
+    <RowDefinition Height='Auto'/>
+    <RowDefinition/>
+    <RowDefinition Height='Auto'/>
+  </Grid.RowDefinitions>
+  <StackPanel Padding='16,12,16,8'>
+    <TextBlock Text='PHONE+' FontSize='14' FontWeight='SemiBold' Foreground='{ThemeResource SystemControlHighlightAccentBrush}'/>
+    <TextBlock x:Name='status' Text='Ready' FontSize='22' FontWeight='Light' Margin='0,4,0,0'/>
+  </StackPanel>
+  <TextBox x:Name='number' Grid.Row='1' Margin='16,8' FontSize='28' TextAlignment='Center' PlaceholderText='Enter number' IsSpellCheckEnabled='False'/>
+  <Grid Grid.Row='2' Margin='24,8'>
+    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Button x:Name='d1' Content='1' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='d2' Grid.Column='1' Content='2' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='d3' Grid.Column='2' Content='3' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='d4' Grid.Row='1' Content='4' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='d5' Grid.Row='1' Grid.Column='1' Content='5' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='d6' Grid.Row='1' Grid.Column='2' Content='6' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='d7' Grid.Row='2' Content='7' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='d8' Grid.Row='2' Grid.Column='1' Content='8' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='d9' Grid.Row='2' Grid.Column='2' Content='9' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='ds' Grid.Row='3' Content='*' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='d0' Grid.Row='3' Grid.Column='1' Content='0' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+    <Button x:Name='dh' Grid.Row='3' Grid.Column='2' Content='#' FontSize='26' HorizontalAlignment='Stretch' VerticalAlignment='Stretch' Margin='4'/>
+  </Grid>
+  <CommandBar Grid.Row='3'>
+    <AppBarButton x:Name='call' Icon='Phone' Label='Call'/>
+    <AppBarButton x:Name='answer' Icon='Accept' Label='Answer'/>
+    <AppBarButton x:Name='hangup' Icon='HangUp' Label='End'/>
+    <AppBarButton x:Name='back' Icon='Clear' Label='Clear'/>
+  </CommandBar>
+</Grid>

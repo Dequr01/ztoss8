@@ -1,0 +1,3 @@
+dwm.exe still runs after 16 s
+picture 1440x2560, each row one colour
+top 0 255 0, bottom 170 170 170

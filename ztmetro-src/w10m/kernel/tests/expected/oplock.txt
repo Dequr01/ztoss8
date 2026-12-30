@@ -1,0 +1,20 @@
+a synchronous handle: c00000e2
+another one has it open: c00000e2, to read: 103
+cancelled: 1, 1, c0000120
+another one writes: c00000e2
+wrong level: c000000d, an answer to nothing: c00000e3
+alone: 103
+  who looks at attributes has it: 1, told: 0
+  one that reads: told 1
+  told: 0, 24 bytes, 7 is now 0, to answer: 1
+  it waits: 1, the answer: 0, it has it: 1
+with readers: 103
+  one that reads has it: 1, told: 0
+  one that writes: told 1
+  told: 0, 24 bytes, 3 is now 0, to answer: 1
+  it waits: 1, closed, it has it: 1
+without waiting: 103, it is open: 108, told: 1
+removed when nobody else has it: 103, 0, the request: 216, there: 0
+another process holds it: 1, one waits: 1, the holder is dead, it has it: 1
+removed under knocking: 0 refused, 0 requests still open, 0 files still there
+[exit 0]

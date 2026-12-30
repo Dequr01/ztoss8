@@ -1,0 +1,59 @@
+--- running
+AccountProvSvc
+AntiTheftSvc
+AppXSvc
+BFE
+BITS
+BrokerInfrastructure
+CDPUserSvc
+ClipSVC
+CoreMessagingRegistrar
+CryptSvc
+DcomLaunch
+Dhcp
+dmwappushservice
+Dnscache
+execmanservice
+FontCache
+InputService
+KeyIso
+LaunchAppSvc
+MpsSvc
+NcbService
+netprofm
+NgcCtnrSvc
+NgcSvc
+NlaSvc
+nsi
+pacmanservice
+PhoneSvc
+PimIndexMaintenanceSvc
+Power
+powernotif
+ProfSvc
+RpcEptMapper
+RpcSs
+SensorService
+StateRepository
+StorageSvc
+SystemEventsBroker
+TaskSchedulerSvc
+tiledatamodelsvc
+TimeBrokerSvc
+TokenBroker
+UnistoreSvc
+UserDataSvc
+UserManager
+Wcmsvc
+WininetCacheSvc
+WpnUserService
+--- automatic services that do not run
+--- 48 running, 1 automatic ones not
+Global\LSA_SUBSYSTEM_INITIALIZED: set
+Global\SC_AutoStartPhase1Done: set
+Global\SC_AutoStartComplete: set
+WNF_OS_CRITICAL_BOOT_SERVICES_READY: 1
+WNF_UMGR_SIHOST_READY: 0
+WNF_DEVM_PROVISIONING_COMPLETE: 1
+NavigationServer Started: set
+[exit 0]

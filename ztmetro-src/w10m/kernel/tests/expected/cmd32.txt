@@ -1,0 +1,10 @@
+
+Microsoft Windows [Version 10.0.15254]
+[exit 0]
+[exit 7]
+ARM ARM64 
+PROCESSOR_ARCHITECTURE=ARM64
+[exit 0]
+
+Microsoft Windows [Version 10.0.15254]
+[exit 0]

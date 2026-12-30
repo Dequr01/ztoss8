@@ -1,0 +1,7 @@
+CoInitializeEx: 0
+global interface table, in this process: 0, an object, * ms
+Windows.Globalization.Calendar: 0, Windows.Globalization.Calendar, * ms
+Windows.Foundation.Collections.PropertySet: 0, Windows.Foundation.Collections.PropertySet, * ms
+Windows.Data.Json.JsonObject: 0, Windows.Data.Json.JsonObject, * ms
+background transfer, in a service: 0, an object, * ms
+[exit 0]

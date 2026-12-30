@@ -1,0 +1,13 @@
+created: 0
+connected: 0
+asked: 0
+the answer: 2a
+a section: 0
+1200 views there and back, wrong: 0
+the server is done: 0
+accepted: 0
+a handle is there: 1
+before it: 11111111
+behind it: 22222222
+closed: 0
+[exit 0]

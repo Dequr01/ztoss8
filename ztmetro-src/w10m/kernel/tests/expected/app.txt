@@ -1,0 +1,4 @@
+the kernel's own processes: 1
+the index of the registry has a process
+[process] ended by signal 26 without a word
+left without the host: 0

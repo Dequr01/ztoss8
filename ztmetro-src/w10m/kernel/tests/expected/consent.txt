@@ -1,0 +1,25 @@
+a program in no app container answers: 0, 0
+  all touches and keys: 0
+the app has a key of its own: 0, 0
+  it reads the answer: 0 Deny
+  it opens the answer: 0, says yes: c0000022
+  deletes it: c0000022, the key: c0000022, renames it: c0000022
+  lets everybody write: c0000022
+  with a handle that it was given: c0000022
+  from another key: 0, c0000022
+  in a transaction: 0, c0000022, commit: 0
+  through a link: 0, c0000022, a new key: c0000022
+  a new key: c0000022, a link: c0000022
+  renames what is above: c0000022, c0000022, another one to that: c0000022, to something else: 0, and deletes it: 0
+  unloads the user's hive: c0000061
+  loads another: c0000061
+  the policy of whoever manages the phone: 0, c0000022
+  the camera: error 5
+  all touches and keys: c0000022
+the answer for all apps: 0 Allow
+the answer for this one: 0 Deny
+the camera of the app: error 5
+the user says yes: 0
+the camera of the app: error 0
+this one composes the screen: 1, all touches and keys: 0, another program: c0000022
+[exit 0]

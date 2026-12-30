@@ -1,0 +1,7 @@
+thread 0: 0 of 1800 sums wrong, 360 faults, 0 of them elsewhere
+thread 1: 0 of 1800 sums wrong, 360 faults, 0 of them elsewhere
+thread 2: 0 of 1800 sums wrong, 360 faults, 0 of them elsewhere
+thread 3: 0 of 1800 sums wrong, 360 faults, 0 of them elsewhere
+end
+[exit 0]
+emptied often enough

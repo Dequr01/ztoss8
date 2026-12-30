@@ -1,0 +1,27 @@
+open \??\WFPDev: 0
+open \??\WfpAle: 0
+add callout 1: 0, number 100
+add callout 2: 0, number 101
+add callout 1: 0, number 100
+remove callout 1: 0
+find callout 1: 0, number 100
+remove callout 1: 0
+find callout 1: 0, number 0
+add callout 3: 0, number 100
+index of layer 44: 0, 0
+index of layer 44: 0, 1
+index of layer 46: 0, 0
+delete index 0 of layer 44: c000000d, again 0
+index of layer 44: 0, 0
+index of layer 102: c000000d, eeee
+one filter: 0, commit 0, 102 bytes, layers 44
+nothing new: 0, commit 0, 102 bytes, layers
+two filters for one: 0, commit 0, 102 bytes, layers 44 46 48
+the removed one again: 0, commit c0220003, 0 bytes, layers
+one of another layer: 0, commit c0220003, 0 bytes, layers
+both: 0, abort 0, commit 0, 102 bytes, layers
+both: 0, commit 0, 102 bytes, layers 46 48
+cut off anywhere: taken 0 times
+a byte too many: c000000d
+statistics: c000000d, unknown: c000000d, of the other device: c000000d
+[exit 0]

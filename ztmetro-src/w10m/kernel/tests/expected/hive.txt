@@ -1,0 +1,34 @@
+load a new one: 0
+nothing of an earlier one: c0000034, 0
+its file: there
+set: 0
+in another process: 0, 42
+load it there again: 0
+load it elsewhere: c0000043
+load something else there: c0000035
+unload: 0
+unloaded: c0000034, 0
+unload what is no hive: c000000d
+load it elsewhere: 0
+there: 0, 42
+an app's settings: 0
+set: 0
+the same again: 0, 0, 7
+[exit 0]
+not loaded: c0000034, 0
+load: 0
+in another session: 0, 42
+unload: 0
+[exit 0]
+load: 0
+of the session before: 0, 42
+set 3: 0
+[exit 0]
+load: 0
+of the session before: 0, 3
+set 4: 0
+[exit 0]
+load: 0
+of the session before: 0, 4
+set 5: 0
+[exit 0]

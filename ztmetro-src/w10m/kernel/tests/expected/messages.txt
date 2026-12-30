@@ -1,0 +1,14 @@
+thread: the window is of the right thread and the right process
+posting: 1
+sending: 42
+sending, and being asked back: 8
+1000 of 1000 answers right, * ms
+  to the thread: 8, 9, window 0
+  posted: 5, -6, and 1000 to count
+process: another number
+process: the window is of the right thread and the right process
+process: posting: 0, error 1400
+first process: the window is of the right thread and the right process
+the other process ended with 3
+waiting for an event or a message: 0, then 1, message 1, then 102
+[exit 0]

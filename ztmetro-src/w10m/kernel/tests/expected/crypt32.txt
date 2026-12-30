@@ -1,0 +1,10 @@
+MD5: 0 0 900150983cd24fb0
+SHA1: 0 0 a9993e364706816a
+SHA256: 0 0 ba7816bf8f01cfea
+SHA512: 0 0 ddaf35a193617aba
+AES: 0 0 0 16 c6a13b37878f5b82
+random: 0, filled 1
+hash algorithms: 0, 12 SHA1 SHA256 SHA384 SHA512 MD5 MD4 MD2 AES-GMAC AES-CMAC SHA3-256 SHA3-384 SHA3-512
+providers of RSA: 0, 1 "Microsoft Primitive Provider"
+end
+[exit 0]

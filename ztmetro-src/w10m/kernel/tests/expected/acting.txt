@@ -1,0 +1,33 @@
+as itself, at level 1
+  an event by its name: error 1346
+  a new one with a name: error 1346
+  a new one without: yes
+as itself, at level 2
+  an event by its name: yes
+  a new one with a name: yes
+  a new one without: yes
+the level at which a server acts
+  the port says 1: 1
+  the port says 2: 2
+  the port says 2, the message 1: 1
+  the port says 1, the message 2: 2
+  the port says 2, a context 1: 1
+  the port says 1, a context 2: 2
+the same with a pipe
+  nothing said: 2
+  to identify: 1
+  to impersonate: 2
+  to impersonate, from who may only be asked about: 1
+copies
+  of level 1 at 1: yes
+  of level 1 at 2: error 1346
+  of level 1 for a program: error 1346
+  of level 2 at 1: yes
+  of level 2 for a program: yes
+a program of low integrity
+as what it was before, at level 1
+  an event by its name: error 1346
+  a new one with a name: error 1346
+  a new one without: yes
+as what it is now, at level 2
+[exit 0]

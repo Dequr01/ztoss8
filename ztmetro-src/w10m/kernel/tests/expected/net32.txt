@@ -1,0 +1,23 @@
+WSAStartup: 0
+a listening socket
+  its address: 0.0.0.0, with a port: yes
+  a connection to 127.0.0.1: accepted
+  a connection to the device's address in the network: refused
+  a connection to ::1: accepted
+datagrams from outside
+  from this device: arrives
+  from this device, to its address in the network: arrives
+  from one it has sent nothing to: nothing arrives
+  from the same after it has sent it something: arrives
+  from another port: nothing arrives
+  from the first, after 70 others: nothing arrives
+  from the last: arrives
+a name asked for in a group
+  an answer before the question: nothing arrives
+  the answer: arrives
+  a question of another: nothing arrives
+a list sorted
+  no room: -1, error 10014
+  0, 36 bytes, 4 addresses: ::1 127.0.0.1 own own mapped
+  in place: 0, first ::1
+[exit 0]

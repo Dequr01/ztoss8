@@ -1,0 +1,15 @@
+memory
+  for code, no valid targets: yes
+  a query: allocated with 40, now 40
+  read and run, targets as they were: 1, before 40
+  a query: allocated with 40, now 20
+  the functions give 42 and 43
+  the flag without the right to run: no
+function table
+  before: no function
+  added: 0
+  the first: the right one
+  the second, not said yet: no function
+  the second, after growing: the right one
+  after deleting: no function
+[exit 0]

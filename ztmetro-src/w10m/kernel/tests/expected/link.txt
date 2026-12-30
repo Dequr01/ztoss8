@@ -1,0 +1,8 @@
+link: 1, leads: 0
+  outside, by the link: 2, value 5
+  outside, a key made in it: 1, a value: 0
+where it leads: 2, value 7
+by the link: 2
+without the link: the target 2, the link c0000034
+cleared: 0
+[exit 0]

@@ -1,0 +1,7 @@
+{
+  "name": "W10M.MessagesPlus", "exe": "messagesplus", "version": "1.0.0",
+  "title": ["Messages+", "信息+"], "about": ["SMS messaging via ztOS modemd", "通过 ztOS modemd 收发短信"],
+  "product": "5b8f3c10-7a4e-4d0b-9f51-57310d000102",
+  "capabilities": ["internetClient", "privateNetworkClientServer"],
+  "icon": [["box", 16, 22, 68, 46, 5, "line", 5], ["line", 28, 38, 72, 38, 4], ["line", 28, 52, 58, 52, 4]]
+}

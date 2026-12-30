@@ -1,0 +1,5 @@
+processes: each ended within 2 s
+threads: done
+jobs: done
+all right
+[exit 0]

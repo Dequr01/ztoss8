@@ -1,0 +1,20 @@
+said with the next message: right
+said by a call: right
+sent with a request: right
+not asked for: right
+the port is closed: right
+the connection ends before the request is received: right
+numbers: 1 is 1 1 is 2 1 is 3 1 is 4 5 is 5
+cancelled when nobody has seen it: 0, again: c0000702; the client receives: 102
+cancelled when the server has it: 4000002e, again: c0000702; the client receives: 102
+cancelled when the answer is there: c0000702, again: c0000702; the client receives: 0
+the server's account, for a connection: 0, S-1-5-20: c00002a0
+when it connects, S-1-5-20: c00002a0, no port: 1
+the server's process is ended: a call ends with c0000037
+who waits for a message: message 12 with 0 and 40 bytes, number 2 of 100; message 12 with 0 and 40 bytes, number 3 of 200; message 5 with 0 and 40 bytes, number 4 of 0; c0000037
+  its memory: still its own, the pipe: ended, 109
+told by a completion port: message 12 with 0 and 40 bytes, number 2 of 101; message 12 with 0 and 40 bytes, number 3 of 201; message 5 with 0 and 40 bytes, number 4 of 0; not told
+  its memory: gone, the pipe: ended, 109
+who connects, seen by the server: c0000041, without waiting: 0, message 12, number 1
+who connects, not seen: c0000041, without waiting: 0, message 12, number 1
+[exit 0]

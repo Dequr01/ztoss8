@@ -1,0 +1,15 @@
+section: 0
+here: 0
+there: 0, size 10000
+again at the same place: c0000018
+another one: 0
+taken away: 0
+twice: c0000019
+the child: 77 (77: it sees what it should)
+when it has ended: c000010a
+no process: c0000008
+the view here is still there: 1234
+no handle: its times c0000008, its memory c0000008, more of it c0000008, its end c0000008
+an event: its times c0000024, its memory c0000024, more of it c0000024, its end c0000024
+this thread: its times c0000024, its memory c0000024, more of it c0000024, its end c0000024
+[exit 0]

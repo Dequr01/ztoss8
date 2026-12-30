@@ -1,0 +1,7 @@
+6000 records written, 102000 bytes of 102000
+6000 of them whole
+read by all together: 6375 records of 6375
+each with a handle of its own, to append
+6000 records written, 102000 bytes of 102000
+6000 of them whole
+[exit 0]

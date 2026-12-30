@@ -1,0 +1,7 @@
+{
+  "name": "W10M.Camera", "exe": "camera", "version": "1.0.5",
+  "title": ["Camera+", "相机+"], "about": ["Takes photos with the phone's cameras", "用手机的摄像头拍照"],
+  "product": "242e38f9-97ad-49a3-a35e-f5157553926e",
+  "devices": ["webcam"], "capabilities": ["uap:picturesLibrary"],
+  "icon": [["box", 12, 30, 76, 50, 6, "line", 5], ["box", 36, 20, 28, 12, 3], ["ring", 50, 55, 14, 5], ["dot", 77, 41, 3]]
+}

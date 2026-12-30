@@ -1,0 +1,78 @@
+what Windows' files have
+  System32, control 9404: (0 b 10000000 of 1 parts, last 0) (0 b 10000000 of 1 parts, last 12) (0 0 1301bf of 1 parts, last 12) (0 b 10000000 of 2 parts, last 220) (0 0 1301bf of 2 parts, last 220) (0 b a0000000 of 2 parts, last 221) (0 0 1200a9 of 2 parts, last 221) (0 a 10000000 of 6 parts, last 876402c0) (0 0 1f01ff of 6 parts, last 876402c0) (0 0 1200a9 of 2 parts, last 1) (0 b a0000000 of 2 parts, last 1) (0 0 1200a9 of 2 parts, last 2) (0 b a0000000 of 2 parts, last 2)
+  a DLL with an entry, control 9404: (0 0 1200a9 of 1 parts, last 12) (0 0 1200a9 of 2 parts, last 220) (0 0 1200a9 of 2 parts, last 221) (0 0 1f01ff of 6 parts, last 876402c0) (0 0 1200a9 of 2 parts, last 1) (0 0 1200a9 of 2 parts, last 2)
+  a DLL without one, control 8404: (0 10 1f01ff of 6 parts, last 876402c0) (0 10 1f01ff of 1 parts, last 12) (0 10 1f01ff of 2 parts, last 220) (0 10 1200a9 of 2 parts, last 221) (0 10 1200a9 of 2 parts, last 1) (0 10 1200a9 of 2 parts, last 2)
+  the root of C:, control 9004: (0 3 1f01ff of 1 parts, last 12) (0 3 1f01ff of 2 parts, last 220) (0 3 1f01ff of 6 parts, last 876402c0) (0 0 1200a9 of 1 parts, last 0) (0 0 1200a9 of 2 parts, last 1)
+  a directory with a list: yes
+  a file in it: yes
+  its list, control 8404: (0 10 120089 of 1 parts, last 0) (0 10 1f01ff of 5 parts, last add)
+  read: yes
+  write: yes
+  delete: yes
+  change rights: yes
+  attributes: yes
+  to Android: yes
+  one of SYSTEM's in it: error 1307
+  is there: error 2
+  with the list for auditing: error 1314
+  a directory in it: yes
+  its list, control 8404: (0 10 120089 of 1 parts, last 0) (0 1b 80000000 of 1 parts, last 0) (0 10 1f01ff of 5 parts, last add) (0 1b 10000000 of 1 parts, last 0)
+  the file's list after another one for the directory, control 8404: (0 10 120089 of 1 parts, last 0) (0 10 1f01ff of 5 parts, last add)
+  a directory to Android: error 5
+  what is not there: error 2
+  a file on no drive: error 3
+  a device: error 2
+only to be read, in a directory that lets everyone delete
+  read: yes
+  write: error 5
+  delete: yes
+  change rights: yes
+  attributes: yes
+  to Android: yes
+  overwrite: error 5
+nobody may do anything
+  read: error 5
+  write: error 5
+  delete: error 5
+  change rights: error 5
+  attributes: yes
+  to Android: error 5
+  set by a handle that is only good for reading them: c0000022
+  read, unless Windows is for many sessions: yes
+  read, on a condition that nobody knows: error 5
+renamed
+  renamed: yes
+  its list, control 8004: (0 0 130089 of 1 parts, last 0)
+a list that the host has no room for: an error, and nothing half done (Windows takes it)
+  a new file with it: error 112
+  the file: error 2
+  set: c000007f
+  still its list, control 8004: (0 0 130089 of 1 parts, last 0)
+an app container
+  a file for everyone: yes
+  read: error 5
+  write: error 5
+  delete: error 5
+  change rights: error 5
+  attributes: error 5
+  to Android: error 5
+  a new file beside it: error 5
+the same, which app containers may read
+  read: yes
+  write: error 5
+  delete: error 5
+  change rights: error 5
+  attributes: yes
+  to Android: yes
+  a DLL of Windows: yes
+  the registry's files: error 5
+  to Android: error 5
+  deleted: yes
+  the directory, too: yes
+[exit 0]
+  a file of the image, control 9404: (0 0 1f01ff of 1 parts, last 12) (0 0 1f01ff of 2 parts, last 220)
+  its directory gets another name: yes
+  the file, control 9404: (0 0 1f01ff of 1 parts, last 12) (0 0 1f01ff of 2 parts, last 220)
+  and its old one: yes
+  the file, control 9404: (0 0 1f01ff of 1 parts, last 12) (0 0 1f01ff of 2 parts, last 220)
+[exit 0]

@@ -1,0 +1,8 @@
+made: 1
+changed: 2
+changed under another protection: 100 of 100
+another memory there: 77
+decommitted between: 78
+changed while others run it: 200 200 200, backwards 0 times
+much: 80000 of 80000
+[exit 0]

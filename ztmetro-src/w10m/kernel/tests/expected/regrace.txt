@@ -1,0 +1,9 @@
+all are done: yes
+all see the same: yes
+[exit 0]
+all are done: yes
+all see the same: yes
+[exit 0]
+all are done: yes
+all see the same: yes
+[exit 0]

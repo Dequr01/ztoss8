@@ -1,0 +1,28 @@
+pages qrst, file r
+copy-on-write, was 2
+not written yet: protection 8, was 2, 1 page(s), type 40000
+written: Xr, neighbours qs, another view r, file r
+now: protection 4, was 2, 1 page(s), type 40000
+read only: protection 2, was 2, 3 page(s), type 40000
+read only: X
+copy-on-write again: X
+written: XYr, file r
+file changed: our copy X, another view F
+back to the file: 1
+reverted: Fr
+written: Z, file F
+back to the file, read only: 1, F
+memory without a file has none to go back to: 1
+a view for writing reaches the file: S
+four pages, the second one written: protection 8, was 4, 1 page(s), type 40000
+the second: protection 4, was 4, 1 page(s), type 40000
+the third: protection 8, was 4, 2 page(s), type 40000
+read-write again, all written: file 1b34
+the second page: view P2
+a copy-on-write view: C, file f, its next page follows the file: 6
+a view to run, copy-on-write, was 20: R, file h
+now: protection 40, was 20, 1 page(s), type 40000
+changed in another process: file F, view F
+the other process: its page !, the changed neighbours 12
+it was killed: file 1F2, view F
+[exit 0]

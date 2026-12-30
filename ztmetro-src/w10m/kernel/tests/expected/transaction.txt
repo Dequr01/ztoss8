@@ -1,0 +1,16 @@
+before: made c0000034, old 2 (kept 1, changed 2, deleted 3, new c0000034), renamed c0000034, gone 2
+  outside: made c0000034, old 2 (kept 1, changed 2, deleted 3, new c0000034), renamed c0000034, gone 2
+rolled back: 0
+after it: made c0000034, old 2 (kept 1, changed 2, deleted 3, new c0000034), renamed c0000034, gone 2
+  outside: made c0000034, old 2 (kept 1, changed 2, deleted 3, new c0000034), renamed c0000034, gone 2
+made in a transaction: 1
+made in a transaction: 1
+a second end: c0190003, a commit: c0190003, with a flag: c000000d
+a key in it: c0190003
+closed: made c0000034, old 2 (kept 1, changed 2, deleted 3, new c0000034), renamed c0000034, gone 2
+a value then: c0190003
+committed: 0
+after it: made 2 (value 1), old 2 (kept 1, changed 23, deleted c0000034, new 4), renamed 2, gone c0000034
+  outside: made 2 (value 1), old 2 (kept 1, changed 23, deleted c0000034, new 4), renamed 2, gone c0000034
+cleared: 0
+[exit 0]

@@ -1,0 +1,9 @@
+700 files, found in other letters: 700, that are not there: 0
+in other scripts: 3 files, found: 3, one with another accent: 0
+a new one, before: 0, after: 1, in another process: 1
+deleted: 0, in another process: 0
+the directory's time is set, before: 0, in another process: 0
+a new one, and the time as before: 1, in another process: 1
+deleted, and the time as before: 0, in another process: 0
+all gone: 1
+[exit 0]

@@ -1,0 +1,17 @@
+playing: default 0, 1 of all states
+  {0.0.0.00000000}.{*}, state 1
+  name "Digital Output (Phone)"
+  2 channels, 48000 Hz, 16 bits
+recording: default 0, 1 of all states
+  {0.0.1.00000000}.{*}, state 1
+  name "Microphone (Phone)"
+  2 channels, 48000 Hz, 16 bits
+played 144000 frames, position at the end, back 0 times
+played 144000 frames, position at the end, back 0 times
+volume 100 percent, 0 hundredths of a decibel (from -9600 to 0), step 50 of 51, mute 0
+recorded two seconds, 0 times not the next frame, 0 uneven, 0 silent, 0 gaps, in time
+recorded two seconds, 0 times not the next frame, 0 uneven, 0 silent, 0 gaps, in time
+[exit 0]
+sound 1: heard to frame 144000, 0 lost, 0 twice, 0 wrong
+sound 2: heard to frame 144000, 0 lost, 0 twice, 0 wrong
+nothing else is played

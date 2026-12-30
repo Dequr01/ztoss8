@@ -1,0 +1,30 @@
+POCKETNT_NET_OPEN=0
+the other device to 192.0.2.1 4000: refused
+the other device to 192.0.2.1 4001: refused
+the other device to 2001:db8::1 4001: refused
+a connection to the other device: made
+one from this device to port 4000: arrives
+one from this device to port 4001: arrives
+connections, IPv4: nothing arrives
+connections, IPv6: nothing arrives
+datagrams, IPv4: nothing arrives
+datagrams, IPv6: nothing arrives
+datagrams at a socket that has asked port 5000: answer
+POCKETNT_NET_OPEN=1
+the other device to 192.0.2.1 4000: connected
+the other device to 192.0.2.1 4001: connected
+the other device to 2001:db8::1 4001: connected
+a connection to the other device: made
+one from this device to port 4000: arrives
+one from this device to port 4001: arrives
+connections, IPv4: +
+connections, IPv6: + +
+datagrams, IPv4: uninvited
+datagrams, IPv6: uninvited uninvited6
+datagrams at a socket that has asked port 5000: answer uninvited
+IPv6 without a way out
+a name with both addresses: 0, first IPv6
+a connection over IPv6 without an answer: error 10060, as late as in Windows
+after that: 0, first IPv4
+one to the other device: made
+after that: 0, first IPv6

@@ -1,0 +1,21 @@
+register: 0, a device: 1
+told: event 2, kind 2, usage 4 of page d, context 77, manager right
+notification: 0
+again: 0, told 1 times
+properties: 0, type 3, on a monitor: 1
+name: 0 \\?\HID#PNT0001#1&0&0#{4d1e55b2-f16f-11cf-88cb-001111000030}
+description: 0, 44 bytes; 0, hid.dll: 110000, usage 4 of page d
+size: 0, 6500 x 11500 mm/100
+no such device: c0000024
+frame 1: [0 16017 100,200]
+frame 1: [0 26016 110,200] [1 14017 700,2000]
+frame 1: [0 46000 110,200] [1 24016 700,1990]
+frame 1, all up: [1 46000 700,1990]
+frame 1: [2 16017 50,60]
+frame 1, all up: [2 4e000 50,60]
+frame 1: [3 16017 300,400]
+frame 1: [3 26016 310,400]
+frame 1, all up: [3 46000 310,400]
+frame 1: [4 16017 9,9]
+end: 0
+[exit 0]

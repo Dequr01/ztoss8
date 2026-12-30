@@ -1,0 +1,11 @@
+--- client
+exit 4
+[dcomp] WINDOWS HAS TO START AGAIN: process * died inside the driver of DirectComposition, in system call 1020, without a lock of the driver
+--- manager
+exit 4
+[dcomp] WINDOWS HAS TO START AGAIN: process * died inside the driver of DirectComposition, in system call 1036, with locks of the driver held
+--- outside
+exit 4
+[dcomp] WINDOWS HAS TO START AGAIN: the window manager, process *, has ended with 0xc0000005
+--- the next one
+the rectangle is at 200,300

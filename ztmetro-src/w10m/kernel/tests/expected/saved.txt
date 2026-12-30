@@ -1,0 +1,26 @@
+a service: kept
+a message to itself: kept
+messages inside messages: kept
+first window call, a question: kept
+first window call, a window: kept
+first window call, a message to another thread: kept
+first window call, with a callback: kept
+callbacks inside callbacks: kept
+a stack that gets longer: kept
+services that wait: kept
+a callback that leaves nothing in any register: kept
+an APC: kept
+APCs inside APCs: kept
+an exception: kept
+a breakpoint: kept
+suspended in its own code: kept
+suspended in services: kept
+suspended in a wait: kept
+suspended in callbacks: kept
+registers read and written in its own code: kept
+registers read and written in services: kept
+registers read and written in a wait: kept
+registers read and written in callbacks: kept
+waiting for messages: kept
+0 wrong
+[exit 0]

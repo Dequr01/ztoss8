@@ -1,0 +1,9 @@
+the manager: 0
+connected: 1, for an app: 1
+the internet: 1, not when Android does not find it: 0, with the network still there: 1, and again: 1
+without a network: 0, for an app: 0
+with one again: 1, for an app: 1, the internet: 1
+the connection manager: state 4, error 0 0
+without a network: 0, for an app: 0
+with one again: 1, for an app: 1, the internet: 1
+[exit 0]

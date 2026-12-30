@@ -1,0 +1,4 @@
+<StackPanel Background='Transparent' Padding='12,8'>
+  <FlyoutBase.AttachedFlyout><MenuFlyout><MenuFlyoutItem x:Name='away' Text='[[Delete|删除]]'/></MenuFlyout></FlyoutBase.AttachedFlyout>
+  <TextBlock x:Name='title' FontSize='15' TextTrimming='CharacterEllipsis'/><TextBlock x:Name='host' FontSize='12' TextTrimming='CharacterEllipsis' Foreground='{ThemeResource SystemControlForegroundBaseMediumBrush}'/>
+</StackPanel>

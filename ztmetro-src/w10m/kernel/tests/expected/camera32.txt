@@ -1,0 +1,8 @@
+our media source: 0
+it starts: 0
+  and with another size: 0; of 8 pictures asked for before 8 come, the last of 1843200 bytes
+camera 0: error 0, its memory: in reach
+  10 pictures; 145 54 34
+camera 1: error 0, its memory: in reach
+  10 pictures; 41 240 110
+[exit 0]

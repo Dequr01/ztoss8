@@ -1,0 +1,4 @@
+the rectangle is at 200,300
+the rectangle is at 800,1800
+the client runs
+dwm.exe runs

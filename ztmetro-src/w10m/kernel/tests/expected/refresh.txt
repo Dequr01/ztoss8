@@ -1,0 +1,62 @@
+caps: 60
+settings: 60 (status 0)
+mode: 60 (60/1, status 0)
+config: path 60/1, signal 60/1 (status 0)
+device info: 60/1 (status 0)
+vblank: 60 a second (status 0)
+scan line: at the top after a blank
+[exit 0]
+--- 90
+caps: 90
+settings: 90 (status 0)
+mode: 90 (90/1, status 0)
+config: path 90/1, signal 90/1 (status 0)
+device info: 90/1 (status 0)
+vblank: 90 a second (status 0)
+scan line: at the top after a blank
+[exit 0]
+--- 120
+caps: 120
+settings: 120 (status 0)
+mode: 120 (120/1, status 0)
+config: path 120/1, signal 120/1 (status 0)
+device info: 120/1 (status 0)
+vblank: 120 a second (status 0)
+scan line: at the top after a blank
+[exit 0]
+--- 20
+caps: 60
+settings: 60 (status 0)
+mode: 60 (60/1, status 0)
+config: path 60/1, signal 60/1 (status 0)
+device info: 60/1 (status 0)
+vblank: 60 a second (status 0)
+scan line: at the top after a blank
+[exit 0]
+--- 999
+caps: 60
+settings: 60 (status 0)
+mode: 60 (60/1, status 0)
+config: path 60/1, signal 60/1 (status 0)
+device info: 60/1 (status 0)
+vblank: 60 a second (status 0)
+scan line: at the top after a blank
+[exit 0]
+--- abc
+caps: 60
+settings: 60 (status 0)
+mode: 60 (60/1, status 0)
+config: path 60/1, signal 60/1 (status 0)
+device info: 60/1 (status 0)
+vblank: 60 a second (status 0)
+scan line: at the top after a blank
+[exit 0]
+--- 120abc
+caps: 60
+settings: 60 (status 0)
+mode: 60 (60/1, status 0)
+config: path 60/1, signal 60/1 (status 0)
+device info: 60/1 (status 0)
+vblank: 60 a second (status 0)
+scan line: at the top after a blank
+[exit 0]

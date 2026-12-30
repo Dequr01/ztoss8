@@ -1,0 +1,10 @@
+on before 10.0.10508: right
+off from then on: right
+on for a package in the database: right
+not for that name of another publisher: right
+never on by itself: right
+up to a version in the database: right
+after that version: right
+on for 6.3: right
+off for 6.3 in the database: right
+[exit 0]

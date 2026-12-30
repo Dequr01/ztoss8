@@ -1,0 +1,8 @@
+no flags: 107
+a new console: 107
+no window: 107
+detached: 100
+the child of a program with a console: 107
+one without a console: 0; that of its parent, which has none: error 6; its own: 7; a second one: error 5
+one that ends with 103: 103
+[exit 0]

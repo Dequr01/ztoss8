@@ -1,0 +1,48 @@
+a drive in use: 0 0 0
+[exit 0]
+\\?\ROOT#PNTCAMERA#0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\GLOBAL
+\\?\ROOT#PNTCAMERA#0001#{e5323777-f976-4f5b-9b55-b94699c46e44}\GLOBAL
+the name of the first: 0, 1 properties; of nothing: 80070057, 0 properties
+the service FrameServer: 0; the source: {2F6A7C1D-8E43-4B52-A0D9-61C35E7B9F24} in C:\Windows\System32\pntcamera.dll
+camera 0: error 0, front 0, turned by 90, sizes 1920x1080 1280x960 1280x720 640x480
+camera 1: error 0, front 1, turned by 270, sizes 1280x720 640x480
+camera 2: error 2, front 0, turned by 0, sizes
+may it be used: error 0, 1
+position: error 0, 0
+an app, without the capability: 5, pictures: 5
+an app, nobody has asked the user: 5, pictures: 5
+an app, about to be asked: 5, pictures: 5
+an app, no: 5, pictures: 5
+an app, no to all apps: 5, pictures: 5
+an app, no answer for all apps: 5, pictures: 5
+an app, yes: 0, pictures: 0
+  it has pictures, and after a no: state 3, soon, the memory is gone
+  the camera is free: error 0
+the policy forbids it: 5, pictures: 5
+it allows it: 0
+news without a stream: error 22
+a size it does not have: error 87
+pictures of camera 0: error 0
+  640x480, 460800 bytes: green white red blue
+  30 good ones, state 2, about 30 a second, in time
+pictures of camera 1: error 0
+  640x480, 460800 bytes: blue red white green
+  30 good ones, state 2, about 30 a second, in time
+the memory: protection 2 of 2, 16388 KB; to write to: 0, 0
+a second program meanwhile: error 32
+the first goes on: yes
+after it has closed it: error 0, pictures
+nobody asks for 2 s: it rests, then: pictures
+1.5 s after the end 0 pages of the last picture are left
+  a child has the camera on the front: yes
+while it has it: error 32
+after it was killed: error 0
+[exit 0]
+--- refused
+may it be used: 0, error 5; pictures: error 5
+may it be used: 0, error 5; pictures: error 5
+[exit 0]
+--- asked
+may it be used: 0, error 5; pictures: error 5
+may it be used: 1, error 0; pictures: error 0
+[exit 0]

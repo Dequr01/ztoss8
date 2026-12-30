@@ -1,0 +1,2 @@
+100 have ended well, 0 have not
+[exit 0]

@@ -1,0 +1,26 @@
+the screen: 1
+no battery: charger 1, flags 80, 255 percent; settings: at the charger, -1 percent, batteries 0
+57 without the charger: charger 0, flags 0, 57 percent; settings: on battery, 57 percent, batteries 1
+57 at the charger: charger 1, flags 8, 57 percent; settings: at the charger, 57 percent, batteries 1
+4 without the charger: charger 0, flags 6, 4 percent; settings: on battery, 4 percent, batteries 1
+taken out: charger 1, flags 80, 255 percent; settings: at the charger, 4 percent, batteries 0
+W. Europe Standard Time, -60 minutes; the clock: the same; told: 1, 1; automatic: 1
+Pacific Standard Time, 480 minutes; the clock: the same; told: 1, 1; automatic: 1
+India Standard Time, -330 minutes; the clock: the same; told: 1, 1; automatic: 1
+choose Tokyo Standard Time: 1314
+choose Tokyo Standard Time: 0: Tokyo Standard Time, -540 minutes; the clock: the same; told: 1, 1; automatic: 0
+choose AUS Eastern Standard Time: 0: AUS Eastern Standard Time, -600 minutes; the clock: the same; told: 1, 1; automatic: 0
+Android's zone changes: AUS Eastern Standard Time, -600 minutes; the clock: the same; told: 1, 1; automatic: 0
+the switch is on again: W. Europe Standard Time, -60 minutes; the clock: the same; told: 1, 1; automatic: 1
+interfaces: 0, routes: 0
+wait for a change: 997, done: 0
+after it: done 1, status 0
+another: 997, cancelled: 1, done: 1, status c0000120; again: 0
+no network: routes gone 2, interfaces changed 1
+a network: routes new 2, interfaces changed 2
+[exit 0]
+choose AUS Eastern Standard Time: 0: AUS Eastern Standard Time, -600 minutes; the clock: the same; told: 0, 0; automatic: 0
+[exit 0]
+after a restart: AUS Eastern Standard Time, -600 minutes; the clock: the same; told: 0, 0; automatic: 0
+and with the switch on: Pacific Standard Time, 480 minutes; the clock: the same; told: 0, 0; automatic: 1
+[exit 0]

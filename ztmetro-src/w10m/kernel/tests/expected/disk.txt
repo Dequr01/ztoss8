@@ -1,0 +1,67 @@
+disks: 0 0
+  \\?\SD#Disk&Ven_PNT&Prod_Phone#0#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}
+    partition 0
+volumes: 0 0
+  \\?\STORAGE#Volume#{504e5400-0000-0000-0000-000000000001}#0000000000100000#{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}
+    partition 1
+  \\?\STORAGE#Volume#{8183040a-8b44-4592-92f7-c6d9ee0560f7}#0000000000900000#{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}
+    partition 2
+  \\?\STORAGE#Volume#{a76b8ce2-0187-4c13-8fca-8651c9b0620a}#0000000004900000#{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}
+    partition 3
+  \\?\STORAGE#Volume#{27a47557-8243-4c8e-9d30-846844c29c52}#0000000204900000#{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}
+    partition 4
+  \\?\STORAGE#Volume#{504e5400-0000-0000-0000-000000000005}#0000000208900000#{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}
+    partition 5
+layout, no room: 0 122
+layout: 1, 768 bytes, style 1, id ae420040
+  1 DPP in order
+  2 EFIESP in order
+  3 MainOS in order
+  4 MMOS in order
+  5 Data in order
+device: 1, 68 bytes, bus 13, PNT Phone
+  number: 1, type 7 disk 0 partition 0
+  partition: 1, style 1 number 0 ''
+  length: 1, the same
+\\.\C:
+  number: 1, type 7 disk 0 partition 3
+  partition: 1, style 1 number 3 'MainOS'
+  length: 1, the same
+  extents: 1 on disk 0, the same
+\\?\Harddisk0Partition5
+  number: 1, type 7 disk 0 partition 5
+  partition: 1, style 1 number 5 'Data'
+  length: 1, the same
+  extents: 1 on disk 0, the same
+\\?\GLOBALROOT\Device\HarddiskVolume2
+  number: 1, type 7 disk 0 partition 2
+  partition: 1, style 1 number 2 'EFIESP'
+  length: 1, the same
+  extents: 1 on disk 0, the same
+C:\Data: attributes 2410, drive type 3
+  link: 1, tag a0000003 to \??\Volume{504e5400-0000-0000-0000-000000000005}\
+  the root behind it: 0 4390
+  volume: 1 \\?\Volume{504e5400-0000-0000-0000-000000000005}\
+  seen at: 1 C:\Data\
+C: is \Device\HarddiskVolume3, drives 4
+C:\Windows\System32\ntdll.dll
+  \\?\C:\Windows\System32\ntdll.dll
+  \\?\Volume{a76b8ce2-0187-4c13-8fca-8651c9b0620a}\Windows\System32\ntdll.dll
+  \Device\HarddiskVolume3\Windows\System32\ntdll.dll
+  on C:\: MainOS 504e5433, attributes 20
+C:\Data\Users\Public
+  \\?\C:\Data\Users\Public
+  \\?\Volume{504e5400-0000-0000-0000-000000000005}\Users\Public
+  \Device\HarddiskVolume5\Users\Public
+  on C:\Data\: Data 504e5435, attributes 10
+C:\Data
+  \\?\C:\Data\
+  \\?\Volume{504e5400-0000-0000-0000-000000000005}\
+  \Device\HarddiskVolume5\
+  on C:\Data\: Data 504e5435, attributes 2410
+\\?\Volume{504e5400-0000-0000-0000-000000000005}\Users
+  \\?\C:\Data\Users
+  \\?\Volume{504e5400-0000-0000-0000-000000000005}\Users
+  \Device\HarddiskVolume5\Users
+  on \\?\Volume{504e5400-0000-0000-0000-000000000005}\: Data 504e5435, attributes 2010
+[exit 0]

@@ -154,6 +154,7 @@ cmd_build() {
 		--exclude='obj/' \
 		--exclude='/ztmetro' \
 		--exclude='/ztmetro.c.bak' \
+		--exclude='w10m/' \
 		"$SRC_DIR/" "$BUILD_DIR/"
 
 	local cc="clang --target=aarch64-unknown-linux-gnu --sysroot=$SYSROOT -fuse-ld=lld -Wno-unused-command-line-argument"
@@ -218,6 +219,48 @@ cmd_deploy() {
 	fi
 }
 
+cmd_w10m() {
+	if [ ! -d "$SYSROOT/usr/include" ] || [ ! -d "$SYSROOT/usr/lib" ]; then
+		echo "Sysroot missing at $SYSROOT — run '$0 sync-sysroot' first." >&2
+		exit 1
+	fi
+	local gcc_triple
+	gcc_triple="$(ls "$SYSROOT/usr/lib/gcc")"
+	local out_k="$BUILD_DIR/w10m/kernel"
+	local out_h="$BUILD_DIR/w10m/host"
+	mkdir -p "$out_k" "$out_h"
+	cmake -S "$SRC_DIR/w10m/kernel" -B "$out_k" -G Ninja \
+		-DCMAKE_SYSTEM_NAME=Linux \
+		-DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+		-DCMAKE_C_COMPILER=clang \
+		-DCMAKE_CXX_COMPILER=clang++ \
+		-DCMAKE_ASM_COMPILER=clang \
+		-DCMAKE_SYSROOT="$SYSROOT" \
+		-DCMAKE_C_COMPILER_TARGET="$gcc_triple" \
+		-DCMAKE_CXX_COMPILER_TARGET="$gcc_triple" \
+		-DCMAKE_ASM_COMPILER_TARGET="$gcc_triple" \
+		-DCMAKE_C_FLAGS="--gcc-toolchain=$SYSROOT/usr" \
+		-DCMAKE_CXX_FLAGS="--gcc-toolchain=$SYSROOT/usr" \
+		-DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld --gcc-toolchain=$SYSROOT/usr" \
+		-DCMAKE_BUILD_TYPE=Release
+	cmake --build "$out_k" -j "$(nproc)"
+
+	PKG_CONFIG_DIR="" \
+	PKG_CONFIG_LIBDIR="$SYSROOT/usr/lib/pkgconfig:$SYSROOT/usr/share/pkgconfig" \
+	PKG_CONFIG_SYSROOT_DIR="$SYSROOT" \
+	cmake -S "$SRC_DIR/w10m/host" -B "$out_h" -G Ninja \
+		-DCMAKE_SYSTEM_NAME=Linux \
+		-DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+		-DCMAKE_CXX_COMPILER=clang++ \
+		-DCMAKE_SYSROOT="$SYSROOT" \
+		-DCMAKE_CXX_COMPILER_TARGET="$gcc_triple" \
+		-DCMAKE_CXX_FLAGS="--gcc-toolchain=$SYSROOT/usr" \
+		-DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld --gcc-toolchain=$SYSROOT/usr" \
+		-DCMAKE_BUILD_TYPE=Release
+	cmake --build "$out_h" -j "$(nproc)"
+	file "$out_k/pocketnt" "$out_k/pntsetup" "$out_h/ztos-w10m-host"
+}
+
 [ $# -ge 1 ] || usage
 cmd="$1"
 shift
@@ -225,5 +268,6 @@ case "$cmd" in
 	sync-sysroot) cmd_sync_sysroot "$@" ;;
 	build)        cmd_build "$@" ;;
 	deploy)       cmd_deploy "$@" ;;
+	w10m)         cmd_w10m "$@" ;;
 	*)            usage ;;
 esac

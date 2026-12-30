@@ -1,0 +1,25 @@
+a string of 8
+version: 1
+made by PocketNT
+the same function: 1
+a constant: 0
+an inferred one: 1
+one that is not there: 0, 127
+advapi32: 561 functions, 561 names, 0 lead nowhere, 0 differ by number
+comctl32: 32 functions, 32 names, 0 lead nowhere, 0 differ by number
+comdlg32: no exports
+gdi32: 25 functions, 25 names, 0 lead nowhere, 0 differ by number
+kernel32: 1139 functions, 1139 names, 0 lead nowhere, 0 differ by number
+ole32: 248 functions, 248 names, 0 lead nowhere, 0 differ by number
+psapi: 27 functions, 27 names, 0 lead nowhere, 0 differ by number
+secur32: 91 functions, 91 names, 0 lead nowhere, 0 differ by number
+setupapi: 70 functions, 70 names, 0 lead nowhere, 0 differ by number
+shell32: 31 functions, 31 names, 0 lead nowhere, 0 differ by number
+shlwapi: 268 functions, 268 names, 0 lead nowhere, 0 differ by number
+tdh: 12 functions, 12 names, 0 lead nowhere, 0 differ by number
+user32: 88 functions, 88 names, 0 lead nowhere, 0 differ by number
+version: 10 functions, 10 names, 0 lead nowhere, 0 differ by number
+winmm: 5 functions, 5 names, 0 lead nowhere, 0 differ by number
+wtsapi32: no exports
+xinput1_4: 13 functions, 7 names, 0 lead nowhere, 0 differ by number
+[exit 0]
