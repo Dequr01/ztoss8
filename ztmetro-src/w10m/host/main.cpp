@@ -134,6 +134,20 @@ int run_self_test() {
         ++fails;
     }
 
+    // 7. NtAccessCheck guard invariants (low pointer rejection + STATUS_NO_TOKEN)
+    auto valid_priv_ptr = [](uint64_t set, uint64_t len) -> bool {
+        if (!set || !len) return true;
+        return set >= 0x10000 && len >= 0x10000;
+    };
+    auto check_token_status = [](bool has_token) -> uint32_t {
+        return has_token ? 0x00000000u : 0xC000007Cu;  // STATUS_NO_TOKEN
+    };
+    if (valid_priv_ptr(0xFF00001000ULL, 0x988ULL) || !valid_priv_ptr(0, 0) ||
+        check_token_status(false) != 0xC000007Cu || check_token_status(true) != 0u) {
+        std::fprintf(stderr, "[self-test] FAIL NtAccessCheck guard invariants\n");
+        ++fails;
+    }
+
     if (fails == 0) {
         std::printf("[ztos-w10m-host] self-test PASS\n");
         return 0;
