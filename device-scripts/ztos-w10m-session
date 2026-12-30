@@ -19,4 +19,6 @@ exec /usr/local/bin/ztos-w10m-host \
     --session ztos-w10m \
     --dir "$ZTOW10M_DIR" \
     --root "$ROOT_ARG" \
+    --display-mode "${ZTOW10M_DISPLAY_MODE:-stretch}" \
+    --screen-size "${ZTOW10M_SCREEN_SIZE:-1440x2560}" \
     --kernel /usr/local/bin/pocketnt

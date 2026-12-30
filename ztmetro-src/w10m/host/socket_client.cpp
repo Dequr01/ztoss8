@@ -262,10 +262,20 @@ bool SocketClient::send_size(int w, int h) {
     return send_line(b);
 }
 
-bool SocketClient::send_touch(int id, int x, int y, int action) {
-    char b[64];
-    std::snprintf(b, sizeof(b), "T %d %d %d %d", id, x, y, action);
-    return send_line(b);
+std::string format_touch_frame(uint64_t ms, const std::vector<TouchPoint>& pts) {
+    const size_t count = pts.size() > 10 ? 10 : pts.size();
+    std::ostringstream os;
+    os << "T " << ms << " " << count;
+    for (size_t i = 0; i < count; ++i) {
+        const auto& p = pts[i];
+        char st = (p.state == 'd' || p.state == 'm' || p.state == 'u' || p.state == 'c') ? p.state : 'u';
+        os << " " << p.id << " " << st << " " << p.x << " " << p.y;
+    }
+    return os.str();
+}
+
+bool SocketClient::send_touch_frame(uint64_t ms, const std::vector<TouchPoint>& pts) {
+    return send_line(format_touch_frame(ms, pts));
 }
 
 bool SocketClient::send_pointer(int x, int y, uint32_t buttons) {

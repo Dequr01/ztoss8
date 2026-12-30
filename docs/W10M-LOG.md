@@ -47,3 +47,40 @@
 - Visual screenshot (`1440x2560` RGB) confirmed unmodified W10M 10.0.15254 OOBE `Welcome` screen (`English (United States)`, `Emergency call`, `Next`, Back/Start/Search nav bar, status bar icons).
 - Stopped `w10m-deadman.timer` and `w10m-inhibit.service`, confirmed `ztos-w10m.service` is `disabled`, and ran `sudo reboot` per user request.
 - Root cause of non-working touch: `socket_client.cpp:send_touch()` sent `T <id> <x> <y> <action>`, whereas `rim.cpp:touch_line()` expects `T <ms> <count> <id> <d|m|u|c> <x> <y>`.
+
+## 2026-12-30 — Phase 0 (Post-Reboot), Phase 1 (Pristine), Phase 2 (Touch), Phase 3 (Display), Phase 4 (OOBE)
+- **Post-reboot check**: saved to `docs/perf/post-reboot.md` (0 failed units, `systemd-analyze` 12.713 s, `ztos-bt-addr` before `bluetooth.service`, `ALSA Output = Speaker`, Tailscale online, `wlp1s0` connected, `ztmetro` PID 648 + `/run/user/1001/ztmetro.ctl`).
+- **Pristine snapshot**: `/var/lib/ztos-w10m/drive.pristine` created via `cp -a --reflink=auto` (16G free after snapshot; 15G free during test). Added `scripts/w10m-reset.sh`.
+- **Touch protocol spec (`kernel/src/win32k/rim.cpp:touch_line()`)**:
+  - Line format: `T <ms> <count> [<id> <d|m|u|c> <x> <y>]...`
+  - `ms`: monotonic millisecond timestamp (unsigned 64-bit).
+  - `count`: number of fingers listed (`0..10`, `kFingers`); any previously active finger omitted from the list is automatically lifted.
+  - `id`: contact slot ID (0..9).
+  - `state`: `'d'` down, `'m'` move, `'u'` up, `'c'` cancel (sets `cancelled = true` on `Moment`).
+  - `x, y`: W10M surface coordinates, clamped to `0..screen_w()-1` × `0..screen_h()-1`.
+  - Ring capacity: `64` moments (`Screen::kRing`). Host coalesces motion to `>=8 ms` (`<=125 Hz`).
+- **Touch fix & tests**:
+  - Implemented `format_touch_frame()` / `send_touch_frame()` in `socket_client.cpp` and multi-slot `flush_touch()` in `input_bridge.cpp`.
+  - Expanded `--self-test` covers single touch, two fingers, cancel, and `map_touch_for_mode()` (corners, center, bars) for `letterbox`, `stretch`, and `crop`. PASS on both `qemu-aarch64-static` and S8 (`sudo -u w10m`).
+  - Injected tap on `Date and time` `Next` (`1080, 2270`): `changed=1`, `latency_ms=71`, SHA-256 `a9d333c8...` -> `a6fc6b62...`.
+  - Physical user touch confirmed working (user tapped through `Legal`, `Date and time`, and toggled `Choose settings` privacy switches).
+- **Display mode results** (35-min `w10m-deadman.timer` armed first):
+  - `POCKETNT_SCREEN_SIZE=1440x2960`: W10M compositor `dwm.exe` exited with `0xe0554958` (`"UIX"`) after 15 s — **refused**.
+  - `1440x2560` + `letterbox`: crisp 16:9, 200 px black bars top/bottom, exact touch (bars ignored).
+  - `1440x2560` + `stretch`: fills full `1440x2960` edge-to-edge cleanly, zero clipping, subtle 1.15× vertical stretch, exact touch. **Selected as default.**
+  - `1440x2560` + `crop`: clips left & right edges (`"Date and time"` -> `"ate and time"`), unusable.
+  - Panel screenshots saved in conversation scratch directory (not committed).
+- **OOBE steps**:
+  - `Welcome` -> `Legal` -> `Date and time` -> `Choose settings` (`tap 1080 2250`, `changed=1`, `latency_ms=934`) -> `Cortana` (`Not now`, `tap 180 1910`, `changed=1`, `latency_ms=741`) -> `Apps` (inbox app install spinning).
+  - No credentials entered; no account-mandatory blocker hit yet.
+  - Found crash in inbox-app-install child processes: `pn::sys_NtAccessCheck(pn::Call&)` (`token.cpp`) segfault at `addr=0x988` (`0xc0000005`).
+- **Quick checks & metrics** (during `Apps` step, `stretch` mode):
+  - `presents=4085`, `procs=23`, `load=12.36 11.32 6.44`, `mem=2087/3516MB (avail 1429MB)`, `big=56.9°C`, `lit=57.9°C`, `gpu=57.0°C`, `batt=61%`, `curr=+804 mA`.
+  - Power key inject: `powered=0` then `powered=1` (verified in journal & `host-stats.txt`).
+  - Volume key inject (`175 1/0`): injected cleanly; HUD not visible on `Apps` screen (may be suppressed during OOBE).
+  - Swipe FPS (`Apps` screen): `delta_presents=0 fps=0.0` (Start screen not yet reached).
+  - PipeWire audio: `/run/user/1001` is `0700 zerone`, blocking `w10m` from reaching `pipewire-0` (`0666`).
+  - Wi-Fi: `wlp1s0:wifi:connected` matches Wi-Fi icon shown in W10M status bar.
+  - Rotation: `unknown`.
+- **Service left running** with `w10m-deadman.timer` active (`17:24:52 PKT`).
+- **READY FOR HANDS**

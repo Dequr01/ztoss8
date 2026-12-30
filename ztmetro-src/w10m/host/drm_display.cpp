@@ -21,9 +21,39 @@
 
 namespace ztos::w10m {
 
+DisplayMode parse_display_mode(const std::string& name) {
+    if (name == "stretch") return DisplayMode::Stretch;
+    if (name == "crop") return DisplayMode::Crop;
+    return DisplayMode::Letterbox;
+}
+
+const char* display_mode_name(DisplayMode m) {
+    switch (m) {
+    case DisplayMode::Stretch: return "stretch";
+    case DisplayMode::Crop:    return "crop";
+    default:                   return "letterbox";
+    }
+}
+
 namespace {
 
 constexpr int kBandRows = 128;
+
+Viewport calc_viewport(DisplayMode mode, int panel_w, int panel_h, int src_w, int src_h) {
+    Viewport v{};
+    if (panel_w <= 0 || panel_h <= 0 || src_w <= 0 || src_h <= 0) return v;
+    if (mode == DisplayMode::Stretch) {
+        return {0, 0, panel_w, panel_h};
+    }
+    const double sx = double(panel_w) / src_w;
+    const double sy = double(panel_h) / src_h;
+    const double scale = (mode == DisplayMode::Crop) ? std::max(sx, sy) : std::min(sx, sy);
+    v.w = std::max(1, static_cast<int>(src_w * scale + 0.5));
+    v.h = std::max(1, static_cast<int>(src_h * scale + 0.5));
+    v.x = (panel_w - v.w) / 2;
+    v.y = (panel_h - v.h) / 2;
+    return v;
+}
 
 const char* kVertSrc = R"(#version 300 es
 layout(location = 0) in vec2 aPos;
@@ -463,24 +493,43 @@ void DrmDisplay::shutdown() {
     }
 }
 
+void DrmDisplay::set_display_mode(DisplayMode mode) {
+    std::lock_guard<std::mutex> lk(mu_);
+    mode_ = mode;
+    compute_viewport();
+    if (src_w_ > 0 && src_h_ > 0) {
+        dirty_ = true;
+        dirty_x0_ = 0;
+        dirty_y0_ = 0;
+        dirty_x1_ = src_w_;
+        dirty_y1_ = src_h_;
+    }
+}
+
 void DrmDisplay::compute_viewport() {
     const int sw = src_w_ > 0 ? src_w_ : 1440;
     const int sh = src_h_ > 0 ? src_h_ : 2560;
-    const double scale = std::min(double(panel_w_) / sw, double(panel_h_) / sh);
-    vp_.w = std::max(1, static_cast<int>(sw * scale + 0.5));
-    vp_.h = std::max(1, static_cast<int>(sh * scale + 0.5));
-    vp_.x = (panel_w_ - vp_.w) / 2;
-    vp_.y = (panel_h_ - vp_.h) / 2;
+    vp_ = calc_viewport(mode_, panel_w_, panel_h_, sw, sh);
+}
+
+bool DrmDisplay::map_touch_for_mode(DisplayMode mode, int panel_w, int panel_h,
+                                    int src_w, int src_h, int panel_x, int panel_y,
+                                    int& w10m_x, int& w10m_y) {
+    if (panel_w <= 0 || panel_h <= 0 || src_w <= 0 || src_h <= 0) return false;
+    if (panel_x < 0 || panel_y < 0 || panel_x >= panel_w || panel_y >= panel_h) return false;
+    const Viewport vp = calc_viewport(mode, panel_w, panel_h, src_w, src_h);
+    const int rx = panel_x - vp.x;
+    const int ry = panel_y - vp.y;
+    if (mode == DisplayMode::Letterbox && (rx < 0 || ry < 0 || rx >= vp.w || ry >= vp.h)) {
+        return false;  // ignore touches in black bars
+    }
+    w10m_x = std::clamp(static_cast<int>((static_cast<int64_t>(rx) * src_w + vp.w / 2) / vp.w), 0, src_w - 1);
+    w10m_y = std::clamp(static_cast<int>((static_cast<int64_t>(ry) * src_h + vp.h / 2) / vp.h), 0, src_h - 1);
+    return true;
 }
 
 bool DrmDisplay::map_touch(int panel_x, int panel_y, int& w10m_x, int& w10m_y) const {
-    if (src_w_ <= 0 || src_h_ <= 0 || vp_.w <= 0 || vp_.h <= 0) return false;
-    const int rx = panel_x - vp_.x;
-    const int ry = panel_y - vp_.y;
-    if (rx < 0 || ry < 0 || rx >= vp_.w || ry >= vp_.h) return false;
-    w10m_x = std::clamp(rx * src_w_ / vp_.w, 0, src_w_ - 1);
-    w10m_y = std::clamp(ry * src_h_ / vp_.h, 0, src_h_ - 1);
-    return true;
+    return map_touch_for_mode(mode_, panel_w_, panel_h_, src_w_, src_h_, panel_x, panel_y, w10m_x, w10m_y);
 }
 
 bool DrmDisplay::attach_frame_shm(int w, int h, int stride, int offset, int fd) {
@@ -636,25 +685,52 @@ bool DrmDisplay::present_gles() {
 }
 
 bool DrmDisplay::present_dumb() {
+    Viewport vp;
     {
         std::lock_guard<std::mutex> lk(mu_);
         if (!dirty_) return false;
+        vp = vp_;
         dirty_ = false;
     }
+    std::memset(dumb_map_, 0, dumb_size_);
     const uint8_t* src = src_map_ + src_offset_;
-    for (int dy = 0; dy < vp_.h; ++dy) {
-        const int sy = std::min(src_h_ - 1, dy * src_h_ / vp_.h);
+    const int dy0 = std::max(0, vp.y);
+    const int dy1 = std::min(panel_h_, vp.y + vp.h);
+    const int dx0 = std::max(0, vp.x);
+    const int dx1 = std::min(panel_w_, vp.x + vp.w);
+    for (int py = dy0; py < dy1; ++py) {
+        const int sy = std::clamp((py - vp.y) * src_h_ / vp.h, 0, src_h_ - 1);
         const uint32_t* srow = reinterpret_cast<const uint32_t*>(src + static_cast<size_t>(sy) * src_stride_);
-        uint32_t* drow = reinterpret_cast<uint32_t*>(dumb_map_ + static_cast<size_t>(vp_.y + dy) * dumb_pitch_) + vp_.x;
-        for (int dx = 0; dx < vp_.w; ++dx) {
-            const int sx = std::min(src_w_ - 1, dx * src_w_ / vp_.w);
-            drow[dx] = srow[sx];  // both BGRX / XRGB8888 little-endian (0x00RRGGBB)
+        uint32_t* drow = reinterpret_cast<uint32_t*>(dumb_map_ + static_cast<size_t>(py) * dumb_pitch_);
+        for (int px = dx0; px < dx1; ++px) {
+            const int sx = std::clamp((px - vp.x) * src_w_ / vp.w, 0, src_w_ - 1);
+            drow[px] = srow[sx];  // both BGRX / XRGB8888 little-endian (0x00RRGGBB)
         }
     }
-    drmModeClip clip{static_cast<uint16_t>(vp_.x), static_cast<uint16_t>(vp_.y),
-                     static_cast<uint16_t>(vp_.x + vp_.w), static_cast<uint16_t>(vp_.y + vp_.h)};
+    drmModeClip clip{0, 0, static_cast<uint16_t>(panel_w_), static_cast<uint16_t>(panel_h_)};
     drmModeDirtyFB(drm_fd_, dumb_fb_, &clip, 1);
     return true;
+}
+
+bool DrmDisplay::dump_panel_ppm(const std::string& path) {
+    std::lock_guard<std::mutex> lk(mu_);
+    if (!dumb_map_ || panel_w_ <= 0 || panel_h_ <= 0) return dump_ppm(path);
+    std::string tmp = path + ".tmp";
+    FILE* f = std::fopen(tmp.c_str(), "wb");
+    if (!f) return false;
+    std::fprintf(f, "P6\n%d %d\n255\n", panel_w_, panel_h_);
+    std::vector<uint8_t> row(static_cast<size_t>(panel_w_) * 3);
+    for (int y = 0; y < panel_h_; ++y) {
+        const uint8_t* srow = dumb_map_ + static_cast<size_t>(y) * dumb_pitch_;
+        for (int x = 0; x < panel_w_; ++x) {
+            row[x * 3 + 0] = srow[x * 4 + 2];
+            row[x * 3 + 1] = srow[x * 4 + 1];
+            row[x * 3 + 2] = srow[x * 4 + 0];
+        }
+        std::fwrite(row.data(), 1, row.size(), f);
+    }
+    std::fclose(f);
+    return std::rename(tmp.c_str(), path.c_str()) == 0;
 }
 
 void DrmDisplay::set_power(bool on) {

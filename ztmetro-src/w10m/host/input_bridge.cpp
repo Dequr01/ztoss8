@@ -12,6 +12,7 @@
 #include <poll.h>
 #include <sys/eventfd.h>
 #include <sys/ioctl.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -22,6 +23,12 @@
 namespace ztos::w10m {
 
 namespace {
+
+uint64_t mono_ms() {
+    timespec ts{};
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return static_cast<uint64_t>(ts.tv_sec) * 1000ULL + static_cast<uint64_t>(ts.tv_nsec) / 1000000ULL;
+}
 
 int open_restricted(const char* path, int flags, void*) {
     int fd = ::open(path, flags | O_CLOEXEC);
@@ -167,6 +174,39 @@ void InputBridge::stop() {
     }
 }
 
+void InputBridge::flush_touch(int changed_slot, char changed_state, int cx, int cy) {
+    if (!sock_) return;
+    const uint64_t now = mono_ms();
+    std::vector<TouchPoint> pts;
+    {
+        std::lock_guard<std::mutex> lk(touch_mu_);
+        if (changed_state == 'd') {
+            active_[changed_slot] = {cx, cy};
+        } else if (changed_state == 'm') {
+            if (active_.find(changed_slot) == active_.end()) return;
+            active_[changed_slot] = {cx, cy};
+            if (now - last_motion_ms_ < 8) return;  // coalesce motion to <=125 Hz
+            last_motion_ms_ = now;
+        } else {
+            auto it = active_.find(changed_slot);
+            if (it == active_.end()) return;
+            cx = it->second.first;
+            cy = it->second.second;
+            active_.erase(it);
+        }
+
+        // Emit all currently active contacts plus the lifted/cancelled contact.
+        for (const auto& [slot, xy] : active_) {
+            char st = (slot == changed_slot) ? changed_state : 'm';
+            pts.push_back({slot, st, xy.first, xy.second});
+        }
+        if (changed_state == 'u' || changed_state == 'c') {
+            pts.push_back({changed_slot, changed_state, cx, cy});
+        }
+    }
+    sock_->send_touch_frame(now, pts);
+}
+
 void InputBridge::loop() {
     udev* u = udev_new();
     if (!u) return;
@@ -198,22 +238,20 @@ void InputBridge::loop() {
             const auto type = libinput_event_get_type(ev);
 
             if (type == LIBINPUT_EVENT_TOUCH_DOWN || type == LIBINPUT_EVENT_TOUCH_MOTION) {
-                if (display_ && display_->is_powered() && sock_) {
+                if (display_ && display_->is_powered()) {
                     auto* tev = libinput_event_get_touch_event(ev);
                     const int slot = std::clamp(libinput_event_touch_get_seat_slot(tev), 0, 9);
                     const int px = static_cast<int>(libinput_event_touch_get_x_transformed(tev, display_->panel_width()));
                     const int py = static_cast<int>(libinput_event_touch_get_y_transformed(tev, display_->panel_height()));
                     int wx = 0, wy = 0;
                     if (display_->map_touch(px, py, wx, wy)) {
-                        sock_->send_touch(slot, wx, wy, type == LIBINPUT_EVENT_TOUCH_DOWN ? 0 : 1);
+                        flush_touch(slot, type == LIBINPUT_EVENT_TOUCH_DOWN ? 'd' : 'm', wx, wy);
                     }
                 }
             } else if (type == LIBINPUT_EVENT_TOUCH_UP || type == LIBINPUT_EVENT_TOUCH_CANCEL) {
-                if (sock_) {
-                    auto* tev = libinput_event_get_touch_event(ev);
-                    const int slot = std::clamp(libinput_event_touch_get_seat_slot(tev), 0, 9);
-                    sock_->send_touch(slot, 0, 0, type == LIBINPUT_EVENT_TOUCH_UP ? 2 : 3);
-                }
+                auto* tev = libinput_event_get_touch_event(ev);
+                const int slot = std::clamp(libinput_event_touch_get_seat_slot(tev), 0, 9);
+                flush_touch(slot, type == LIBINPUT_EVENT_TOUCH_UP ? 'u' : 'c', 0, 0);
             } else if (type == LIBINPUT_EVENT_KEYBOARD_KEY) {
                 auto* kev = libinput_event_get_keyboard_event(ev);
                 const uint32_t code = libinput_event_keyboard_get_key(kev);

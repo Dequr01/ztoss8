@@ -113,6 +113,17 @@ struct HostCallbacks {
     std::function<void(bool restart)> on_exit;
 };
 
+struct TouchPoint {
+    int id = 0;
+    char state = 'd';  // 'd' down, 'm' move, 'u' up, 'c' cancel
+    int x = 0;
+    int y = 0;
+};
+
+// Format a touch frame matching pocketnt win32k/rim.cpp touch_line():
+//   T <ms> <count> [<id> <d|m|u|c> <x> <y>]...
+std::string format_touch_frame(uint64_t ms, const std::vector<TouchPoint>& pts);
+
 // Helper: parse a single text line from pocketnt (returns false if unrecognized).
 bool parse_server_line(const std::string& line, int attached_fd, const HostCallbacks& cb);
 
@@ -142,7 +153,7 @@ public:
     // Thread-safe line senders (host -> pocketnt).
     bool send_line(const std::string& line);
     bool send_size(int w, int h);
-    bool send_touch(int id, int x, int y, int action);  // action: 0 down, 1 move, 2 up, 3 cancel
+    bool send_touch_frame(uint64_t ms, const std::vector<TouchPoint>& pts);
     bool send_pointer(int x, int y, uint32_t buttons);
     bool send_key(uint32_t vk, bool down);
     bool send_power(bool down);

@@ -1,18 +1,15 @@
-# W10M First-Boot State
+# W10M State (`shifting-to-w10m`)
 
-- **Branch**: `shifting-to-w10m` (branched from `ef48513`; `main` untouched, nothing pushed)
-- **Phase**: First boot completed (stopped at ~180 s on user request for `sudo reboot`)
-- **S8 Host**: `ztos` (Tailscale) — reboot issued cleanly (`ztos-w10m.service` is `disabled`, so S8 reboots back into `greetd`/`ztmetro`)
-- **Vendored WinDroid**: `WindySha/WinDroid` `main` (`0.7.10-beta2`, `versionCode 22`; PocketNT base `757a4b8bf4e1`)
-- **Image Release Used**: `v0.7.6` (`windows.w10p`, 672,366,957 bytes)
-- **SHA-256 Verified (PC & S8)**: `699642fe3120616318868dd790d2729b856e0faeaf6e6513431a5ec1a80624f9`
-- **Unpack Result**: `w10m-pack unpack` — 7,650 files, 2,611,233,045 bytes (`2.5G`), 63 blocks, 5 threads, **106.3 s** (19G free remaining on `/`)
-- **Self-Test (as `w10m` user on S8)**: `[ztos-w10m-host] self-test PASS`, `ldd` 0 missing libs (`pocketnt` static)
-- **First Boot Result**: **BOOTED REAL W10M 10.0.15254 ARM64 TO OOBE `Welcome` SCREEN**
-  - Peak W10M processes: 23 (`0` restarts)
-  - Frames presented: `86` (`drm-dumb-cpu`, `1440x2960` panel, `1440x2560` W10M surface)
-  - Verified screenshot captured (`1440x2560` RGB): shows real W10M status bar (no-SIM, Wi-Fi, battery), `Welcome`, `English (Philippines)`, `English (United States)`, `Emergency call`, `Next`, and Back/Start/Search nav bar
-  - **Root cause found — Touch not working**: `socket_client.cpp:send_touch()` sends `T <id> <x> <y> <action>`, while `pocketnt` `win32k/rim.cpp:touch_line()` expects `T <ms> <count> <id> <d|m|u|c> <x> <y> ...` (so every touch event was dropped).
-  - **Display dimensions**: W10M runs fixed `1440x2560` (16:9); S8 panel is `1440x2960` (18.5:9), so `drm_display.cpp` centers `1440x2560` with 200 px top/bottom black borders.
-  - **Minor systemd note**: `StartLimitIntervalSec=30` belonged in `[Unit]`, not `[Service]` (harmless warning).
-- **S8 State**: `sudo reboot` issued; `w10m-deadman.timer` and `w10m-inhibit.service` stopped; `ztos-w10m.service` disabled.
+- **Branch**: `shifting-to-w10m` (`main` untouched, nothing pushed)
+- **Status**: **READY FOR HANDS** (W10M left running on S8; `w10m-deadman.timer` armed to auto-restore `greetd`/`ztmetro` at `17:24:52 PKT`)
+- **Pristine Snapshot**: `/var/lib/ztos-w10m/drive.pristine` (`15G` free on `/` after test logs)
+- **Reset Script**: `scripts/w10m-reset.sh`
+- **Image**: `v0.7.6/windows.w10p` (`672,366,957` B, SHA-256 `699642fe3120616318868dd790d2729b856e0faeaf6e6513431a5ec1a80624f9`)
+- **Display**:
+  - `1440x2960` native W10M: **refused by W10M compositor** (`dwm.exe` exited `0xe0554958` `"UIX"` after 15 s)
+  - `1440x2560` host modes tested (`letterbox`, `stretch`, `crop`): chose **`stretch`** as default in `device-scripts/ztos-w10m-session` (full `1440x2960` panel fill, zero clipping, exact touch mapping)
+- **Touch**: Fixed `socket_client.cpp` to emit exact `rim.cpp:touch_line()` format (`T <ms> <count> [<id> <d|m|u|c> <x> <y>]...`) with multi-slot tracking & 8 ms coalescing. Self-test PASS on QEMU & S8. Physical touchscreen and injected taps both verified (`71 ms` latency on `Welcome`/`Date and time` `Next`).
+- **OOBE**: Passed `Welcome` -> `Legal` -> `Date and time` -> `Choose settings` -> `Cortana` (`Not now`) -> `Apps` (final inbox app install). No Microsoft account credentials entered.
+- **Open Blocking Bugs Found**:
+  1. `pn::sys_NtAccessCheck(pn::Call&)` in `token.cpp` segfaults at `addr=0x988` during inbox app registration child processes (`Apps` step spins while retrying; `POCKETNT.SETUP` still pending).
+  2. `/run/user/1001` is `0700` (`drwx------ zerone`), blocking sandboxed user `w10m` from reaching `pipewire-0` (`0666`).

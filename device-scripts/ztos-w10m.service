@@ -2,6 +2,8 @@
 Description=ztOS Windows 10 Mobile Hybrid Session Host
 After=systemd-user-sessions.service sound.target bluetooth.target NetworkManager.service
 Conflicts=greetd.service
+StartLimitIntervalSec=30
+StartLimitBurst=3
 
 [Service]
 Type=simple
@@ -11,9 +13,7 @@ SupplementaryGroups=video render input audio
 ExecStart=/usr/local/bin/ztos-w10m-session
 Restart=on-failure
 RestartSec=3
-StartLimitIntervalSec=30
-StartLimitBurst=3
-StandardInput=tty
+StandardInput=null
 StandardOutput=journal
 StandardError=journal
 TTYPath=/dev/tty1

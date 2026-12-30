@@ -1,17 +1,27 @@
 // Direct DRM/KMS + GBM/EGL/GLES 3.0 display presenter with dumb-buffer CPU fallback.
-// Auto-discovers primary connected DRM card and backlight sysfs entry (zero device hardcoding).
+// Supports Letterbox, Stretch, and Crop display modes with exact matching touch mapping.
 #pragma once
 
 #include "protocol.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <mutex>
 #include <string>
 
 namespace ztos::w10m {
 
+enum class DisplayMode {
+    Letterbox,  // aspect-fit centered, black bars, touches in bars ignored
+    Stretch,    // fill entire panel (slight aspect stretch)
+    Crop,       // aspect-fill centered, edges cropped to fill panel
+};
+
+DisplayMode parse_display_mode(const std::string& name);
+const char* display_mode_name(DisplayMode m);
+
 struct Viewport {
-    int x = 0, y = 0, w = 0, h = 0;  // panel coordinates of the scaled W10M image
+    int x = 0, y = 0, w = 0, h = 0;  // panel destination rect of W10M surface (may exceed panel for Crop)
 };
 
 class DrmDisplay {
@@ -26,6 +36,9 @@ public:
     bool init();
     void shutdown();
 
+    void set_display_mode(DisplayMode mode);
+    DisplayMode display_mode() const { return mode_; }
+
     // Attach PNTF shared memory framebuffer received from pocketnt.
     bool attach_frame_shm(int w, int h, int stride, int offset, int fd);
     void mark_dirty(const DirtyRect& r);
@@ -39,13 +52,21 @@ public:
 
     int panel_width() const { return panel_w_; }
     int panel_height() const { return panel_h_; }
+    int src_width() const { return src_w_; }
+    int src_height() const { return src_h_; }
     Viewport viewport() const { return vp_; }
 
-    // Map raw panel touch coordinate -> W10M surface coordinate (returns false if outside viewport).
+    // Pure coordinate mapping helper (public for unit/self-testing).
+    static bool map_touch_for_mode(DisplayMode mode, int panel_w, int panel_h,
+                                   int src_w, int src_h, int panel_x, int panel_y,
+                                   int& w10m_x, int& w10m_y);
+
+    // Map raw panel touch coordinate -> W10M surface coordinate (returns false if in black bars).
     bool map_touch(int panel_x, int panel_y, int& w10m_x, int& w10m_y) const;
 
-    uint64_t present_count() const { return present_count_; }
+    uint64_t present_count() const { return present_count_.load(std::memory_order_relaxed); }
     bool dump_ppm(const std::string& path);
+    bool dump_panel_ppm(const std::string& path);
 
     const std::string& backend_name() const { return backend_; }
 
@@ -66,6 +87,7 @@ private:
     void* mode_info_ = nullptr;  // drmModeModeInfo*
     void* saved_crtc_ = nullptr; // drmModeCrtc*
 
+    DisplayMode mode_ = DisplayMode::Letterbox;
     int panel_w_ = 1440, panel_h_ = 2560;
     int src_w_ = 0, src_h_ = 0, src_stride_ = 0, src_offset_ = 0;
     uint8_t* src_map_ = nullptr;
@@ -89,7 +111,7 @@ private:
     uint64_t dumb_size_ = 0;
     uint8_t* dumb_map_ = nullptr;
 
-    // GBM/EGL/GLES state (opaque pointers to keep header clean)
+    // GBM/EGL/GLES state
     void* gbm_dev_ = nullptr;
     void* gbm_surf_ = nullptr;
     void* egl_dpy_ = nullptr;
