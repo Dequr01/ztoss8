@@ -258,7 +258,7 @@ cmd_w10m() {
 		-DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld --gcc-toolchain=$SYSROOT/usr" \
 		-DCMAKE_BUILD_TYPE=Release
 	cmake --build "$out_h" -j "$(nproc)"
-	file "$out_k/pocketnt" "$out_k/pntsetup" "$out_h/ztos-w10m-host"
+	file "$out_k/pocketnt" "$out_k/pntsetup" "$out_k/pntgpu" "$out_h/ztos-w10m-host"
 }
 
 [ $# -ge 1 ] || usage

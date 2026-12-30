@@ -30,13 +30,16 @@ if(ANDROID)
   target_link_options(pntsetup PRIVATE -static)
 endif()
 
-# The process with the phone's Vulkan driver: an ordinary Android program, for Android 13 (Vulkan
-# 1.3) and later. On older versions it does not start, and there is only the software adapter.
+# The process with the phone's Vulkan driver (Vulkan 1.3+).
+# If unavailable at runtime or rejected by self-test, pocketnt falls back to WARP.
+file(GLOB PNTGPU_SOURCES CONFIGURE_DEPENDS driver/gpu/*.cpp)
+add_executable(pntgpu ${PNTGPU_SOURCES})
 if(ANDROID)
-  file(GLOB PNTGPU_SOURCES CONFIGURE_DEPENDS driver/gpu/*.cpp)
-  add_executable(pntgpu ${PNTGPU_SOURCES})
   target_compile_options(pntgpu PRIVATE --target=aarch64-linux-android33
     -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
   target_link_options(pntgpu PRIVATE --target=aarch64-linux-android33 -static-libstdc++)
-  target_link_libraries(pntgpu PRIVATE vulkan)
+else()
+  target_compile_options(pntgpu PRIVATE
+    -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
 endif()
+target_link_libraries(pntgpu PRIVATE vulkan)
