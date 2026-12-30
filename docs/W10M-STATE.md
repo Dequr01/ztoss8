@@ -1,15 +1,26 @@
 # W10M State (`shifting-to-w10m`)
 
-- **Branch**: `shifting-to-w10m` (`main` untouched, nothing pushed)
-- **Status**: **READY FOR HANDS** (W10M left running on S8; `w10m-deadman.timer` armed to auto-restore `greetd`/`ztmetro` at `17:24:52 PKT`)
-- **Pristine Snapshot**: `/var/lib/ztos-w10m/drive.pristine` (`15G` free on `/` after test logs)
-- **Reset Script**: `scripts/w10m-reset.sh`
+- **Branch**: `shifting-to-w10m` (`main` untouched at `ef48513`, nothing pushed)
+- **Status**: **RUNNING ON START / SETTINGS WITH MALI-G71 GPU** (`w10m-deadman4.timer` armed to auto-restore `greetd`/`ztmetro` at `18:21:15 PKT`)
+- **Snapshots**:
+  - Pristine: `/var/lib/ztos-w10m/drive.pristine` (`2.6G`)
+  - Post-OOBE: `/var/lib/ztos-w10m/drive.after-oobe` (`3.4G`, `10G` free on `/`)
+- **Reset Script**: `scripts/w10m-reset.sh` (default: `drive.pristine`; `--after-oobe`: `drive.after-oobe`)
 - **Image**: `v0.7.6/windows.w10p` (`672,366,957` B, SHA-256 `699642fe3120616318868dd790d2729b856e0faeaf6e6513431a5ec1a80624f9`)
-- **Display**:
-  - `1440x2960` native W10M: **refused by W10M compositor** (`dwm.exe` exited `0xe0554958` `"UIX"` after 15 s)
-  - `1440x2560` host modes tested (`letterbox`, `stretch`, `crop`): chose **`stretch`** as default in `device-scripts/ztos-w10m-session` (full `1440x2960` panel fill, zero clipping, exact touch mapping)
-- **Touch**: Fixed `socket_client.cpp` to emit exact `rim.cpp:touch_line()` format (`T <ms> <count> [<id> <d|m|u|c> <x> <y>]...`) with multi-slot tracking & 8 ms coalescing. Self-test PASS on QEMU & S8. Physical touchscreen and injected taps both verified (`71 ms` latency on `Welcome`/`Date and time` `Next`).
-- **OOBE**: Passed `Welcome` -> `Legal` -> `Date and time` -> `Choose settings` -> `Cortana` (`Not now`) -> `Apps` (final inbox app install). No Microsoft account credentials entered.
-- **Open Blocking Bugs Found**:
-  1. `pn::sys_NtAccessCheck(pn::Call&)` in `token.cpp` segfaults at `addr=0x988` during inbox app registration child processes (`Apps` step spins while retrying; `POCKETNT.SETUP` still pending).
-  2. `/run/user/1001` is `0700` (`drwx------ zerone`), blocking sandboxed user `w10m` from reaching `pipewire-0` (`0666`).
+- **Display & Flicker Fix**:
+  - `1440x2960` native W10M: refused by W10M compositor (`dwm.exe` exited `0xe0554958` `"UIX"`).
+  - `1440x2560` scaled `stretch` onto `1440x2960` panel (default).
+  - Presenter: `drm-dumb-2buf-vblank` (double-buffered dumb buffers, one-time `SETCRTC`, `drmModePageFlip` on vblank, bars drawn once, row `std::memcpy` fast path). `setcrtc=1`, `pageflip=presents`, `dirtyfb=0`, `atomic=0`. Host CPU dropped `48.1%` → `6.5%`. Details in `docs/W10M-FLASH.md`.
+- **GPU Acceleration (Mali-G71 MC20)**:
+  - Installed `vulkan-panfrost 1:26.3.3-1`, `mesa 1:26.3.3-1`, `vulkan-headers 1:1.4.370.0-1`.
+  - Enabled Linux build of `pntgpu` (`CMakeLists.txt`, `<cmath>`/`<csignal>` in `driver/gpu/server.cpp`), deployed to `/usr/local/bin/pntgpu`.
+  - `pntgpu --probe` passed (`ok`) with `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1` and `POCKETNT_GPU_LACKS=ok` (`VK_KHR_external_memory_fd`, Vulkan `1.3.363`).
+  - `POCKETNT_GPU=apps` verified active for `dwm.exe`, `Start`, and apps (`3` `pntgpu` processes running, `cr=0`, `dwmr=0`, swipe FPS `0.0` → `17.2 fps`, load `22.47` → `5.40`, thermals `57.9°C` → `53.0°C`).
+- **Audio (Sandboxed PipeWire)**:
+  - Dedicated socket `/run/ztos-w10m/pipewire-0` (`660 zerone:w10m`, dir `2750 zerone:w10m`) configured via `/home/zerone/.config/pipewire/pipewire.conf`.
+  - `/run/user/1001` untouched (`700 zerone:zerone`, no ACL).
+  - `pw-cli info 0` and 440 Hz `pw-play` both PASS as user `w10m`.
+- **OOBE & Crashes**:
+  - `NtAccessCheck` (`addr=0x988`) crash fixed in `trap.cpp` (`2360425`) + guarded in `token.cpp` (`0b96039`).
+  - Provisioning completed with `cr=0` and `dwmr=0`; Start screen verified (~13m 20s from post-fix boot).
+- **Touch**: Exact `rim.cpp:touch_line()` protocol (`T <ms> <count> [<id> <d|m|u|c> <x> <y>]...`), multi-slot tracking, 8 ms coalescing, self-test PASS.

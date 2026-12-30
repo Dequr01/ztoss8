@@ -84,3 +84,34 @@
   - Rotation: `unknown`.
 - **Service left running** with `w10m-deadman.timer` active (`17:24:52 PKT`).
 - **READY FOR HANDS**
+
+## 2026-12-30 — NtAccessCheck Fix, Provisioning to Start, Flicker Fix, Audio Socket & Mali-G71 GPU
+- **Phase 0 (Pre-fix Crash & Flicker Counts)**:
+  - `60` identical `NtAccessCheck` crashes in `11.79 min` (`5.09/min`, `addr=0x988 pc=0x4e0ff4 lr=0x553018`).
+  - `dwm` restarts: `1` (`0.08/min`, `0xe0464645`).
+  - `presents/s` average: `8.10` (`5725 / 707 s`), mismatching crash rate (`0.085/s`).
+- **Phase 1 & 2 (Root Cause & Fix)**:
+  - `svchost.exe` DNS lookup triggered static glibc `dlopen("libnss_*.so.2")` + `libc.so.6` outside `install_seccomp()` snapshot; host `svc #0` calls trapped into `on_sigsys()` and misrouted as Windows syscall #0 (`NtAccessCheck`).
+  - Root-cause fix committed in `2360425` (`ztmetro-src/w10m/kernel/src/trap.cpp:on_sigsys()`).
+  - Defensive guards + `--self-test` committed in `0b96039` (`token.cpp`, `host/main.cpp`).
+- **Phase 3 (Provisioning Complete & `drive.after-oobe`)**:
+  - Post-fix boot started `17:16:35 PKT`; user confirmed Start screen at `17:29:55 PKT` (`~13m 20s`), visually verified in `start-screen.png` & `post-oobe-boot.png`.
+  - `cr=0`, `dwmr=0`, `35` `pocketnt` procs, `mem=2869/3516MB`, `load=22.47 15.39 10.01`, `tz0/1/6=57.9/57.9/57.0°C`, `batt=80%`, `curr=+792 mA`.
+  - Snapshot `/var/lib/ztos-w10m/drive.after-oobe` created (`3.4G`, `11G` free after snapshot). Updated `scripts/w10m-reset.sh` with `--after-oobe`.
+- **Phase 4 (Flicker Fix & Verification)**:
+  - Root cause: `drm_display.cpp:present_dumb()` called `std::memset(dumb_map_, 0, dumb_size_)` on a single live scanout buffer on every dirty frame (`card1` `exynos-drm` / `card2` `panfrost` split).
+  - Implemented double-buffered `dumb_[2]`, one-time `SETCRTC`, `drmModePageFlip` on vblank, bars drawn once, row `std::memcpy` fast path, and DRM ioctl counters (`setcrtc`, `pageflip`, `dirtyfb`, `atomic`).
+  - Deployed (`self-test PASS`); `backend=drm-dumb-2buf-vblank`, `setcrtc=1`, `pageflip=248` (`dirtyfb=0`, `atomic=0`), 10-frame idle `panelshot` `mean_luma=27.2–28.4` (`0` black frames), host CPU `48.1%` → `6.5%`. Wrote `docs/W10M-FLASH.md`.
+- **Phase 5 (Dedicated PipeWire Socket for `w10m`)**:
+  - Created `/run/ztos-w10m` (`2750 zerone:w10m`) and `/home/zerone/.config/pipewire/pipewire.conf` exposing `/run/ztos-w10m/pipewire-0` (`mode = 0660`, `660 zerone:w10m`).
+  - Verified `/run/user/1001` untouched (`700 zerone:zerone`, no ACL).
+  - `pw-cli info 0` PASS and 0.5 s 440 Hz `pw-play` PASS as user `w10m`.
+  - Updated `device-scripts/ztos-w10m-session` (`PIPEWIRE_RUNTIME_DIR=/run/ztos-w10m`) and `device-scripts/ztos-w10m.service` (`ReadWritePaths=... -/run/ztos-w10m`).
+  - Note: `/etc/tmpfiles.d/ztos-w10m.conf` was not applied via `systemd-tmpfiles` due to `/` ownership warning (`alarm` vs `root`); directory created directly (`2750 zerone:w10m`).
+- **GPU Acceleration (Mali-G71 MC20)**:
+  - Installed `mesa 1:26.3.3-1`, `vulkan-panfrost 1:26.3.3-1`, `vulkan-headers 1:1.4.370.0-1` (`10G` free on `/`).
+  - Enabled `pntgpu` on Linux (`CMakeLists.txt`, `<cmath>` + `<csignal>` in `driver/gpu/server.cpp`, `tools/s8-cross.sh`).
+  - `pntgpu --probe` PASS (`ok`) with `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1` + `POCKETNT_GPU_LACKS=ok` (`Mali-G71 MC20`, Vulkan `1.3.363`, zero-copy `VK_KHR_external_memory_fd`).
+  - Exported `POCKETNT_GPU=apps` in `device-scripts/ztos-w10m-session` → confirmed `dwm.exe (64-bit) drawn by GPU Mali-G71 MC20` and `[start] drawn by GPU Mali-G71 MC20` (`3` `pntgpu` processes).
+  - Metrics on GPU session (Settings → Display open, live scroll): `cr=0`, `dwmr=0`, `setcrtc=1`, `pageflip=296`, `dirtyfb=0`, `atomic=0`, swipe FPS `0.0` → **`17.2 fps`**, `load=5.40 9.72 11.60`, `mem=2598/3516MB`, `tz0/1/6=53.1/53.1/53.0°C`, `batt=89%`, `curr=+704 mA`.
+  - Active dead-man timer: `w10m-deadman4.timer` (`18:21:15 PKT`).

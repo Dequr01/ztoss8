@@ -3,7 +3,10 @@ set -euo pipefail
 
 export ZTOW10M_DIR="${ZTOW10M_DIR:-/var/lib/ztos-w10m}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-export PIPEWIRE_RUNTIME_DIR="${PIPEWIRE_RUNTIME_DIR:-/run/user/1001}"
+export PIPEWIRE_RUNTIME_DIR="${PIPEWIRE_RUNTIME_DIR:-/run/ztos-w10m}"
+export POCKETNT_GPU="${POCKETNT_GPU:-apps}"
+export PAN_I_WANT_A_BROKEN_VULKAN_DRIVER="${PAN_I_WANT_A_BROKEN_VULKAN_DRIVER:-1}"
+export POCKETNT_GPU_LACKS="${POCKETNT_GPU_LACKS:-ok}"
 
 if [ -d "$ZTOW10M_DIR/drive/c/Windows/System32" ]; then
     ROOT_ARG="$ZTOW10M_DIR/drive/c"
