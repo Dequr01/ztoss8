@@ -21,9 +21,14 @@
 namespace {
 
 volatile sig_atomic_t g_stop = 0;
+volatile sig_atomic_t g_shot = 0;
 
 void handle_signal(int) {
     g_stop = 1;
+}
+
+void handle_usr1(int) {
+    g_shot = 1;
 }
 
 int run_self_test() {
@@ -83,6 +88,7 @@ int main(int argc, char** argv) {
 
     std::string session = "ztos-w10m";
     std::string data_dir = "/var/lib/ztos-w10m";
+    std::string drive_override;
     std::string pocketnt_bin = "/usr/local/bin/pocketnt";
     bool spawn_kernel = true;
     uint16_t ipc_port = 47100;
@@ -97,6 +103,7 @@ int main(int argc, char** argv) {
         }
         if (a == "--session" && i + 1 < argc) session = argv[++i];
         else if (a == "--dir" && i + 1 < argc) data_dir = argv[++i];
+        else if (a == "--root" && i + 1 < argc) drive_override = argv[++i];
         else if (a == "--kernel" && i + 1 < argc) pocketnt_bin = argv[++i];
         else if (a == "--no-spawn") spawn_kernel = false;
         else if (a == "--ipc-port" && i + 1 < argc) ipc_port = static_cast<uint16_t>(std::atoi(argv[++i]));
@@ -106,12 +113,13 @@ int main(int argc, char** argv) {
     if (const char* env_dir = std::getenv("ZTOW10M_DIR"); env_dir && *env_dir) {
         data_dir = env_dir;
     }
-    const std::string drive_dir = data_dir + "/drive";
+    const std::string drive_dir = !drive_override.empty() ? drive_override : (data_dir + "/drive");
     const char* home_env = std::getenv("HOME");
     const std::string home_dir = home_env ? home_env : "/home/zerone";
 
     std::signal(SIGINT, handle_signal);
     std::signal(SIGTERM, handle_signal);
+    std::signal(SIGUSR1, handle_usr1);
 
     StorageBridge storage;
     storage.setup_unified_folders(drive_dir, home_dir);
@@ -132,6 +140,7 @@ int main(int argc, char** argv) {
     if (spawn_kernel) {
         child = ::fork();
         if (child == 0) {
+            std::string log_path = data_dir + "/pocketnt.log";
             ::setenv("POCKETNT_SCREEN_SIZE", "1440x2560", 0);
             ::setenv("POCKETNT_GPU", "0", 0);
             ::setenv("POCKETNT_PROCESSES", "0", 0);  // no Android 32-process limit on Linux
@@ -139,6 +148,7 @@ int main(int argc, char** argv) {
                     "--boot",
                     "--root", drive_dir.c_str(),
                     "--session", session.c_str(),
+                    "--log", log_path.c_str(),
                     nullptr);
             std::perror("[w10m-host] exec pocketnt failed");
             _exit(127);
@@ -216,9 +226,27 @@ int main(int argc, char** argv) {
 
     std::thread sock_th([&]() { sock.run_loop(cb); g_stop = 1; });
 
+    const std::string stats_path = data_dir + "/host-stats.txt";
+    const std::string shot_path = data_dir + "/screenshot.ppm";
+    int loops = 0;
     while (!g_stop) {
+        if (g_shot) {
+            g_shot = 0;
+            if (display.dump_ppm(shot_path))
+                std::fprintf(stderr, "[w10m-host] screenshot saved: %s\n", shot_path.c_str());
+        }
         if (!display.present_if_dirty()) {
             ::usleep(4000);
+        }
+        if (++loops % 1000 == 0) {
+            if (FILE* sf = std::fopen(stats_path.c_str(), "w")) {
+                std::fprintf(sf, "presents=%llu backend=%s panel=%dx%d powered=%d\n",
+                             static_cast<unsigned long long>(display.present_count()),
+                             display.backend_name().c_str(),
+                             display.panel_width(), display.panel_height(),
+                             display.is_powered() ? 1 : 0);
+                std::fclose(sf);
+            }
         }
     }
 

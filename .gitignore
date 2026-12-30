@@ -26,3 +26,6 @@ Module.symvers
 modules.order
 .tmp_versions/
 *.dtbo
+
+# Proprietary Windows 10 Mobile image pack (never commit)
+*.w10p

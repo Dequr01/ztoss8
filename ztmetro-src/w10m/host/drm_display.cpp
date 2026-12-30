@@ -543,7 +543,31 @@ bool DrmDisplay::present_if_dirty() {
         std::lock_guard<std::mutex> lk(mu_);
         if (!dirty_) return false;
     }
-    return use_gles_ ? present_gles() : present_dumb();
+    const bool ok = use_gles_ ? present_gles() : present_dumb();
+    if (ok) present_count_.fetch_add(1, std::memory_order_relaxed);
+    return ok;
+}
+
+bool DrmDisplay::dump_ppm(const std::string& path) {
+    std::lock_guard<std::mutex> lk(mu_);
+    if (!src_map_ || src_w_ <= 0 || src_h_ <= 0) return false;
+    std::string tmp = path + ".tmp";
+    FILE* f = std::fopen(tmp.c_str(), "wb");
+    if (!f) return false;
+    std::fprintf(f, "P6\n%d %d\n255\n", src_w_, src_h_);
+    std::vector<uint8_t> row(static_cast<size_t>(src_w_) * 3);
+    const uint8_t* src = src_map_ + src_offset_;
+    for (int y = 0; y < src_h_; ++y) {
+        const uint8_t* srow = src + static_cast<size_t>(y) * src_stride_;
+        for (int x = 0; x < src_w_; ++x) {
+            row[x * 3 + 0] = srow[x * 4 + 2];  // R
+            row[x * 3 + 1] = srow[x * 4 + 1];  // G
+            row[x * 3 + 2] = srow[x * 4 + 0];  // B
+        }
+        std::fwrite(row.data(), 1, row.size(), f);
+    }
+    std::fclose(f);
+    return std::rename(tmp.c_str(), path.c_str()) == 0;
 }
 
 bool DrmDisplay::present_gles() {

@@ -44,6 +44,9 @@ public:
     // Map raw panel touch coordinate -> W10M surface coordinate (returns false if outside viewport).
     bool map_touch(int panel_x, int panel_y, int& w10m_x, int& w10m_y) const;
 
+    uint64_t present_count() const { return present_count_; }
+    bool dump_ppm(const std::string& path);
+
     const std::string& backend_name() const { return backend_; }
 
 private:
@@ -103,6 +106,7 @@ private:
     std::mutex mu_;
     bool dirty_ = false;
     int dirty_x0_ = 0, dirty_y0_ = 0, dirty_x1_ = 0, dirty_y1_ = 0;
+    std::atomic<uint64_t> present_count_{0};
 };
 
 }  // namespace ztos::w10m

@@ -5,9 +5,14 @@ Conflicts=greetd.service
 
 [Service]
 Type=simple
+User=w10m
+Group=w10m
+SupplementaryGroups=video render input audio
 ExecStart=/usr/local/bin/ztos-w10m-session
 Restart=on-failure
-RestartSec=2
+RestartSec=3
+StartLimitIntervalSec=30
+StartLimitBurst=3
 StandardInput=tty
 StandardOutput=journal
 StandardError=journal
@@ -15,6 +20,13 @@ TTYPath=/dev/tty1
 TTYReset=yes
 TTYVHangup=yes
 Environment=ZTOW10M_DIR=/var/lib/ztos-w10m
+Environment=HOME=/var/lib/ztos-w10m
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/ztos-w10m /dev/dri /dev/input /sys/class/backlight
+InaccessiblePaths=-/efs -/mnt/vendor
 
 [Install]
 WantedBy=graphical.target
