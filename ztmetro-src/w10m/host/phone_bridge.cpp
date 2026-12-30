@@ -70,6 +70,7 @@ void PhoneBridge::force_sync_all() {
     poll_timezone();
     poll_network();
     poll_wifi();
+    poll_ril();
 }
 
 void PhoneBridge::handle_wifi_action(const std::string& arg) {
@@ -188,6 +189,32 @@ void PhoneBridge::poll_wifi() {
     sock_->send_wifi_list(on, entries);
 }
 
+void PhoneBridge::poll_ril() {
+    if (!sock_) return;
+    int sim_present = 0, reg_state = 0, rssi_dbm = -113;
+    std::string op_name, imei;
+
+    // Query /run/ztos-modemd.sock if active (read-only status; IMEI kept strictly in RAM, never logged).
+    std::string raw = run_capture("test -S /run/ztos-modemd.sock && printf 'STATUS\\n' | socat -t1 - UNIX-CONNECT:/run/ztos-modemd.sock 2>/dev/null || true");
+    if (!raw.empty()) {
+        std::istringstream is(raw);
+        std::string line;
+        while (std::getline(is, line)) {
+            if (line.rfind("sim=", 0) == 0) sim_present = (line.find("1") != std::string::npos || line.find("ready") != std::string::npos) ? 1 : 0;
+            else if (line.rfind("reg=", 0) == 0) reg_state = std::atoi(line.c_str() + 4);
+            else if (line.rfind("rssi=", 0) == 0) rssi_dbm = std::atoi(line.c_str() + 5);
+            else if (line.rfind("operator=", 0) == 0) op_name = line.substr(9);
+            else if (line.rfind("imei=", 0) == 0) imei = line.substr(5);
+        }
+    }
+    std::string sig = std::to_string(sim_present) + "|" + std::to_string(reg_state) + "|" +
+                      std::to_string(rssi_dbm) + "|" + op_name + "|" + (imei.empty() ? "0" : "1");
+    if (sig != last_ril_sig_) {
+        last_ril_sig_ = sig;
+        sock_->send_ril_status(sim_present, reg_state, rssi_dbm, op_name, imei);
+    }
+}
+
 void PhoneBridge::loop() {
     int tick = 0;
     while (!stop_.load()) {
@@ -195,6 +222,9 @@ void PhoneBridge::loop() {
             poll_battery();
             poll_timezone();
             poll_network();
+        }
+        if (tick % 10 == 0) {
+            poll_ril();
         }
         if (wifi_scan_req_.exchange(false) || tick % 15 == 0) {
             poll_wifi();

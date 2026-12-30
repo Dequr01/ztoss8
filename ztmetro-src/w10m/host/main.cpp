@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <poll.h>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -156,6 +157,26 @@ int run_self_test() {
         ++fails;
     }
 
+    // 9. Brightness scaling & dirty-row clamping checks
+    int r0 = -1, r1 = -1;
+    DrmDisplay::clamp_row_range(-5, 3000, 0, 2960, r0, r1);
+    if (DrmDisplay::scale_brightness(1, 2916) < 1 ||
+        DrmDisplay::scale_brightness(100, 2916) != 2916 ||
+        DrmDisplay::scale_brightness(50, 2916) != 1458 ||
+        r0 != 0 || r1 != 2960) {
+        std::fprintf(stderr, "[self-test] FAIL brightness/row-clamp checks\n");
+        ++fails;
+    }
+
+    // 10. Brightness callback parser check (Y <pct>)
+    int got_bright = -1;
+    cb.on_brightness = [&](int pct) { got_bright = pct; };
+    parse_server_line("Y 42", -1, cb);
+    if (got_bright != 42) {
+        std::fprintf(stderr, "[self-test] FAIL brightness line parse (%d)\n", got_bright);
+        ++fails;
+    }
+
     if (fails == 0) {
         std::printf("[ztos-w10m-host] self-test PASS\n");
         return 0;
@@ -225,16 +246,25 @@ void exec_inject_cmd(const std::string& line,
             std::fprintf(stderr, "[w10m-inject] key %u %u\n", vk, down);
         }
     } else if (cmd == "power") {
+        const bool next_on = !display.is_powered();
         sock.send_power(true);
         ::usleep(40000);
         sock.send_power(false);
-        display.set_power(!display.is_powered());
-        std::fprintf(stderr, "[w10m-inject] power toggled powered=%d\n", display.is_powered() ? 1 : 0);
+        sock.send_display_state(next_on);
+        display.set_power(next_on);
+        std::fprintf(stderr, "[w10m-inject] power toggled powered=%d\n", next_on ? 1 : 0);
     } else if (cmd == "mode") {
         std::string m;
         if (is >> m) {
             display.set_display_mode(parse_display_mode(m));
             std::fprintf(stderr, "[w10m-inject] display_mode=%s\n", display_mode_name(display.display_mode()));
+        }
+    } else if (cmd == "bright") {
+        int pct = 50;
+        if (is >> pct) {
+            display.set_brightness_percent(pct);
+            sock.send_brightness(display.brightness_percent());
+            std::fprintf(stderr, "[w10m-inject] brightness=%d%%\n", display.brightness_percent());
         }
     } else if (cmd == "shot") {
         std::string p;
@@ -354,7 +384,11 @@ int main(int argc, char** argv) {
 
     input.set_power_callback([&](bool down) {
         sock.send_power(down);
-        if (down) display.set_power(!display.is_powered());
+        if (down) {
+            const bool next_on = !display.is_powered();
+            sock.send_display_state(next_on);
+            display.set_power(next_on);
+        }
     });
 
     ipc.set_incoming_call_cb([&](const std::string& number) {
@@ -374,6 +408,7 @@ int main(int argc, char** argv) {
     ipc.start(ipc_port);
 
     sock.send_size(scr_w, scr_h);
+    sock.send_brightness(display.brightness_percent());
     camera.report_caps();
     phone.force_sync_all();
 
@@ -389,8 +424,10 @@ int main(int argc, char** argv) {
     cb.on_audio_in = [&](bool recording, int fd) { audio.attach_mic(fd, recording); };
     cb.on_camera = [&](const CameraReq& req, int fd) { camera.handle_request(req, fd); };
     cb.on_vibrate = [&](int strength) { input.set_vibration(strength); };
+    cb.on_brightness = [&](int pct) { display.set_brightness_percent(pct); };
     cb.on_shell_action = [&](const std::string& verb, const std::string& arg) {
         if (verb == "W") phone.handle_wifi_action(arg);
+        else if (verb == "Y") display.set_brightness_percent(std::atoi(arg.c_str()));
     };
     cb.on_exit = [&](bool /*restart*/) { g_stop = 1; sock.stop(); };
 
@@ -439,12 +476,23 @@ int main(int argc, char** argv) {
             if (display.dump_ppm(shot_path))
                 std::fprintf(stderr, "[w10m-host] screenshot saved: %s\n", shot_path.c_str());
         }
-        if (!display.present_if_dirty()) {
-            ::usleep(4000);
+        if (display.flip_pending()) {
+            pollfd pfd{display.drm_fd(), POLLIN, 0};
+            int pr = ::poll(&pfd, 1, 2);
+            if (pr > 0 && (pfd.revents & POLLIN)) {
+                display.handle_drm_event();
+            }
         }
-        if (++loops % 500 == 0) {
+        if (!display.flip_pending() && !display.present_if_dirty()) {
+            ::usleep(2000);
+        }
+        if (++loops % 250 == 0) {
             if (FILE* sf = std::fopen(stats_path.c_str(), "w")) {
-                std::fprintf(sf, "presents=%llu backend=%s mode=%s src=%dx%d panel=%dx%d powered=%d setcrtc=%llu pageflip=%llu dirtyfb=%llu atomic=0\n",
+                const auto fs = display.frame_stats();
+                std::fprintf(sf,
+                             "presents=%llu backend=%s mode=%s src=%dx%d panel=%dx%d powered=%d "
+                             "setcrtc=%llu pageflip=%llu dirtyfb=%llu atomic=0 bright=%d "
+                             "ft_p50=%.1f ft_p95=%.1f ft_p99=%.1f ft_max=%.1f\n",
                              static_cast<unsigned long long>(display.present_count()),
                              display.backend_name().c_str(),
                              display_mode_name(display.display_mode()),
@@ -453,7 +501,9 @@ int main(int argc, char** argv) {
                              display.is_powered() ? 1 : 0,
                              static_cast<unsigned long long>(display.setcrtc_count()),
                              static_cast<unsigned long long>(display.pageflip_count()),
-                             static_cast<unsigned long long>(display.dirtyfb_count()));
+                             static_cast<unsigned long long>(display.dirtyfb_count()),
+                             display.brightness_percent(),
+                             fs.p50, fs.p95, fs.p99, fs.max);
                 std::fclose(sf);
             }
         }

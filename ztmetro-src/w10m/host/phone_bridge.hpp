@@ -30,6 +30,7 @@ private:
     void poll_timezone();
     void poll_network();
     void poll_wifi();
+    void poll_ril();
 
     SocketClient* sock_ = nullptr;
     std::atomic<bool> stop_{false};
@@ -42,6 +43,7 @@ private:
     std::string last_tz_;
     std::string last_net_sig_;
     uint32_t net_change_ = 0;
+    std::string last_ril_sig_;
 };
 
 }  // namespace ztos::w10m

@@ -84,6 +84,14 @@ bool parse_server_line(const std::string& line, int attached_fd, const HostCallb
         }
         return false;
     }
+    case 'Y': {
+        int pct = 0;
+        if (std::sscanf(line.c_str(), "Y %d", &pct) == 1) {
+            if (cb.on_brightness) cb.on_brightness(pct);
+            return true;
+        }
+        return false;
+    }
     case 't': {
         int light = 0;
         unsigned accent = 0;
@@ -294,6 +302,10 @@ bool SocketClient::send_power(bool down) {
     return send_line(down ? "P 1" : "P 0");
 }
 
+bool SocketClient::send_display_state(bool on) {
+    return send_line(on ? "D 1" : "D 0");
+}
+
 bool SocketClient::send_lock_pulse() {
     return send_line("L 1");
 }
@@ -302,6 +314,21 @@ bool SocketClient::send_battery(int percent, bool plugged, bool charging) {
     char b[64];
     std::snprintf(b, sizeof(b), "B %d %d %d", percent, plugged ? 1 : 0, charging ? 1 : 0);
     return send_line(b);
+}
+
+bool SocketClient::send_brightness(int percent) {
+    char b[32];
+    std::snprintf(b, sizeof(b), "Y %d", percent);
+    return send_line(b);
+}
+
+bool SocketClient::send_ril_status(int sim_present, int reg_state, int rssi_dbm,
+                                   const std::string& op_name, const std::string& imei) {
+    std::ostringstream os;
+    os << "I " << (sim_present ? 1 : 0) << " " << reg_state << " " << rssi_dbm
+       << " " << (op_name.empty() ? "-" : hex_encode(op_name))
+       << " " << (imei.empty() ? "-" : hex_encode(imei));
+    return send_line(os.str());
 }
 
 bool SocketClient::send_timezone(const std::string& iana_tz) {

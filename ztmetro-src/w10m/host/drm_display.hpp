@@ -43,12 +43,31 @@ public:
     bool attach_frame_shm(int w, int h, int stride, int offset, int fd);
     void mark_dirty(const DirtyRect& r);
 
-    // Present latest dirty frame if needed (non-blocking if nothing changed).
+    // Present latest dirty frame if needed (non-blocking; coalesces while a flip is in flight).
     bool present_if_dirty();
+
+    // Non-blocking async vblank page-flip completion support for the main event loop.
+    int drm_fd() const { return drm_fd_; }
+    bool flip_pending() const { return flip_pending_; }
+    void handle_drm_event();
 
     // Screen sleep / wake (DRM DPMS + /sys/class/backlight/*).
     void set_power(bool on);
     bool is_powered() const { return powered_; }
+
+    // Panel brightness control (1..100% mapped onto 1..max_brightness).
+    void set_brightness_percent(int pct);
+    int brightness_percent() const;
+    static int scale_brightness(int pct, int max_b);
+
+    // Pure dirty-row union helper (public for unit/self-testing).
+    static void clamp_row_range(int y0, int y1, int min_y, int max_y, int& out0, int& out1);
+
+    // Frame-time percentiles (ms) over recent completed frames.
+    struct FrameStats {
+        double p50 = 0.0, p95 = 0.0, p99 = 0.0, max = 0.0;
+    };
+    FrameStats frame_stats() const;
 
     int panel_width() const { return panel_w_; }
     int panel_height() const { return panel_h_; }
@@ -111,8 +130,9 @@ private:
     std::string bl_path_;
     int bl_max_ = 0;
     int bl_saved_ = 0;
+    std::atomic<int> bl_pct_{50};
 
-    // Double-buffered dumb-buffer fallback state (vblank page-flip, no live memset)
+    // Double-buffered dumb-buffer fallback state (async vblank page-flip, dirty-row copy)
     struct DumbBuf {
         uint32_t handle = 0;
         uint32_t fb_id = 0;
@@ -122,9 +142,14 @@ private:
     };
     DumbBuf dumb_[2]{};
     int dumb_front_ = 0;
+    int pending_front_ = 0;
+    bool flip_pending_ = false;
+    bool prev_dirty_valid_ = false;
+    int prev_py0_ = 0, prev_py1_ = 0;
     bool dumb_bars_dirty_[2] = {true, true};
     bool dumb_pageflip_ok_ = true;
     bool dumb_pageflip_warned_ = false;
+    uint64_t flip_start_ns_ = 0;
 
     // GBM/EGL/GLES state
     void* gbm_dev_ = nullptr;
@@ -147,6 +172,12 @@ private:
     std::atomic<uint64_t> setcrtc_count_{0};
     std::atomic<uint64_t> pageflip_count_{0};
     std::atomic<uint64_t> dirtyfb_count_{0};
+
+    mutable std::mutex ft_mu_;
+    double ft_ring_[120]{};
+    size_t ft_idx_ = 0;
+    size_t ft_count_ = 0;
+    void record_frame_ms(double ms);
 };
 
 }  // namespace ztos::w10m

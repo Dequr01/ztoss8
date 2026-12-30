@@ -108,6 +108,7 @@ struct HostCallbacks {
     std::function<void(bool recording, int fd)> on_audio_in;
     std::function<void(const CameraReq& req, int fd)> on_camera;
     std::function<void(int strength)> on_vibrate;
+    std::function<void(int pct)> on_brightness;
     std::function<void(bool light, uint32_t accent_rgb)> on_theme;
     std::function<void(const std::string& verb, const std::string& arg)> on_shell_action;
     std::function<void(bool restart)> on_exit;
@@ -157,11 +158,15 @@ public:
     bool send_pointer(int x, int y, uint32_t buttons);
     bool send_key(uint32_t vk, bool down);
     bool send_power(bool down);
+    bool send_display_state(bool on);
     bool send_lock_pulse();
     bool send_battery(int percent, bool plugged, bool charging);
+    bool send_brightness(int percent);
     bool send_timezone(const std::string& iana_tz);
     bool send_network(const std::string& kind, bool metered, bool validated,
                       const std::string& iface, uint32_t change);
+    bool send_ril_status(int sim_present, int reg_state, int rssi_dbm,
+                         const std::string& op_name, const std::string& imei);
     bool send_wifi_list(bool on, const std::vector<std::string>& encoded_entries);
     bool send_camera_caps(const std::string& line);
     bool send_camera_state(uint32_t stream, uint32_t state);

@@ -1,26 +1,34 @@
 # W10M State (`shifting-to-w10m`)
 
 - **Branch**: `shifting-to-w10m` (`main` untouched at `ef48513`, nothing pushed)
-- **Status**: **RUNNING ON START / SETTINGS WITH MALI-G71 GPU** (`w10m-deadman4.timer` armed to auto-restore `greetd`/`ztmetro` at `18:21:15 PKT`)
+- **Status**: **RUNNING ON MALI-G71 GPU WITH LOCK SCREEN, BRIGHTNESS & ASYNC VBLANK** (dead-man timer disabled per user request; manual rollback: `sudo /var/backups/ztos-w10m/20261230-163548/restore.sh`)
 - **Snapshots**:
   - Pristine: `/var/lib/ztos-w10m/drive.pristine` (`2.6G`)
   - Post-OOBE: `/var/lib/ztos-w10m/drive.after-oobe` (`3.4G`, `10G` free on `/`)
 - **Reset Script**: `scripts/w10m-reset.sh` (default: `drive.pristine`; `--after-oobe`: `drive.after-oobe`)
 - **Image**: `v0.7.6/windows.w10p` (`672,366,957` B, SHA-256 `699642fe3120616318868dd790d2729b856e0faeaf6e6513431a5ec1a80624f9`)
-- **Display & Flicker Fix**:
-  - `1440x2960` native W10M: refused by W10M compositor (`dwm.exe` exited `0xe0554958` `"UIX"`).
-  - `1440x2560` scaled `stretch` onto `1440x2960` panel (default).
-  - Presenter: `drm-dumb-2buf-vblank` (double-buffered dumb buffers, one-time `SETCRTC`, `drmModePageFlip` on vblank, bars drawn once, row `std::memcpy` fast path). `setcrtc=1`, `pageflip=presents`, `dirtyfb=0`, `atomic=0`. Host CPU dropped `48.1%` → `6.5%`. Details in `docs/W10M-FLASH.md`.
+- **Execution Model**: Native ARM64 execution via `pocketnt` (`seccomp`/`SIGSYS` NT syscall translation; Dynarmic JIT for ARM32 only). Not a VM.
+- **Display & Frame Pacing**:
+  - `1440×2560` scaled `stretch` onto `1440×2960` AMOLED (`exynos-drm`, `/dev/dri/card1`).
+  - Presenter: `drm-dumb-2buf-vblank` with **non-blocking async vblank page-flip** (`flip_pending_` + `handle_drm_event()`), **dirty-row union partial copy**, row `std::memcpy`, and transient `EINVAL`/`EBUSY`/`EACCES` retry (no longer permanently falls back to `dirtyfb` on DPMS off/on).
+  - Verified after DPMS power cycle: `setcrtc=1`, `pageflip=184`, `dirtyfb=0`, `atomic=0`, `ft_p50=11.2 ms`, `ft_p95=28.6 ms`, `ft_p99=32.4 ms`, `ft_max=35.0 ms` (3 swipes).
+- **Brightness**:
+  - End-to-end `Y <pct>` bridge (`nt/power.cpp` `GUID_VIDEO_BRIGHTNESS` ↔ `phone.cpp` ↔ `ztos-w10m-host` ↔ `/sys/class/backlight/panel/brightness`).
+  - `device-scripts/99-dreamlte-backlight.rules` sets `0664 root:video`.
+  - Verified: `30% → 875/2916`, `80% → 2333/2916`, `50% → 1458/2916`.
+- **Internal Display & Device Identity**:
+  - `dxgk.cpp`: `edidIdsValid=1`, Samsung PNP ID `0x4C2D`/`0x0950`, `"Internal AMOLED Display"`, `"SAM_0950_G950_00000000_00000000_0"`, `DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL`.
+  - `registry.cpp`: `DeviceTargetingInfo` seeded with `Samsung` / `Galaxy S8 (ztOS)` / `SM-G950F` / `dreamlte` / `Exynos 8895`.
+- **Lock Screen (Power Button)**:
+  - Host emits `D <0|1>` on screen off/on → `power_display_state(on)` updates `kDisplayState`, `kMonitorOn`, `kSessionDisplay` WNF states.
+  - Verified: power off (3 s) → power on launches real W10M `LockApp.exe` (rendered on Mali-G71 MC20 GPU).
+- **PIN Setup ("Something went wrong")**:
+  - Known limitation: `pocketnt` has no `\Device\TPM` or `Microsoft Platform Crypto Provider` / `NgcCtnrSvc` hardware keystore backing (`nt/ksec.cpp` registers only `Microsoft Software Key Storage Provider`).
+- **SIM / IMEI / Cellular RIL Bridge**:
+  - Runtime-only in-memory bridge (`I <sim> <reg> <rssi> <op_hex> <imei_hex>`) wired in `phone_bridge.cpp` ↔ `phone.cpp` ↔ `nt/ril.cpp` (IMEI never logged).
+  - `/usr/local/sbin/ztoscorenetworking-modem` was **not** started because it mounts `EFS` inside `/run/android/mnt/vendor/efs` (protected path).
 - **GPU Acceleration (Mali-G71 MC20)**:
-  - Installed `vulkan-panfrost 1:26.3.3-1`, `mesa 1:26.3.3-1`, `vulkan-headers 1:1.4.370.0-1`.
-  - Enabled Linux build of `pntgpu` (`CMakeLists.txt`, `<cmath>`/`<csignal>` in `driver/gpu/server.cpp`), deployed to `/usr/local/bin/pntgpu`.
-  - `pntgpu --probe` passed (`ok`) with `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1` and `POCKETNT_GPU_LACKS=ok` (`VK_KHR_external_memory_fd`, Vulkan `1.3.363`).
-  - `POCKETNT_GPU=apps` verified active for `dwm.exe`, `Start`, and apps (`3` `pntgpu` processes running, `cr=0`, `dwmr=0`, swipe FPS `0.0` → `17.2 fps`, load `22.47` → `5.40`, thermals `57.9°C` → `53.0°C`).
+  - `vulkan-panfrost 1:26.3.3-1`, `mesa 1:26.3.3-1`, `pntgpu` active (`POCKETNT_GPU=apps`, `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`, `POCKETNT_GPU_LACKS=ok`).
+  - Verified on `dwm.exe`, `Start`, `SystemSettings.Phone.exe`, and `LockApp.exe` (`cr=0`, `dwmr=0`).
 - **Audio (Sandboxed PipeWire)**:
-  - Dedicated socket `/run/ztos-w10m/pipewire-0` (`660 zerone:w10m`, dir `2750 zerone:w10m`) configured via `/home/zerone/.config/pipewire/pipewire.conf`.
-  - `/run/user/1001` untouched (`700 zerone:zerone`, no ACL).
-  - `pw-cli info 0` and 440 Hz `pw-play` both PASS as user `w10m`.
-- **OOBE & Crashes**:
-  - `NtAccessCheck` (`addr=0x988`) crash fixed in `trap.cpp` (`2360425`) + guarded in `token.cpp` (`0b96039`).
-  - Provisioning completed with `cr=0` and `dwmr=0`; Start screen verified (~13m 20s from post-fix boot).
-- **Touch**: Exact `rim.cpp:touch_line()` protocol (`T <ms> <count> [<id> <d|m|u|c> <x> <y>]...`), multi-slot tracking, 8 ms coalescing, self-test PASS.
+  - Dedicated socket `/run/ztos-w10m/pipewire-0` (`660 zerone:w10m`), `/run/user/1001` untouched (`700 zerone:zerone`, no ACL).

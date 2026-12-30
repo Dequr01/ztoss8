@@ -130,6 +130,17 @@ DrmDisplay::~DrmDisplay() {
     shutdown();
 }
 
+int DrmDisplay::scale_brightness(int pct, int max_b) {
+    if (max_b <= 0) return 0;
+    int c = std::clamp(pct, 1, 100);
+    return std::clamp((c * max_b + 50) / 100, 1, max_b);
+}
+
+void DrmDisplay::clamp_row_range(int y0, int y1, int min_y, int max_y, int& out0, int& out1) {
+    out0 = std::clamp(y0, min_y, max_y);
+    out1 = std::clamp(y1, out0, max_y);
+}
+
 void DrmDisplay::find_backlight() {
     DIR* d = ::opendir("/sys/class/backlight");
     if (!d) return;
@@ -142,6 +153,7 @@ void DrmDisplay::find_backlight() {
             bl_max_ = max_b;
             bl_saved_ = read_int_file(base + "/brightness", max_b / 2);
             if (bl_saved_ <= 0) bl_saved_ = std::max(1, max_b / 2);
+            bl_pct_.store(std::clamp((bl_saved_ * 100 + bl_max_ / 2) / bl_max_, 1, 100), std::memory_order_relaxed);
             break;
         }
     }
@@ -157,6 +169,46 @@ void DrmDisplay::apply_backlight(bool on) {
     } else {
         write_int_file(bl_path_ + "/brightness", std::clamp(bl_saved_, 1, bl_max_));
     }
+}
+
+void DrmDisplay::set_brightness_percent(int pct) {
+    if (pct <= 0) pct = 1;
+    pct = std::clamp(pct, 1, 100);
+    bl_pct_.store(pct, std::memory_order_relaxed);
+    if (bl_path_.empty() || bl_max_ <= 0) return;
+    int raw = scale_brightness(pct, bl_max_);
+    bl_saved_ = raw;
+    if (powered_) {
+        write_int_file(bl_path_ + "/brightness", raw);
+    }
+}
+
+int DrmDisplay::brightness_percent() const {
+    return bl_pct_.load(std::memory_order_relaxed);
+}
+
+void DrmDisplay::record_frame_ms(double ms) {
+    std::lock_guard<std::mutex> lk(ft_mu_);
+    ft_ring_[ft_idx_] = ms;
+    ft_idx_ = (ft_idx_ + 1) % 120;
+    if (ft_count_ < 120) ++ft_count_;
+}
+
+DrmDisplay::FrameStats DrmDisplay::frame_stats() const {
+    std::lock_guard<std::mutex> lk(ft_mu_);
+    FrameStats s{};
+    if (ft_count_ == 0) return s;
+    std::vector<double> v(ft_ring_, ft_ring_ + ft_count_);
+    std::sort(v.begin(), v.end());
+    auto at = [&](double p) -> double {
+        size_t idx = static_cast<size_t>((v.size() - 1) * p);
+        return v[std::min(idx, v.size() - 1)];
+    };
+    s.p50 = at(0.50);
+    s.p95 = at(0.95);
+    s.p99 = at(0.99);
+    s.max = v.back();
+    return s;
 }
 
 bool DrmDisplay::init() {
@@ -456,6 +508,9 @@ bool DrmDisplay::init_dumb() {
     }
     setcrtc_count_.fetch_add(1, std::memory_order_relaxed);
     dumb_front_ = 0;
+    pending_front_ = 0;
+    flip_pending_ = false;
+    prev_dirty_valid_ = false;
     dumb_bars_dirty_[0] = false;
     dumb_bars_dirty_[1] = false;
     dumb_pageflip_warned_ = false;
@@ -517,6 +572,9 @@ void DrmDisplay::shutdown() {
         dumb_[i].size = 0;
     }
     dumb_front_ = 0;
+    pending_front_ = 0;
+    flip_pending_ = false;
+    prev_dirty_valid_ = false;
     if (saved_crtc_ && drm_fd_ >= 0) {
         auto* sc = static_cast<drmModeCrtc*>(saved_crtc_);
         drmModeSetCrtc(drm_fd_, sc->crtc_id, sc->buffer_id, sc->x, sc->y, &conn_id_, 1, &sc->mode);
@@ -539,6 +597,7 @@ void DrmDisplay::set_display_mode(DisplayMode mode) {
     compute_viewport();
     dumb_bars_dirty_[0] = true;
     dumb_bars_dirty_[1] = true;
+    prev_dirty_valid_ = false;
     if (src_w_ > 0 && src_h_ > 0) {
         dirty_ = true;
         dirty_x0_ = 0;
@@ -732,9 +791,11 @@ bool DrmDisplay::present_dumb() {
     int back = 0;
     bool clear_bars = false;
     int src_w = 0, src_h = 0, src_stride = 0, src_offset = 0;
+    int sy0_dirty = 0, sy1_dirty = 0;
     const uint8_t* src_base = nullptr;
     {
         std::lock_guard<std::mutex> lk(mu_);
+        if (flip_pending_) return false;
         if (!dirty_ || !src_map_) return false;
         vp = vp_;
         src_w = src_w_;
@@ -742,6 +803,8 @@ bool DrmDisplay::present_dumb() {
         src_stride = src_stride_;
         src_offset = src_offset_;
         src_base = src_map_;
+        sy0_dirty = dirty_y0_;
+        sy1_dirty = dirty_y1_;
         dirty_ = false;
         const bool can_flip = dumb_pageflip_ok_ && (dumb_[1].map != nullptr);
         back = can_flip ? (1 - dumb_front_) : dumb_front_;
@@ -749,19 +812,42 @@ bool DrmDisplay::present_dumb() {
         dumb_bars_dirty_[back] = false;
     }
 
+    timespec ts0{};
+    clock_gettime(CLOCK_MONOTONIC, &ts0);
+    const uint64_t t_start_ns = static_cast<uint64_t>(ts0.tv_sec) * 1000000000ULL + static_cast<uint64_t>(ts0.tv_nsec);
+
     DumbBuf& dst = dumb_[back];
     if (!dst.map) return false;
     if (clear_bars) {
         std::memset(dst.map, 0, dst.size);
     }
 
-    const uint8_t* src = src_base + src_offset;
     const int dy0 = std::max(0, vp.y);
     const int dy1 = std::min(panel_h_, vp.y + vp.h);
     const int dx0 = std::max(0, vp.x);
     const int dx1 = std::min(panel_w_, vp.x + vp.w);
+
+    // Map dirty source rows to panel rows, then union with previous frame's dirty rows
+    // so both alternating dumb buffers stay strictly coherent without copying all 2960 rows.
+    int cur_py0 = dy0, cur_py1 = dy1;
+    if (src_h > 0 && vp.h > 0) {
+        const int m0 = vp.y + static_cast<int>(static_cast<int64_t>(sy0_dirty) * vp.h / src_h) - 2;
+        const int m1 = vp.y + static_cast<int>(static_cast<int64_t>(sy1_dirty) * vp.h / src_h) + 3;
+        clamp_row_range(m0, m1, dy0, dy1, cur_py0, cur_py1);
+    }
+    int copy_y0 = cur_py0, copy_y1 = cur_py1;
+    if (clear_bars || !prev_dirty_valid_ || !dumb_[1].map) {
+        copy_y0 = dy0;
+        copy_y1 = dy1;
+    } else if (back != dumb_front_) {
+        copy_y0 = std::min(copy_y0, prev_py0_);
+        copy_y1 = std::max(copy_y1, prev_py1_);
+        clamp_row_range(copy_y0, copy_y1, dy0, dy1, copy_y0, copy_y1);
+    }
+
+    const uint8_t* src = src_base + src_offset;
     const bool fast_row = can_row_memcpy(vp, src_w, panel_w_);
-    for (int py = dy0; py < dy1; ++py) {
+    for (int py = copy_y0; py < copy_y1; ++py) {
         const int sy = std::clamp((py - vp.y) * src_h / vp.h, 0, src_h - 1);
         const uint32_t* srow = reinterpret_cast<const uint32_t*>(src + static_cast<size_t>(sy) * src_stride);
         uint32_t* drow = reinterpret_cast<uint32_t*>(dst.map + static_cast<size_t>(py) * dst.pitch);
@@ -775,55 +861,65 @@ bool DrmDisplay::present_dumb() {
         }
     }
 
+    prev_py0_ = cur_py0;
+    prev_py1_ = cur_py1;
+    prev_dirty_valid_ = true;
+
     if (dumb_pageflip_ok_ && dumb_[1].map && back != dumb_front_) {
-        bool flip_done = false;
-        int rc = drmModePageFlip(drm_fd_, crtc_id_, dst.fb_id, DRM_MODE_PAGE_FLIP_EVENT, &flip_done);
+        int rc = drmModePageFlip(drm_fd_, crtc_id_, dst.fb_id, DRM_MODE_PAGE_FLIP_EVENT, this);
         if (rc == 0) {
-            drmEventContext ev{};
-            ev.version = DRM_EVENT_CONTEXT_VERSION;
-            ev.page_flip_handler = [](int, unsigned, unsigned, unsigned, void* data) {
-                *static_cast<bool*>(data) = true;
-            };
-            timespec ts0{};
-            clock_gettime(CLOCK_MONOTONIC, &ts0);
-            const int64_t deadline_ms = static_cast<int64_t>(ts0.tv_sec) * 1000LL + ts0.tv_nsec / 1000000LL + 100;
-            while (!flip_done) {
-                timespec tsn{};
-                clock_gettime(CLOCK_MONOTONIC, &tsn);
-                const int64_t now_ms = static_cast<int64_t>(tsn.tv_sec) * 1000LL + tsn.tv_nsec / 1000000LL;
-                const int remain = static_cast<int>(deadline_ms - now_ms);
-                if (remain <= 0) break;
-                pollfd pfd{drm_fd_, POLLIN, 0};
-                int pr = ::poll(&pfd, 1, remain);
-                if (pr > 0 && (pfd.revents & POLLIN)) {
-                    drmHandleEvent(drm_fd_, &ev);
-                } else if (pr == 0 || (pr < 0 && errno != EINTR)) {
-                    break;
-                }
-            }
-            pageflip_count_.fetch_add(1, std::memory_order_relaxed);
             std::lock_guard<std::mutex> lk(mu_);
-            dumb_front_ = back;
+            pending_front_ = back;
+            flip_pending_ = true;
+            flip_start_ns_ = t_start_ns;
+            pageflip_count_.fetch_add(1, std::memory_order_relaxed);
             return true;
         }
-        if (errno == EBUSY) {
+        if (errno == EBUSY || errno == EINVAL || errno == EACCES) {
+            // Transient (e.g. DPMS off / flip in flight): keep pageflip enabled and retry later.
             std::lock_guard<std::mutex> lk(mu_);
             dirty_ = true;
+            dirty_y0_ = std::min(dirty_y0_, sy0_dirty);
+            dirty_y1_ = std::max(dirty_y1_, sy1_dirty);
+            prev_dirty_valid_ = false;
             return false;
         }
         if (!dumb_pageflip_warned_) {
-            std::fprintf(stderr, "[w10m-drm] drmModePageFlip failed (errno=%d), falling back to dirtyfb\n", errno);
+            std::fprintf(stderr, "[w10m-drm] drmModePageFlip unsupported (errno=%d), falling back to dirtyfb\n", errno);
             dumb_pageflip_warned_ = true;
         }
         dumb_pageflip_ok_ = false;
-        // Fallback for this frame: copy rendered back buffer to active front buffer without blanking.
         std::memcpy(dumb_[dumb_front_].map, dst.map, std::min(dumb_[dumb_front_].size, dst.size));
     }
 
-    drmModeClip clip{0, 0, static_cast<uint16_t>(panel_w_), static_cast<uint16_t>(panel_h_)};
+    drmModeClip clip{0, static_cast<uint16_t>(copy_y0), static_cast<uint16_t>(panel_w_),
+                     static_cast<uint16_t>(std::max(1, copy_y1 - copy_y0))};
     drmModeDirtyFB(drm_fd_, dumb_[dumb_front_].fb_id, &clip, 1);
     dirtyfb_count_.fetch_add(1, std::memory_order_relaxed);
+    timespec ts1{};
+    clock_gettime(CLOCK_MONOTONIC, &ts1);
+    const uint64_t t_end_ns = static_cast<uint64_t>(ts1.tv_sec) * 1000000000ULL + static_cast<uint64_t>(ts1.tv_nsec);
+    record_frame_ms(static_cast<double>(t_end_ns - t_start_ns) / 1e6);
     return true;
+}
+
+void DrmDisplay::handle_drm_event() {
+    if (drm_fd_ < 0 || !flip_pending_) return;
+    drmEventContext ev{};
+    ev.version = DRM_EVENT_CONTEXT_VERSION;
+    ev.page_flip_handler = [](int, unsigned, unsigned, unsigned, void* data) {
+        auto* self = static_cast<DrmDisplay*>(data);
+        timespec ts1{};
+        clock_gettime(CLOCK_MONOTONIC, &ts1);
+        const uint64_t t_end_ns = static_cast<uint64_t>(ts1.tv_sec) * 1000000000ULL + static_cast<uint64_t>(ts1.tv_nsec);
+        if (self->flip_start_ns_ && t_end_ns >= self->flip_start_ns_) {
+            self->record_frame_ms(static_cast<double>(t_end_ns - self->flip_start_ns_) / 1e6);
+        }
+        std::lock_guard<std::mutex> lk(self->mu_);
+        self->dumb_front_ = self->pending_front_;
+        self->flip_pending_ = false;
+    };
+    drmHandleEvent(drm_fd_, &ev);
 }
 
 bool DrmDisplay::dump_panel_ppm(const std::string& path) {
@@ -856,6 +952,8 @@ void DrmDisplay::set_power(bool on) {
             drmModeConnectorSetProperty(drm_fd_, conn_id_, dpms_prop_, DRM_MODE_DPMS_ON);
         apply_backlight(true);
         std::lock_guard<std::mutex> lk(mu_);
+        flip_pending_ = false;
+        prev_dirty_valid_ = false;
         if (src_w_ > 0 && src_h_ > 0) {
             dirty_ = true;
             dirty_x0_ = 0;
@@ -867,6 +965,8 @@ void DrmDisplay::set_power(bool on) {
         apply_backlight(false);
         if (drm_fd_ >= 0 && dpms_prop_)
             drmModeConnectorSetProperty(drm_fd_, conn_id_, dpms_prop_, DRM_MODE_DPMS_OFF);
+        std::lock_guard<std::mutex> lk(mu_);
+        flip_pending_ = false;
     }
 }
 

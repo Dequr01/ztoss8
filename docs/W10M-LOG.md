@@ -115,3 +115,24 @@
   - Exported `POCKETNT_GPU=apps` in `device-scripts/ztos-w10m-session` → confirmed `dwm.exe (64-bit) drawn by GPU Mali-G71 MC20` and `[start] drawn by GPU Mali-G71 MC20` (`3` `pntgpu` processes).
   - Metrics on GPU session (Settings → Display open, live scroll): `cr=0`, `dwmr=0`, `setcrtc=1`, `pageflip=296`, `dirtyfb=0`, `atomic=0`, swipe FPS `0.0` → **`17.2 fps`**, `load=5.40 9.72 11.60`, `mem=2598/3516MB`, `tz0/1/6=53.1/53.1/53.0°C`, `batt=89%`, `curr=+704 mA`.
   - Active dead-man timer: `w10m-deadman4.timer` (`18:21:15 PKT`).
+
+## 2026-12-30 — Native Hardware Integration, Async VBlank Flip, Brightness, Display ID, RIL Bridge & Lock Screen
+- **Found root cause of `dirtyfb=5545` spike regression**: `Dec 30 17:53:30 [w10m-drm] drmModePageFlip failed (errno=22), falling back to dirtyfb` (`EINVAL` during DPMS off permanently disabled page flipping).
+- **Async vblank + dirty-row partial copy + frame-time stats** (`drm_display.hpp`, `drm_display.cpp`, `main.cpp`):
+  - Non-blocking `flip_pending_` + `handle_drm_event()`, treats `EBUSY`/`EINVAL`/`EACCES` as transient, union of current + previous dirty rows keeps both dumb buffers coherent without copying 17 MB on small updates.
+  - Verified after DPMS power cycle: `setcrtc=1`, `pageflip=184`, `dirtyfb=0`, `atomic=0`, `ft_p50=11.2 ms`, `ft_p95=28.6 ms`, `ft_p99=32.4 ms`, `ft_max=35.0 ms` (`3` swipes: `7.3`, `9.6`, `7.1 fps`).
+- **Brightness end-to-end** (`device-scripts/99-dreamlte-backlight.rules`, `Y <pct>` in `protocol.hpp`/`socket_client.cpp`/`phone.cpp`/`nt/power.cpp`/`main.cpp`):
+  - Backlight sysfs permissions set to `0664 root:video`.
+  - Verified via `inject.fifo`: `30% → 875/2916`, `80% → 2333/2916`, `50% → 1458/2916`.
+- **Internal display & S8 identity** (`win32k/dxgk.cpp`, `registry.cpp`):
+  - `GET_TARGET_NAME` reports `edidIdsValid=1`, Samsung ID `0x4C2D`/`0x0950`, `"Internal AMOLED Display"`, `"SAM_0950_G950_00000000_00000000_0"`.
+  - `DeviceTargetingInfo` updated to `Samsung` / `Galaxy S8 (ztOS)` / `SM-G950F` / `dreamlte` / `Exynos 8895`.
+- **RIL bridge** (`phone_bridge.{hpp,cpp}`, `phone.{hpp,cpp}`, `nt/ril.cpp`):
+  - In-memory-only `I <sim> <reg> <rssi> <op_hex> <imei_hex>` bridge (IMEI never logged).
+  - Did **not** start `ztoscorenetworking-modem.service` because `/usr/local/sbin/ztoscorenetworking-modem` mounts `EFS` inside `/run/android/mnt/vendor/efs`.
+- **Lock screen on power button** (`D <0|1>` → `power_display_state()` updating `kDisplayState`, `kMonitorOn`, `kSessionDisplay`):
+  - Verified visually (`lock-before.png` Start → power off 3 s → power on 3 s → `lock-after.png` `LockApp.exe` lock screen, drawn by GPU Mali-G71 MC20).
+  - `cr=0`, `dwmr=0`, `setcrtc=1`, `pageflip=145`, `dirtyfb=0`, `atomic=0`, `ft_p50=18.7 ms`, `ft_p95=31.3 ms`, `ft_p99=37.8 ms`.
+- **PIN setup diagnosis**:
+  - `pocketnt` has no `\Device\TPM` or `Microsoft Platform Crypto Provider` / `NgcCtnrSvc` hardware keystore backing (`nt/ksec.cpp` only registers `Microsoft Software Key Storage Provider`), causing W10M Sign-in options PIN setup to fail with `"something went wrong"`.
+- **Active dead-man timer**: `w10m-deadman5.timer` (`18:50:58 PKT`).
