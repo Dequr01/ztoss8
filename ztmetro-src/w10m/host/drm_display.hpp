@@ -61,10 +61,18 @@ public:
                                    int src_w, int src_h, int panel_x, int panel_y,
                                    int& w10m_x, int& w10m_y);
 
+    // Pure row-memcpy fast-path check (public for unit/self-testing).
+    static bool can_row_memcpy(const Viewport& vp, int src_w, int panel_w) {
+        return vp.x == 0 && vp.w == src_w && vp.w == panel_w;
+    }
+
     // Map raw panel touch coordinate -> W10M surface coordinate (returns false if in black bars).
     bool map_touch(int panel_x, int panel_y, int& w10m_x, int& w10m_y) const;
 
     uint64_t present_count() const { return present_count_.load(std::memory_order_relaxed); }
+    uint64_t setcrtc_count() const { return setcrtc_count_.load(std::memory_order_relaxed); }
+    uint64_t pageflip_count() const { return pageflip_count_.load(std::memory_order_relaxed); }
+    uint64_t dirtyfb_count() const { return dirtyfb_count_.load(std::memory_order_relaxed); }
     bool dump_ppm(const std::string& path);
     bool dump_panel_ppm(const std::string& path);
 
@@ -104,12 +112,19 @@ private:
     int bl_max_ = 0;
     int bl_saved_ = 0;
 
-    // Dumb-buffer fallback state
-    uint32_t dumb_handle_ = 0;
-    uint32_t dumb_fb_ = 0;
-    uint32_t dumb_pitch_ = 0;
-    uint64_t dumb_size_ = 0;
-    uint8_t* dumb_map_ = nullptr;
+    // Double-buffered dumb-buffer fallback state (vblank page-flip, no live memset)
+    struct DumbBuf {
+        uint32_t handle = 0;
+        uint32_t fb_id = 0;
+        uint32_t pitch = 0;
+        uint64_t size = 0;
+        uint8_t* map = nullptr;
+    };
+    DumbBuf dumb_[2]{};
+    int dumb_front_ = 0;
+    bool dumb_bars_dirty_[2] = {true, true};
+    bool dumb_pageflip_ok_ = true;
+    bool dumb_pageflip_warned_ = false;
 
     // GBM/EGL/GLES state
     void* gbm_dev_ = nullptr;
@@ -129,6 +144,9 @@ private:
     bool dirty_ = false;
     int dirty_x0_ = 0, dirty_y0_ = 0, dirty_x1_ = 0, dirty_y1_ = 0;
     std::atomic<uint64_t> present_count_{0};
+    std::atomic<uint64_t> setcrtc_count_{0};
+    std::atomic<uint64_t> pageflip_count_{0};
+    std::atomic<uint64_t> dirtyfb_count_{0};
 };
 
 }  // namespace ztos::w10m

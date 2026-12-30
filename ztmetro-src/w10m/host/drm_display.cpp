@@ -6,13 +6,16 @@
 #include <drm_fourcc.h>
 #include <fcntl.h>
 #include <gbm.h>
+#include <poll.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <time.h>
 #include <unistd.h>
 #include <xf86drm.h>
 #include <xf86drmMode.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -270,8 +273,8 @@ bool DrmDisplay::init() {
     }
     if (init_dumb()) {
         use_gles_ = false;
-        backend_ = "drm-dumb-cpu";
-        std::fprintf(stderr, "[w10m-drm] using dumb-buffer CPU presenter (split/fallback)\n");
+        backend_ = dumb_[1].map ? "drm-dumb-2buf-vblank" : "drm-dumb-cpu";
+        std::fprintf(stderr, "[w10m-drm] using %s presenter\n", backend_.c_str());
         return true;
     }
     shutdown();
@@ -375,55 +378,87 @@ bool DrmDisplay::init_gles() {
 }
 
 bool DrmDisplay::init_dumb() {
-    drm_mode_create_dumb creq{};
-    creq.width = mode_w_;
-    creq.height = mode_h_;
-    creq.bpp = 32;
-    if (drmIoctl(drm_fd_, DRM_IOCTL_MODE_CREATE_DUMB, &creq) < 0) return false;
+    auto alloc_one = [&](DumbBuf& b) -> bool {
+        drm_mode_create_dumb creq{};
+        creq.width = mode_w_;
+        creq.height = mode_h_;
+        creq.bpp = 32;
+        if (drmIoctl(drm_fd_, DRM_IOCTL_MODE_CREATE_DUMB, &creq) < 0) return false;
 
-    uint32_t fb_id = 0;
-    if (drmModeAddFB(drm_fd_, mode_w_, mode_h_, 24, 32, creq.pitch, creq.handle, &fb_id) < 0) {
-        drm_mode_destroy_dumb dreq{};
-        dreq.handle = creq.handle;
-        drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
-        return false;
+        uint32_t fb_id = 0;
+        if (drmModeAddFB(drm_fd_, mode_w_, mode_h_, 24, 32, creq.pitch, creq.handle, &fb_id) < 0) {
+            drm_mode_destroy_dumb dreq{};
+            dreq.handle = creq.handle;
+            drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
+            return false;
+        }
+
+        drm_mode_map_dumb mreq{};
+        mreq.handle = creq.handle;
+        if (drmIoctl(drm_fd_, DRM_IOCTL_MODE_MAP_DUMB, &mreq) < 0) {
+            drmModeRmFB(drm_fd_, fb_id);
+            drm_mode_destroy_dumb dreq{};
+            dreq.handle = creq.handle;
+            drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
+            return false;
+        }
+
+        void* map = ::mmap(nullptr, creq.size, PROT_READ | PROT_WRITE, MAP_SHARED, drm_fd_, mreq.offset);
+        if (map == MAP_FAILED) {
+            drmModeRmFB(drm_fd_, fb_id);
+            drm_mode_destroy_dumb dreq{};
+            dreq.handle = creq.handle;
+            drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
+            return false;
+        }
+
+        std::memset(map, 0, creq.size);
+        b.handle = creq.handle;
+        b.fb_id = fb_id;
+        b.pitch = creq.pitch;
+        b.size = creq.size;
+        b.map = static_cast<uint8_t*>(map);
+        return true;
+    };
+
+    auto free_one = [&](DumbBuf& b) {
+        if (b.map) {
+            ::munmap(b.map, b.size);
+            b.map = nullptr;
+        }
+        if (b.fb_id) {
+            drmModeRmFB(drm_fd_, b.fb_id);
+            b.fb_id = 0;
+        }
+        if (b.handle) {
+            drm_mode_destroy_dumb dreq{};
+            dreq.handle = b.handle;
+            drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
+            b.handle = 0;
+        }
+        b.pitch = 0;
+        b.size = 0;
+    };
+
+    if (!alloc_one(dumb_[0])) return false;
+    if (!alloc_one(dumb_[1])) {
+        std::fprintf(stderr, "[w10m-drm] warning: second dumb buffer allocation failed; single-buffer fallback\n");
+        dumb_pageflip_ok_ = false;
+    } else {
+        dumb_pageflip_ok_ = true;
     }
 
-    drm_mode_map_dumb mreq{};
-    mreq.handle = creq.handle;
-    if (drmIoctl(drm_fd_, DRM_IOCTL_MODE_MAP_DUMB, &mreq) < 0) {
-        drmModeRmFB(drm_fd_, fb_id);
-        drm_mode_destroy_dumb dreq{};
-        dreq.handle = creq.handle;
-        drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
-        return false;
-    }
-
-    void* map = ::mmap(nullptr, creq.size, PROT_READ | PROT_WRITE, MAP_SHARED, drm_fd_, mreq.offset);
-    if (map == MAP_FAILED) {
-        drmModeRmFB(drm_fd_, fb_id);
-        drm_mode_destroy_dumb dreq{};
-        dreq.handle = creq.handle;
-        drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
-        return false;
-    }
-
-    std::memset(map, 0, creq.size);
-    if (drmModeSetCrtc(drm_fd_, crtc_id_, fb_id, 0, 0, &conn_id_, 1,
+    if (drmModeSetCrtc(drm_fd_, crtc_id_, dumb_[0].fb_id, 0, 0, &conn_id_, 1,
                        static_cast<drmModeModeInfo*>(mode_info_)) < 0) {
-        ::munmap(map, creq.size);
-        drmModeRmFB(drm_fd_, fb_id);
-        drm_mode_destroy_dumb dreq{};
-        dreq.handle = creq.handle;
-        drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
+        free_one(dumb_[1]);
+        free_one(dumb_[0]);
         return false;
     }
-
-    dumb_handle_ = creq.handle;
-    dumb_fb_ = fb_id;
-    dumb_pitch_ = creq.pitch;
-    dumb_size_ = creq.size;
-    dumb_map_ = static_cast<uint8_t*>(map);
+    setcrtc_count_.fetch_add(1, std::memory_order_relaxed);
+    dumb_front_ = 0;
+    dumb_bars_dirty_[0] = false;
+    dumb_bars_dirty_[1] = false;
+    dumb_pageflip_warned_ = false;
     return true;
 }
 
@@ -463,20 +498,25 @@ void DrmDisplay::shutdown() {
         gbm_device_destroy(static_cast<gbm_device*>(gbm_dev_));
         gbm_dev_ = nullptr;
     }
-    if (dumb_map_) {
-        ::munmap(dumb_map_, dumb_size_);
-        dumb_map_ = nullptr;
+    for (int i = 0; i < 2; ++i) {
+        if (dumb_[i].map) {
+            ::munmap(dumb_[i].map, dumb_[i].size);
+            dumb_[i].map = nullptr;
+        }
+        if (dumb_[i].fb_id) {
+            drmModeRmFB(drm_fd_, dumb_[i].fb_id);
+            dumb_[i].fb_id = 0;
+        }
+        if (dumb_[i].handle) {
+            drm_mode_destroy_dumb dreq{};
+            dreq.handle = dumb_[i].handle;
+            drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
+            dumb_[i].handle = 0;
+        }
+        dumb_[i].pitch = 0;
+        dumb_[i].size = 0;
     }
-    if (dumb_fb_) {
-        drmModeRmFB(drm_fd_, dumb_fb_);
-        dumb_fb_ = 0;
-    }
-    if (dumb_handle_) {
-        drm_mode_destroy_dumb dreq{};
-        dreq.handle = dumb_handle_;
-        drmIoctl(drm_fd_, DRM_IOCTL_MODE_DESTROY_DUMB, &dreq);
-        dumb_handle_ = 0;
-    }
+    dumb_front_ = 0;
     if (saved_crtc_ && drm_fd_ >= 0) {
         auto* sc = static_cast<drmModeCrtc*>(saved_crtc_);
         drmModeSetCrtc(drm_fd_, sc->crtc_id, sc->buffer_id, sc->x, sc->y, &conn_id_, 1, &sc->mode);
@@ -497,6 +537,8 @@ void DrmDisplay::set_display_mode(DisplayMode mode) {
     std::lock_guard<std::mutex> lk(mu_);
     mode_ = mode;
     compute_viewport();
+    dumb_bars_dirty_[0] = true;
+    dumb_bars_dirty_[1] = true;
     if (src_w_ > 0 && src_h_ > 0) {
         dirty_ = true;
         dirty_x0_ = 0;
@@ -671,6 +713,7 @@ bool DrmDisplay::present_gles() {
     if (drmModeAddFB(drm_fd_, mode_w_, mode_h_, 24, 32, pitch, handle, &fb_id) == 0) {
         drmModeSetCrtc(drm_fd_, crtc_id_, fb_id, 0, 0, &conn_id_, 1,
                        static_cast<drmModeModeInfo*>(mode_info_));
+        setcrtc_count_.fetch_add(1, std::memory_order_relaxed);
         if (prev_bo_) {
             if (prev_fb_) drmModeRmFB(drm_fd_, prev_fb_);
             gbm_surface_release_buffer(static_cast<gbm_surface*>(gbm_surf_), static_cast<gbm_bo*>(prev_bo_));
@@ -686,42 +729,114 @@ bool DrmDisplay::present_gles() {
 
 bool DrmDisplay::present_dumb() {
     Viewport vp;
+    int back = 0;
+    bool clear_bars = false;
+    int src_w = 0, src_h = 0, src_stride = 0, src_offset = 0;
+    const uint8_t* src_base = nullptr;
     {
         std::lock_guard<std::mutex> lk(mu_);
-        if (!dirty_) return false;
+        if (!dirty_ || !src_map_) return false;
         vp = vp_;
+        src_w = src_w_;
+        src_h = src_h_;
+        src_stride = src_stride_;
+        src_offset = src_offset_;
+        src_base = src_map_;
         dirty_ = false;
+        const bool can_flip = dumb_pageflip_ok_ && (dumb_[1].map != nullptr);
+        back = can_flip ? (1 - dumb_front_) : dumb_front_;
+        clear_bars = dumb_bars_dirty_[back];
+        dumb_bars_dirty_[back] = false;
     }
-    std::memset(dumb_map_, 0, dumb_size_);
-    const uint8_t* src = src_map_ + src_offset_;
+
+    DumbBuf& dst = dumb_[back];
+    if (!dst.map) return false;
+    if (clear_bars) {
+        std::memset(dst.map, 0, dst.size);
+    }
+
+    const uint8_t* src = src_base + src_offset;
     const int dy0 = std::max(0, vp.y);
     const int dy1 = std::min(panel_h_, vp.y + vp.h);
     const int dx0 = std::max(0, vp.x);
     const int dx1 = std::min(panel_w_, vp.x + vp.w);
+    const bool fast_row = can_row_memcpy(vp, src_w, panel_w_);
     for (int py = dy0; py < dy1; ++py) {
-        const int sy = std::clamp((py - vp.y) * src_h_ / vp.h, 0, src_h_ - 1);
-        const uint32_t* srow = reinterpret_cast<const uint32_t*>(src + static_cast<size_t>(sy) * src_stride_);
-        uint32_t* drow = reinterpret_cast<uint32_t*>(dumb_map_ + static_cast<size_t>(py) * dumb_pitch_);
-        for (int px = dx0; px < dx1; ++px) {
-            const int sx = std::clamp((px - vp.x) * src_w_ / vp.w, 0, src_w_ - 1);
-            drow[px] = srow[sx];  // both BGRX / XRGB8888 little-endian (0x00RRGGBB)
+        const int sy = std::clamp((py - vp.y) * src_h / vp.h, 0, src_h - 1);
+        const uint32_t* srow = reinterpret_cast<const uint32_t*>(src + static_cast<size_t>(sy) * src_stride);
+        uint32_t* drow = reinterpret_cast<uint32_t*>(dst.map + static_cast<size_t>(py) * dst.pitch);
+        if (fast_row) {
+            std::memcpy(drow, srow, static_cast<size_t>(panel_w_) * 4);
+        } else {
+            for (int px = dx0; px < dx1; ++px) {
+                const int sx = std::clamp((px - vp.x) * src_w / vp.w, 0, src_w - 1);
+                drow[px] = srow[sx];  // both BGRX / XRGB8888 little-endian (0x00RRGGBB)
+            }
         }
     }
+
+    if (dumb_pageflip_ok_ && dumb_[1].map && back != dumb_front_) {
+        bool flip_done = false;
+        int rc = drmModePageFlip(drm_fd_, crtc_id_, dst.fb_id, DRM_MODE_PAGE_FLIP_EVENT, &flip_done);
+        if (rc == 0) {
+            drmEventContext ev{};
+            ev.version = DRM_EVENT_CONTEXT_VERSION;
+            ev.page_flip_handler = [](int, unsigned, unsigned, unsigned, void* data) {
+                *static_cast<bool*>(data) = true;
+            };
+            timespec ts0{};
+            clock_gettime(CLOCK_MONOTONIC, &ts0);
+            const int64_t deadline_ms = static_cast<int64_t>(ts0.tv_sec) * 1000LL + ts0.tv_nsec / 1000000LL + 100;
+            while (!flip_done) {
+                timespec tsn{};
+                clock_gettime(CLOCK_MONOTONIC, &tsn);
+                const int64_t now_ms = static_cast<int64_t>(tsn.tv_sec) * 1000LL + tsn.tv_nsec / 1000000LL;
+                const int remain = static_cast<int>(deadline_ms - now_ms);
+                if (remain <= 0) break;
+                pollfd pfd{drm_fd_, POLLIN, 0};
+                int pr = ::poll(&pfd, 1, remain);
+                if (pr > 0 && (pfd.revents & POLLIN)) {
+                    drmHandleEvent(drm_fd_, &ev);
+                } else if (pr == 0 || (pr < 0 && errno != EINTR)) {
+                    break;
+                }
+            }
+            pageflip_count_.fetch_add(1, std::memory_order_relaxed);
+            std::lock_guard<std::mutex> lk(mu_);
+            dumb_front_ = back;
+            return true;
+        }
+        if (errno == EBUSY) {
+            std::lock_guard<std::mutex> lk(mu_);
+            dirty_ = true;
+            return false;
+        }
+        if (!dumb_pageflip_warned_) {
+            std::fprintf(stderr, "[w10m-drm] drmModePageFlip failed (errno=%d), falling back to dirtyfb\n", errno);
+            dumb_pageflip_warned_ = true;
+        }
+        dumb_pageflip_ok_ = false;
+        // Fallback for this frame: copy rendered back buffer to active front buffer without blanking.
+        std::memcpy(dumb_[dumb_front_].map, dst.map, std::min(dumb_[dumb_front_].size, dst.size));
+    }
+
     drmModeClip clip{0, 0, static_cast<uint16_t>(panel_w_), static_cast<uint16_t>(panel_h_)};
-    drmModeDirtyFB(drm_fd_, dumb_fb_, &clip, 1);
+    drmModeDirtyFB(drm_fd_, dumb_[dumb_front_].fb_id, &clip, 1);
+    dirtyfb_count_.fetch_add(1, std::memory_order_relaxed);
     return true;
 }
 
 bool DrmDisplay::dump_panel_ppm(const std::string& path) {
     std::lock_guard<std::mutex> lk(mu_);
-    if (!dumb_map_ || panel_w_ <= 0 || panel_h_ <= 0) return dump_ppm(path);
+    const DumbBuf& front = dumb_[dumb_front_];
+    if (!front.map || panel_w_ <= 0 || panel_h_ <= 0) return dump_ppm(path);
     std::string tmp = path + ".tmp";
     FILE* f = std::fopen(tmp.c_str(), "wb");
     if (!f) return false;
     std::fprintf(f, "P6\n%d %d\n255\n", panel_w_, panel_h_);
     std::vector<uint8_t> row(static_cast<size_t>(panel_w_) * 3);
     for (int y = 0; y < panel_h_; ++y) {
-        const uint8_t* srow = dumb_map_ + static_cast<size_t>(y) * dumb_pitch_;
+        const uint8_t* srow = front.map + static_cast<size_t>(y) * front.pitch;
         for (int x = 0; x < panel_w_; ++x) {
             row[x * 3 + 0] = srow[x * 4 + 2];
             row[x * 3 + 1] = srow[x * 4 + 1];

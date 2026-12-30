@@ -148,6 +148,14 @@ int run_self_test() {
         ++fails;
     }
 
+    // 8. Double-buffered row-memcpy fast-path check
+    if (!DrmDisplay::can_row_memcpy({0, 0, 1440, 2960}, 1440, 1440) ||
+        !DrmDisplay::can_row_memcpy({0, 200, 1440, 2560}, 1440, 1440) ||
+        DrmDisplay::can_row_memcpy({-112, 0, 1665, 2960}, 1440, 1440)) {
+        std::fprintf(stderr, "[self-test] FAIL row memcpy fast-path check\n");
+        ++fails;
+    }
+
     if (fails == 0) {
         std::printf("[ztos-w10m-host] self-test PASS\n");
         return 0;
@@ -436,13 +444,16 @@ int main(int argc, char** argv) {
         }
         if (++loops % 500 == 0) {
             if (FILE* sf = std::fopen(stats_path.c_str(), "w")) {
-                std::fprintf(sf, "presents=%llu backend=%s mode=%s src=%dx%d panel=%dx%d powered=%d\n",
+                std::fprintf(sf, "presents=%llu backend=%s mode=%s src=%dx%d panel=%dx%d powered=%d setcrtc=%llu pageflip=%llu dirtyfb=%llu atomic=0\n",
                              static_cast<unsigned long long>(display.present_count()),
                              display.backend_name().c_str(),
                              display_mode_name(display.display_mode()),
                              display.src_width(), display.src_height(),
                              display.panel_width(), display.panel_height(),
-                             display.is_powered() ? 1 : 0);
+                             display.is_powered() ? 1 : 0,
+                             static_cast<unsigned long long>(display.setcrtc_count()),
+                             static_cast<unsigned long long>(display.pageflip_count()),
+                             static_cast<unsigned long long>(display.dirtyfb_count()));
                 std::fclose(sf);
             }
         }
